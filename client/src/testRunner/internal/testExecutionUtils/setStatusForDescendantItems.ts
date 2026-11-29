@@ -3,8 +3,8 @@ import { TestMessage, TestRun, TestItem as vscodeTestItem } from "vscode";
 import { getTestItemDescendants } from "../../testTreeUtils/getTestItemDescendants";
 import { isPathEqualOrDescendant, normalizePath } from "@global_shared";
 import {
+    filterTestFilesWithFailures,
     getResultsFromJsonReport,
-    getTestFilesWithFailures,
 } from "./jsonReportParser";
 import { getTestMessageForFailedTest } from "./getTestMessageForFailedTest";
 
@@ -15,7 +15,9 @@ export function setStatusForDescendantItems(
     options: TestRun,
     lineBreakForRunOutput: string,
 ) {
-    if (!getResultsFromJsonReport(jsonReportPath)) {
+    const results = getResultsFromJsonReport(jsonReportPath);
+
+    if (!results) {
         options.appendOutput(
             `Could not find any results in a JSON report file.${lineBreakForRunOutput}`,
         );
@@ -33,7 +35,7 @@ export function setStatusForDescendantItems(
         testDirectoryItem,
     ).filter((descendant) => !isFolder(descendant));
 
-    const failedTests = getTestFilesWithFailures(jsonReportPath)
+    const failedTests = filterTestFilesWithFailures(results)
         .map((failedTest) => ({
             // The 'filename' field from the JSON report is relative to the collection root directory
             item: testFileDescendants.find(
@@ -78,7 +80,7 @@ export function setStatusForDescendantItems(
 
         if (!maybeTestFailure) {
             options.passed(child);
-        } else if (maybeTestFailure && !isFolder(child)) {
+        } else if (!isFolder(child)) {
             // Only log details on failure for failed test file
             options.failed(
                 child,

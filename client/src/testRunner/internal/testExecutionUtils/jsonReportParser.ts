@@ -28,9 +28,12 @@ export const getResultsFromJsonReport = (jsonReportPath: string) => {
     return reportData[0]?.results;
 };
 
-export const getTestFilesWithFailures = (jsonReportPath: string) => {
-    const results = getResultsFromJsonReport(jsonReportPath) ?? [];
+export const getTestFilesWithFailures = (jsonReportPath: string) =>
+    filterTestFilesWithFailures(getResultsFromJsonReport(jsonReportPath) ?? []);
 
+export const filterTestFilesWithFailures = (
+    results: JsonReportData[number]["results"],
+) => {
     const resultsWithFailures = results.filter(
         (result) =>
             result.testResults.some(
