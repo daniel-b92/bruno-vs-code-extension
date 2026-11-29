@@ -1,18 +1,23 @@
-import { existsSync } from "fs";
+import { resolve } from "path";
 import { TestMessage, TestRun, TestItem as vscodeTestItem } from "vscode";
 import { getTestItemDescendants } from "../../testTreeUtils/getTestItemDescendants";
-import { getTestFilesWithFailures } from "./jsonReportParser";
+import { isPathEqualOrDescendant, normalizePath } from "@global_shared";
+import {
+    getResultsFromJsonReport,
+    getTestFilesWithFailures,
+} from "./jsonReportParser";
 import { getTestMessageForFailedTest } from "./getTestMessageForFailedTest";
 
 export function setStatusForDescendantItems(
     testDirectoryItem: vscodeTestItem,
     jsonReportPath: string,
+    collectionRootDirectory: string,
     options: TestRun,
     lineBreakForRunOutput: string,
 ) {
-    if (!existsSync(jsonReportPath)) {
+    if (!getResultsFromJsonReport(jsonReportPath)) {
         options.appendOutput(
-            `Could not find JSON report file.${lineBreakForRunOutput}`,
+            `Could not find any results in a JSON report file.${lineBreakForRunOutput}`,
         );
         options.appendOutput(
             `Therefore cannot determine status of descendant test items. Will set status 'skipped' for all.${lineBreakForRunOutput}`,
@@ -30,9 +35,14 @@ export function setStatusForDescendantItems(
 
     const failedTests = getTestFilesWithFailures(jsonReportPath)
         .map((failedTest) => ({
-            // 'testfile' field from the JSON report does not always match the absolute file path
-            item: testFileDescendants.find((descendant) =>
-                descendant.uri!.fsPath.includes(failedTest.file),
+            // The 'filename' field from the JSON report is relative to the collection root directory
+            item: testFileDescendants.find(
+                (descendant) =>
+                    normalizePath(descendant.uri!.fsPath, false) ==
+                    normalizePath(
+                        resolve(collectionRootDirectory, failedTest.file),
+                        false,
+                    ),
             ),
             request: failedTest.request,
             response: failedTest.response,
@@ -63,7 +73,7 @@ export function setStatusForDescendantItems(
         child.busy = false;
 
         const maybeTestFailure = failedTests.find((failed) =>
-            failed.item.uri?.fsPath.includes(childPath),
+            isPathEqualOrDescendant(failed.item.uri!.fsPath, childPath),
         );
 
         if (!maybeTestFailure) {

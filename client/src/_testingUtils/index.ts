@@ -1,3 +1,4 @@
 export * from "./mockVsCodeSettings";
 export * from "./applyWorkspaceEdit";
 export * from "./createExtensionContextStub";
+export * from "./fakeTestController";

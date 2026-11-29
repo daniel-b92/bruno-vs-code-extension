@@ -143,6 +143,7 @@ export async function runTestStructure(
                     setStatusForDescendantItems(
                         item,
                         jsonReportPath,
+                        collectionRootDirectory,
                         options,
                         getLineBreakForTestRunOutput(),
                     );
@@ -153,6 +154,7 @@ export async function runTestStructure(
                     setStatusForDescendantItems(
                         item,
                         jsonReportPath,
+                        collectionRootDirectory,
                         options,
                         getLineBreakForTestRunOutput(),
                     );
