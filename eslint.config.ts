@@ -187,6 +187,8 @@ export default [
             "**/out/**",
             "**/*.d.ts",
             ".claude/**",
+            // VS Code, as downloaded for the e2e tests.
+            ".vscode-test/**",
         ],
     },
     restrictedSensitiveApisConfig,

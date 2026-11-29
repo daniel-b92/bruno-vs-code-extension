@@ -12,6 +12,9 @@ server/out
 tsPlugin
 syntaxes/**/*.ts
 syntaxes/_testingUtils/
+e2e/
+.vscode-test/
+vscode-test.config.mjs
 
 **/tsconfig.json
 samples/

@@ -17,12 +17,13 @@ export function activateTreeView(
     }>,
 ) {
     initializeSequenceGapsHint(context);
-    context.subscriptions.push(
-        new CollectionExplorer(
-            itemProvider,
-            cacheSyncingHelper,
-            startTestRunEmitter,
-            getLoggerFromSubscriptions(context),
-        ),
+    const collectionExplorer = new CollectionExplorer(
+        itemProvider,
+        cacheSyncingHelper,
+        startTestRunEmitter,
+        getLoggerFromSubscriptions(context),
     );
+    context.subscriptions.push(collectionExplorer);
+
+    return { treeDataProvider: collectionExplorer.treeDataProvider };
 }

@@ -16,6 +16,7 @@ If your change is noticeable for users of the published extension (e.g. new or c
 - Shared test utilities live in `shared/_testingUtils/` (exported by its `index.ts`). If a helper would also be useful in another test, even in a different package, move it there instead of copying it. `shared` tests import it with a relative path (`../_testingUtils`), `server` tests via `@global_shared/_testingUtils` (the wildcard path mapping `@global_shared/*` → `shared/*`). Don't export test helpers from the main `shared/index.ts`, it is reserved for production code.
 - Within a test file, put file-local helpers at the bottom, after the tests.
 - Tests for parsing must define the parsed file content (e.g. Bru or Yaml documents) as a string inside the test. Don't read files from `samples/` or other fixture files on disk.
+- The end-to-end tests are an exception, since VS Code needs to open a workspace before they run. They use the files in [e2e/fixtures/workspace/](./e2e/fixtures/workspace).
 - Jest only transpiles the code and does not report type errors in tests. They are only caught by `npm run check-types`.
 
 ## Type checking

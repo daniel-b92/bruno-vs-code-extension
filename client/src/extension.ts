@@ -2,6 +2,7 @@ import {
     commands,
     EventEmitter,
     ExtensionContext,
+    ExtensionMode,
     ProgressLocation,
     tests,
     Uri,
@@ -41,10 +42,13 @@ import {
     AdditionalCollectionSimpleDataProvider,
     AdditionalCollectionDataProviderType,
 } from "@global_shared";
+import { ExtensionTestApi } from "./testApi";
 
 let client: LanguageClient;
 
-export async function activate(context: ExtensionContext) {
+export async function activate(
+    context: ExtensionContext,
+): Promise<ExtensionTestApi | undefined> {
     client = createLanguagClient(context);
 
     const toAwait: Thenable<void>[] = [];
@@ -77,7 +81,7 @@ export async function activate(context: ExtensionContext) {
         collectionItemProvider,
         startTestRunEmitter.event,
     );
-    activateTreeView(
+    const { treeDataProvider } = activateTreeView(
         context,
         collectionItemProvider,
         cacheSyncingHelper,
@@ -92,6 +96,11 @@ export async function activate(context: ExtensionContext) {
     if (hasVisibleEditorForRelevantFile(collectionItemProvider)) {
         void collectionItemProvider.ensureCacheIsLoaded();
     }
+
+    // Only for the e2e tests. Other extensions must not be able to depend on it.
+    return context.extensionMode == ExtensionMode.Test
+        ? { treeDataProvider, testController: ctrl }
+        : undefined;
 }
 
 function hasVisibleEditorForRelevantFile(
