@@ -40,9 +40,9 @@ Tests can be run for all projects via `npm run test`, or for a single project vi
 `npm run test-e2e` builds the extension, starts it in a real VS Code instance and runs the smoke tests in [e2e/src/](./e2e/src) on the workspace in [e2e/fixtures/workspace/](./e2e/fixtures/workspace). The settings of the test runner are defined in [vscode-test.config.mjs](./vscode-test.config.mjs).
 
 - The first run downloads the current stable release of VS Code into `.vscode-test/`.
-- VS Code needs a display. On Linux without one (e.g. on a server), use `xvfb-run -a npm run test-e2e`.
+- VS Code needs a display. On Linux without one (e.g. on a server or in a sandbox), either run `npm run test-e2e-headless`, which starts VS Code without a window, or use `xvfb-run -a npm run test-e2e`, which provides a virtual display (the CI does this, since it is closer to a normal VS Code instance).
 
-Unlike the Jest tests, which run outside of VS Code (`client` tests use a mock of the `vscode` module), they check that the parts are wired together, e.g. the activation, the contributions in the `package.json` and the communication with the language server. Keep them few and coarse: Anything that can be tested at a lower level belongs into the Jest tests. Since the startup and the loading of collections are asynchronous, wait for conditions (`waitFor`) instead of using fixed delays.
+Unlike the Jest tests, which run outside of VS Code (`client` tests use a mock of the `vscode` module), they check that the parts are wired together, e.g. the activation, the contributions in the `package.json` and the communication with the language server. Keep them few and coarse: Anything that can be tested at a lower level belongs into the Jest tests. Since the startup and the loading of collections are asynchronous, wait for conditions (`waitFor`) instead of using fixed delays. Each test creates the collection files it needs in a new folder (`createTemporaryFolder` in [e2e/src/utils.ts](./e2e/src/utils.ts)), which is deleted after the test, see [Tests](./CONVENTIONS.md#tests).
 
 VS Code has no API for reading the items of another extension's tree view or test controller. Therefore, `activate` returns [ExtensionTestApi](./client/src/testApi.ts), but only in `ExtensionMode.Test`.
 

@@ -1,58 +1,104 @@
 import * as assert from "node:assert";
-import { commands, TestItem, TreeDataProvider, TreeItem, Uri } from "vscode";
+import { commands, TestItem, TreeDataProvider, TreeItem } from "vscode";
 import {
-    expectedFoldersAndRequests,
+    createTemporaryFolder,
+    deleteTemporaryFolders,
+    FixtureCollection,
     getExtensionApi,
-    getFixtureUri,
+    getRelativePath,
     waitFor,
 } from "./utils";
 
 suite("Collection explorer", () => {
-    test("shows the collections with their folders and request files", async () => {
+    teardown(deleteTemporaryFolders);
+
+    test("shows the folders and request files of both collections", async () => {
         const { treeDataProvider } = await getExtensionApi();
         // Fails if the view is not contributed in the `package.json`.
         await commands.executeCommand("brunoCollectionsView.focus");
+        const expected = await createRequestFilesInBothCollections();
 
         let items: string[] = [];
         await waitFor(async () => {
-            items = await getTreeItemPaths(treeDataProvider);
-            return expectedFoldersAndRequests.every((path) =>
-                items.includes(path),
+            items = getItemsWithin(
+                await getTreeItemPaths(treeDataProvider),
+                expected,
             );
+            return items.length >= expected.length;
         });
 
-        assert.deepStrictEqual(
-            // The collection root files are shown as well.
-            items.filter(
-                (path) =>
-                    !path.endsWith("/bruno.json") &&
-                    !path.endsWith("/opencollection.yml"),
-            ),
-            expectedFoldersAndRequests,
-        );
+        assert.deepStrictEqual(items, expected);
     });
 });
 
 suite("Test explorer", () => {
+    teardown(deleteTemporaryFolders);
+
     test("lists the request files of both collections", async () => {
         const { testController } = await getExtensionApi();
         const { resolveHandler } = testController;
         assert.ok(resolveHandler, "No resolve handler is registered.");
-
         await resolveHandler(undefined);
+        const expected = await createRequestFilesInBothCollections();
 
-        const getPaths = () => {
-            const items: TestItem[] = [];
-            testController.items.forEach((item) => items.push(item));
-            return getTestItemPaths(items);
-        };
-        await waitFor(
-            () => getPaths().length >= expectedFoldersAndRequests.length,
-        );
+        let items: string[] = [];
+        await waitFor(() => {
+            const rootItems: TestItem[] = [];
+            testController.items.forEach((item) => rootItems.push(item));
+            items = getItemsWithin(getTestItemPaths(rootItems), expected);
+            return items.length >= expected.length;
+        });
 
-        assert.deepStrictEqual(getPaths(), expectedFoldersAndRequests);
+        assert.deepStrictEqual(items, expected);
     });
 });
+
+/**
+ * Creates a folder with a request file in each fixture collection, after the collections have been loaded, so that
+ * the explorers need to pick up the new files.
+ * Returns the paths of the folders and files relative to the workspace, sorted alphabetically.
+ */
+async function createRequestFilesInBothCollections() {
+    const bruFolder = await createTemporaryFolder(FixtureCollection.Bru, {
+        "request.bru": `meta {
+  name: request
+  type: http
+  seq: 1
+}
+
+get {
+  url: https://example.com
+  body: none
+  auth: none
+}
+`,
+    });
+    const yamlFolder = await createTemporaryFolder(FixtureCollection.Yaml, {
+        "request.yml": `info:
+    name: request
+    type: http
+    seq: 1
+
+http:
+    method: GET
+    url: https://example.com
+`,
+    });
+
+    return [
+        getRelativePath(bruFolder),
+        `${getRelativePath(bruFolder)}/request.bru`,
+        getRelativePath(yamlFolder),
+        `${getRelativePath(yamlFolder)}/request.yml`,
+    ].sort();
+}
+
+/** Returns the paths that are one of the expected folders or files, or are located within one of the folders. */
+function getItemsWithin(paths: string[], expected: string[]) {
+    return paths.filter((path) =>
+        expected.some((other) => path == other || path.startsWith(`${other}/`)),
+    );
+}
 
 /** Returns the paths of all items in the tree relative to the workspace, sorted alphabetically. */
 async function getTreeItemPaths(
@@ -81,11 +127,4 @@ function getTestItemPaths(items: TestItem[]): string[] {
             return [getRelativePath(item.uri), ...getTestItemPaths(children)];
         })
         .sort();
-}
-
-function getRelativePath(uri: Uri | undefined) {
-    assert.ok(uri, "Item has no URI.");
-
-    // The URIs of collection roots have a trailing slash.
-    return uri.path.slice(getFixtureUri("").path.length + 1).replace(/\/$/, "");
 }

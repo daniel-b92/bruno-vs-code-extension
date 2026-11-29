@@ -67,6 +67,7 @@
         "test": "jest",
         "test-syntaxes": "jest --selectProjects syntaxes",
         "test-e2e": "npm run compile && tsc -p e2e/tsconfig.json && vscode-test --config vscode-test.config.mjs",
+        "test-e2e-headless": "E2E_HEADLESS=true npm run test-e2e",
         "generate-syntaxes": "jiti syntaxes/generation/generateGrammars.ts"
     },
     "dependencies": {

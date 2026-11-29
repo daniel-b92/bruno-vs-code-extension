@@ -13,3 +13,6 @@ samples/**/*results.json
 **/__temp_bru_reference.js
 # Drafts created by the github-issue-description skill
 issue-drafts/
+
+# Folders created by the end-to-end tests (only left over if a run was aborted)
+e2e/fixtures/workspace/*/tmp-*/
