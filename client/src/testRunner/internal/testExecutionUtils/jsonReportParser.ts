@@ -13,16 +13,28 @@ type JsonReportData = {
     }[];
 }[];
 
-export const getTestFilesWithFailures = (jsonReportPath: string) => {
+/**
+ * @returns `undefined`, if there is no report file or the report does not have any entry.
+ */
+export const getResultsFromJsonReport = (jsonReportPath: string) => {
     if (!existsSync(jsonReportPath)) {
-        return [];
+        return undefined;
     }
 
     const reportData = JSON.parse(
         readFileSync(jsonReportPath).toString(),
     ) as JsonReportData;
 
-    const resultsWithFailures = reportData[0].results.filter(
+    return reportData[0]?.results;
+};
+
+export const getTestFilesWithFailures = (jsonReportPath: string) =>
+    filterTestFilesWithFailures(getResultsFromJsonReport(jsonReportPath) ?? []);
+
+export const filterTestFilesWithFailures = (
+    results: JsonReportData[number]["results"],
+) => {
+    const resultsWithFailures = results.filter(
         (result) =>
             result.testResults.some(
                 (testResult) => testResult.status == "fail",

@@ -70,6 +70,10 @@ class MarkdownString {
     constructor(public value: string = "") {}
 }
 
+class TestMessage {
+    constructor(public message: string | MarkdownString) {}
+}
+
 const Uri = {
     file: (path: string) => ({ fsPath: path, scheme: "file", path }),
     parse: (value: string) => ({ toString: () => value }),
@@ -212,6 +216,7 @@ export {
     MarkdownString,
     RelativePattern,
     TabInputText,
+    TestMessage,
     Uri,
     Position,
     Range,

@@ -1,3 +1,10 @@
+## [Unreleased]
+
+### Fixes / Maintenance
+
+- Fix an issue that caused the wrong items to be marked as failed after running a folder or collection (e.g. a passing folder `user` next to a failing folder `users`).
+- Fix an issue that caused a test run to break if the JSON report of the Bruno CLI does not contain any results.
+
 ## [2.3.0] (2026-11-28)
 
 ### Features
