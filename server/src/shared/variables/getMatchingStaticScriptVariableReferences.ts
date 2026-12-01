@@ -1,6 +1,7 @@
 import {
     BrunoVariableReference,
     BrunoVariableType,
+    isCollectionDirectory,
     normalizePath,
     VariableAvailabilityScope,
     VariableAvailabilityScopes,
@@ -57,8 +58,7 @@ export function getMatchingStaticScriptVariableReferences(
         .getCommonAncestorData(filePath)
         .filter(
             ({ item, additionalData }) =>
-                additionalData != undefined &&
-                normalizePath(item.getPath()) != normalizePath(filePath),
+                additionalData != undefined && !isItemOfOwnFile(item, filePath),
         )
         .map(({ item, additionalData }) => ({
             path: {
@@ -84,6 +84,26 @@ export function getMatchingStaticScriptVariableReferences(
 
     return groupReferences(
         relevantReferencesFromOtherFiles.concat(relevantReferencesFromSameFile),
+    );
+}
+
+/**
+ * The data of a folder or collection settings file is stored in the directory,
+ * so a directory also belongs to the own file if its settings file is the own file.
+ */
+function isItemOfOwnFile(
+    item: Parameters<typeof isCollectionDirectory>[0],
+    filePath: string,
+) {
+    const ownPath = normalizePath(filePath);
+    const settingsFilePath = isCollectionDirectory(item)
+        ? item.getSettingsFilePath()
+        : undefined;
+
+    return (
+        normalizePath(item.getPath()) == ownPath ||
+        (settingsFilePath != undefined &&
+            normalizePath(settingsFilePath) == ownPath)
     );
 }
 

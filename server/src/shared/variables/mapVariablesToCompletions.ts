@@ -48,11 +48,18 @@ export function mapVariablesToCompletions(
     );
 
     const resultsForStaticScriptVariables = staticScriptVariables
-        ? mapStaticScriptVariables(requestData, staticScriptVariables, {
-              // Display static script variables below dynamic ones, but above static environment variables.
-              prefixForSortText: "b",
-              getTextEditForCompletion,
-          })
+        ? mapStaticScriptVariables(
+              requestData,
+              filterOutStaticScriptVariablesWithDynamicReferences(
+                  staticScriptVariables,
+                  dynamicVariables,
+              ),
+              {
+                  // Display static script variables below dynamic ones, but above static environment variables.
+                  prefixForSortText: "b",
+                  getTextEditForCompletion,
+              },
+          )
         : [];
 
     const resultsForStaticEnvVariables = mapStaticEnvVariablesToCompletions(
@@ -100,10 +107,12 @@ function mapStaticScriptVariables(
             return {
                 label: variableName,
                 labelDetails: {
-                    description:
+                    description: withDeleteMarker(
+                        sourceReferenceType,
                         relativePath == "."
                             ? `Section ${sectionName}`
                             : relativePath,
+                    ),
                 },
                 kind: CompletionItemKind.Constant,
                 detail:
@@ -314,6 +323,22 @@ function filterOutStaticVariablesWithDynamicReferences(
                 (key) => !allVariableNamesFromDynamicReferences.includes(key),
             ),
         }),
+    );
+}
+
+function filterOutStaticScriptVariablesWithDynamicReferences(
+    staticScriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
+    matchingDynamicVariables: MatchingDynamicVariables,
+) {
+    const allVariableNamesFromDynamicReferences =
+        getAllVariableNamesFromDynamicReferences(matchingDynamicVariables);
+
+    return staticScriptVariables.filter(
+        ({
+            mostRelevantReference: {
+                reference: { variableName },
+            },
+        }) => !allVariableNamesFromDynamicReferences.includes(variableName),
     );
 }
 

@@ -1,13 +1,8 @@
 import { describe, it, expect } from "@jest/globals";
-import {
-    CollectionDirectory,
-    CollectionFormat,
-    Position,
-    TextDocumentHelper,
-} from "@global_shared";
+import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
 import {
     createCollectionWithEnvironments,
-    createCollectionWithParsedFiles,
+    createCollectionWithTenantAndFolderVariables,
     getHoverText,
 } from "@global_shared/_testingUtils";
 import { CancellationToken } from "vscode-languageserver";
@@ -64,7 +59,7 @@ describe("handleHoverRequest for JS files", () => {
                     `bru.${functionName}("tenant")`,
                     "/collection/lib/script.js",
                 ),
-                collection: getCollectionWithScriptVariables(),
+                collection: createCollectionWithTenantAndFolderVariables(),
                 itemProvider: {} as TypedCollectionItemProvider,
             });
 
@@ -80,7 +75,7 @@ describe("handleHoverRequest for JS files", () => {
                 'bru.getCollectionVar("folderVar")',
                 "/collection/lib/script.js",
             ),
-            collection: getCollectionWithScriptVariables(),
+            collection: createCollectionWithTenantAndFolderVariables(),
             itemProvider: {} as TypedCollectionItemProvider,
         });
 
@@ -90,7 +85,9 @@ describe("handleHoverRequest for JS files", () => {
     it("returns undefined for 'bru.getCollectionVar' within a shared context root", async () => {
         const result = await handleHoverRequestForJsFileInContextRoot({
             baseRequest: getBaseRequest('bru.getCollectionVar("tenant")'),
-            collections: [{ collection: getCollectionWithScriptVariables() }],
+            collections: [
+                { collection: createCollectionWithTenantAndFolderVariables() },
+            ],
         });
 
         expect(result).toBeUndefined();
@@ -124,29 +121,6 @@ function getCollection(rootDirectory: string, value: string) {
         CollectionFormat.Bru,
         rootDirectory,
     );
-}
-
-function getCollectionWithScriptVariables() {
-    return createCollectionWithParsedFiles(
-        [
-            {
-                item: new CollectionDirectory(
-                    "/collection",
-                    "/collection/collection.bru",
-                ),
-                content: "vars:pre-request {\n  tenant: acme\n}\n",
-            },
-            {
-                item: new CollectionDirectory(
-                    "/collection/lib",
-                    "/collection/lib/folder.bru",
-                    1,
-                ),
-                content: "vars:pre-request {\n  folderVar: x\n}\n",
-            },
-        ],
-        CollectionFormat.Bru,
-    ).collection;
 }
 
 function getBaseRequest(

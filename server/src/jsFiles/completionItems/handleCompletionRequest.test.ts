@@ -1,13 +1,8 @@
 import { describe, it, expect } from "@jest/globals";
-import {
-    CollectionDirectory,
-    CollectionFormat,
-    Position,
-    TextDocumentHelper,
-} from "@global_shared";
+import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
 import {
     createCollectionWithEnvironments,
-    createCollectionWithParsedFiles,
+    createCollectionWithTenantAndFolderVariables,
 } from "@global_shared/_testingUtils";
 import { CancellationToken } from "vscode-languageserver";
 import {
@@ -97,7 +92,7 @@ describe("handleCompletionRequest for JS files", () => {
                     `bru.${functionName}("")`,
                     "/collection/lib/script.js",
                 ),
-                collection: getCollectionWithScriptVariables(),
+                collection: createCollectionWithTenantAndFolderVariables(),
                 itemProvider: {} as TypedCollectionItemProvider,
             });
 
@@ -112,7 +107,7 @@ describe("handleCompletionRequest for JS files", () => {
                 'bru.setCollectionVar("", "x")',
                 "/collection/lib/script.js",
             ),
-            collection: getCollectionWithScriptVariables(),
+            collection: createCollectionWithTenantAndFolderVariables(),
             itemProvider: {} as TypedCollectionItemProvider,
         });
 
@@ -124,7 +119,9 @@ describe("handleCompletionRequest for JS files", () => {
             baseRequest: getRequestWithCursorInFirstString(
                 'bru.getCollectionVar("")',
             ),
-            collections: [{ collection: getCollectionWithScriptVariables() }],
+            collections: [
+                { collection: createCollectionWithTenantAndFolderVariables() },
+            ],
         });
 
         expect(result).toBeUndefined();
@@ -149,29 +146,6 @@ function getCollection(rootDirectory: string) {
         CollectionFormat.Bru,
         rootDirectory,
     );
-}
-
-function getCollectionWithScriptVariables() {
-    return createCollectionWithParsedFiles(
-        [
-            {
-                item: new CollectionDirectory(
-                    "/collection",
-                    "/collection/collection.bru",
-                ),
-                content: "vars:pre-request {\n  tenant: acme\n}\n",
-            },
-            {
-                item: new CollectionDirectory(
-                    "/collection/lib",
-                    "/collection/lib/folder.bru",
-                    1,
-                ),
-                content: "vars:pre-request {\n  folderVar: x\n}\n",
-            },
-        ],
-        CollectionFormat.Bru,
-    ).collection;
 }
 
 function getRequestWithCursorInFirstString(text: string, filePath?: string) {

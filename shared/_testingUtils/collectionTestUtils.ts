@@ -137,6 +137,8 @@ export function createCollectionWithParsedFiles<TProvider>(
         const existingData = collection.getStoredDataForPath(item.getPath());
 
         if (existingData) {
+            // Use the given item, so that e.g. the settings file path of the root directory is set.
+            existingData.item = item;
             existingData.additionalData = additionalData;
         } else {
             collection.addItem({ item, additionalData });
@@ -144,4 +146,30 @@ export function createCollectionWithParsedFiles<TProvider>(
     }
 
     return { collection, itemProvider };
+}
+
+/**
+ * Creates a Bru collection whose settings define the variable `tenant` and whose folder `lib` defines the variable `folderVar`.
+ */
+export function createCollectionWithTenantAndFolderVariables() {
+    return createCollectionWithParsedFiles(
+        [
+            {
+                item: new CollectionDirectory(
+                    "/collection",
+                    "/collection/collection.bru",
+                ),
+                content: "vars:pre-request {\n  tenant: acme\n}\n",
+            },
+            {
+                item: new CollectionDirectory(
+                    "/collection/lib",
+                    "/collection/lib/folder.bru",
+                    1,
+                ),
+                content: "vars:pre-request {\n  folderVar: x\n}\n",
+            },
+        ],
+        CollectionFormat.Bru,
+    ).collection;
 }

@@ -70,6 +70,51 @@ describe.each([
             );
         });
 
+        it("are marked for deletion when completing bru.deleteCollectionVar", async () => {
+            const result = await requestCompletions(
+                format,
+                request(`bru.deleteCollectionVar("${CURSOR}");`),
+                [settingsDirectory()],
+            );
+
+            expect(result?.[0].labelDetails?.description).toContain("Delete");
+        });
+
+        it("are only completed once if they are also set in a script", async () => {
+            const result = await requestCompletions(
+                format,
+                request(`bru.getCollectionVar("${CURSOR}");`, {
+                    name: "second",
+                    seq: 2,
+                }),
+                [
+                    settingsDirectory(),
+                    request('bru.setCollectionVar("tenant", "x");', {
+                        name: "first",
+                        seq: 1,
+                    }),
+                ],
+            );
+
+            expect(result?.map(({ label }) => label)).toEqual(["tenant"]);
+        });
+
+        it("are not completed from the saved version when editing the settings file itself", async () => {
+            const result = await requestCompletions(
+                format,
+                toTestFile({
+                    item: new BrunoCollectionSettingsFile(settingsPath),
+                    content: settingsContent(
+                        "renamed",
+                        `bru.getCollectionVar("${CURSOR}");`,
+                    ),
+                }),
+                [settingsDirectory()],
+            );
+
+            expect(result?.map(({ label }) => label)).toEqual(["renamed"]);
+        });
+
         it("are not completed for bru.getFolderVar", async () => {
             const result = await requestCompletions(
                 format,
@@ -94,16 +139,38 @@ describe.each([
             );
         });
 
-        function settingsContent(variableName: string) {
+        function settingsContent(variableName: string, code?: string) {
             return format == CollectionFormat.Bru
                 ? `vars:pre-request {
   ${variableName}: acme
 }
-`
+${code == undefined ? "" : scriptContent(code)}`
                 : `request:
   variables:
     - name: ${variableName}
       value: acme
+${
+    code == undefined
+        ? ""
+        : `  scripts:
+    - type: before-request
+      code: |
+        ${code}
+`
+}`;
+        }
+
+        function scriptContent(code: string) {
+            return format == CollectionFormat.Bru
+                ? `script:pre-request {
+  ${code}
+}
+`
+                : `runtime:
+  scripts:
+    - type: before-request
+      code: |
+        ${code}
 `;
         }
 
@@ -122,25 +189,19 @@ describe.each([
             };
         }
 
-        function request(code: string) {
-            const isBru = format == CollectionFormat.Bru;
-
+        function request(
+            code: string,
+            { name, seq }: { name: string; seq: number } = {
+                name: "request",
+                seq: 1,
+            },
+        ) {
             return toTestFile({
                 item: new BrunoRequestFile(
-                    `/collection/request.${isBru ? "bru" : "yml"}`,
-                    1,
+                    `/collection/${name}.${format == CollectionFormat.Bru ? "bru" : "yml"}`,
+                    seq,
                 ),
-                content: isBru
-                    ? `script:pre-request {
-  ${code}
-}
-`
-                    : `runtime:
-  scripts:
-    - type: before-request
-      code: |
-        ${code}
-`,
+                content: scriptContent(code),
             });
         }
     },
