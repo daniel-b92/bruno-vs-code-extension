@@ -11,6 +11,7 @@ const packageJsonFiles = getTrackedFilesWithName("package.json");
 
 const allowedPackagesWithInstallScripts = new Set([
     "@parcel/watcher",
+    "fsevents",
     "unrs-resolver",
 ]);
 
