@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Features
+
+- Add completions and hovers for variable names in `bru.getCollectionVar`, `bru.setCollectionVar` and related functions. `bru.getFolderVar` no longer offers the variables of the collection settings.
+
 ### Fixes / Maintenance
 
 - Fix an issue that caused the wrong items to be marked as failed after running a folder or collection (e.g. a passing folder `user` next to a failing folder `users`).

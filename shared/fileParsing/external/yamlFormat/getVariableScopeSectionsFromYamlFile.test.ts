@@ -332,6 +332,22 @@ request:
         ).toBe(BrunoVariableType.Folder);
     });
 
+    it("uses the collection variable type for collection settings files", () => {
+        const sections = getSections(
+            BrunoFileType.CollectionSettingsFile,
+            `request:
+  variables:
+    - name: collectionVar
+      value: x
+`,
+        );
+
+        expect(
+            findSection(sections, "request.variables").variableReferences[0]
+                .variableType,
+        ).toBe(BrunoVariableType.Collection);
+    });
+
     it("tolerates syntax errors in other parts of the document", () => {
         const sections = getSections(
             BrunoFileType.RequestFile,

@@ -42,6 +42,31 @@ vars:post-response {
         });
 
         it.each([
+            [BrunoFileType.FolderSettingsFile, BrunoVariableType.Folder],
+            [
+                BrunoFileType.CollectionSettingsFile,
+                BrunoVariableType.Collection,
+            ],
+        ])(
+            "uses the variable type of a %s for its pre-request vars",
+            (itemType, variableType) => {
+                const sections = getSections(requestContent, itemType);
+
+                expect(
+                    sections.find(
+                        ({ kind }) =>
+                            kind == VariableScopeSectionKind.PreRequestVars,
+                    )?.variableReferences,
+                ).toEqual([
+                    expect.objectContaining({
+                        variableName: "userId",
+                        variableType,
+                    }),
+                ]);
+            },
+        );
+
+        it.each([
             BrunoFileType.RequestFile,
             BrunoFileType.FolderSettingsFile,
             BrunoFileType.CollectionSettingsFile,

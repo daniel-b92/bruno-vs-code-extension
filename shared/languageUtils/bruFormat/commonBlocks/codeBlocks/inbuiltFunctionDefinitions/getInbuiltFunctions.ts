@@ -139,5 +139,39 @@ export function getInbuiltFunctions(): {
             referenceType: VariableReferenceType.Read,
             variableType: BrunoVariableType.Folder,
         },
+        [InbuiltFunctionName.GetCollectionVar]: {
+            identifier: {
+                baseIdentifier: InbuiltFunctionBaseIdentifierEnum.Bru,
+                functionName: InbuiltFunctionName.GetCollectionVar,
+            },
+            referenceType: VariableReferenceType.Read,
+            variableType: BrunoVariableType.Collection,
+        },
+        [InbuiltFunctionName.HasCollectionVar]: {
+            identifier: {
+                baseIdentifier: InbuiltFunctionBaseIdentifierEnum.Bru,
+                functionName: InbuiltFunctionName.HasCollectionVar,
+            },
+            referenceType: VariableReferenceType.Read,
+            variableType: BrunoVariableType.Collection,
+        },
+        [InbuiltFunctionName.SetCollectionVar]: {
+            identifier: {
+                baseIdentifier: InbuiltFunctionBaseIdentifierEnum.Bru,
+                functionName: InbuiltFunctionName.SetCollectionVar,
+            },
+            referenceType: VariableReferenceType.Write,
+            variableType: BrunoVariableType.Collection,
+            scope: VariableAvailabilityScopes.Collection,
+        },
+        [InbuiltFunctionName.DeleteCollectionVar]: {
+            identifier: {
+                baseIdentifier: InbuiltFunctionBaseIdentifierEnum.Bru,
+                functionName: InbuiltFunctionName.DeleteCollectionVar,
+            },
+            referenceType: VariableReferenceType.Delete,
+            variableType: BrunoVariableType.Collection,
+            scope: VariableAvailabilityScopes.Collection,
+        },
     };
 }

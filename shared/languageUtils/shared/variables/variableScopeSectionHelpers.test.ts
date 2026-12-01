@@ -95,7 +95,7 @@ describe("variableScopeSectionHelpers", () => {
         );
     });
 
-    it("treats post-response vars as runtime variables and pre-request vars as request or folder variables", () => {
+    it("treats post-response vars as runtime variables and pre-request vars as request, folder or collection variables", () => {
         expect(
             getVariableTypeAndScopeForScriptVars(
                 VariableScopeSectionKind.PostResponseVars,
@@ -121,6 +121,15 @@ describe("variableScopeSectionHelpers", () => {
             getVariableTypeAndScopeForScriptVars(
                 VariableScopeSectionKind.PreRequestVars,
                 BrunoFileType.CollectionSettingsFile,
+            ),
+        ).toEqual({
+            variableType: BrunoVariableType.Collection,
+            scope: VariableAvailabilityScopes.PreRequestScriptForOwnItemAndDescendants,
+        });
+        expect(
+            getVariableTypeAndScopeForScriptVars(
+                VariableScopeSectionKind.PreRequestVars,
+                BrunoFileType.FolderSettingsFile,
             ),
         ).toEqual({
             variableType: BrunoVariableType.Folder,

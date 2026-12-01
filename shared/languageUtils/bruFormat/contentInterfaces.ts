@@ -13,6 +13,7 @@ export enum BrunoVariableType {
     Global = "Global",
     Environment = "Environment",
     Runtime = "Runtime",
+    Collection = "Collection",
     Folder = "Folder",
     Request = "Request",
 }
@@ -59,4 +60,8 @@ export enum InbuiltFunctionName {
     DeleteVar = "deleteVar",
     GetRequestVar = "getRequestVar",
     GetFolderVar = "getFolderVar",
+    GetCollectionVar = "getCollectionVar",
+    HasCollectionVar = "hasCollectionVar",
+    SetCollectionVar = "setCollectionVar",
+    DeleteCollectionVar = "deleteCollectionVar",
 }
