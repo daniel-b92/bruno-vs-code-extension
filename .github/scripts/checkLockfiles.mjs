@@ -10,6 +10,8 @@ import { getTrackedFilesWithName } from "./trackedFiles.mjs";
 const allowedPackageNameAliases = [
     "@jest/react-is-18:react-is",
     "@jest/react-is-19:react-is",
+    "react-is-18:react-is",
+    "react-is-19:react-is",
     "string-width-cjs:string-width",
     "strip-ansi-cjs:strip-ansi",
     "wrap-ansi-cjs:wrap-ansi",
