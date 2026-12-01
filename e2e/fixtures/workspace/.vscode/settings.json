@@ -1,0 +1,4 @@
+{
+    // The chat and agent features are not needed for the tests and would flood the output with their logs.
+    "chat.disableAIFeatures": true
+}

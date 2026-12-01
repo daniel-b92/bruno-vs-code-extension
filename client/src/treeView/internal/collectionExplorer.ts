@@ -120,6 +120,7 @@ export class CollectionExplorer implements vscode.TreeDragAndDropController<Brun
             this.contextRootProvider,
             logger,
         );
+        this.treeDataProvider = treeDataProvider;
 
         const treeView = vscode.window.createTreeView(this.treeViewId, {
             treeDataProvider,
@@ -166,6 +167,7 @@ export class CollectionExplorer implements vscode.TreeDragAndDropController<Brun
         );
     }
 
+    public readonly treeDataProvider: BrunoTreeItemProvider;
     private disposables: vscode.Disposable[] = [];
     private contextRootProvider: ContextRootItemProvider;
     private fileToCopy:

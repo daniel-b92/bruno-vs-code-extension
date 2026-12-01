@@ -10,7 +10,7 @@ You need to have `Node.js` (the CI uses version 24) and `npm` installed. Run the
 npm install && cd tsPlugin && npm install && cd ..
 ```
 
-Before opening a pull request, run `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test`. These are the same steps as in the `build-and-test` job of the CI.
+Before opening a pull request, run `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test`. These are the same steps as in the `build-and-test` job of the CI. The CI also runs the [end-to-end tests](#end-to-end-tests) in a separate job.
 
 ## Project structure
 
@@ -21,6 +21,7 @@ The repository consists of several projects. Only the repository root (which is 
 - [shared/](./shared): code that is used by both `client` and `server`, e.g. parsing of collection files. Utilities for tests live in `shared/_testingUtils/`.
 - [tsPlugin/](./tsPlugin): the Typescript language service plugin that makes code blocks in `.bru` and `yaml` collection files available to the Typescript server. It is published as a separate npm package, see its [Readme](./tsPlugin/README.md).
 - [syntaxes/](./syntaxes): the TextMate grammars for syntax highlighting, see [Syntax highlighting](./CONVENTIONS.md#syntax-highlighting).
+- [e2e/](./e2e): the [end-to-end tests](#end-to-end-tests) and their fixture workspace.
 - [samples/](./samples): example collections for trying out the extension manually. They are not used by the automated tests.
 
 ## Running and debugging the extension
@@ -33,6 +34,17 @@ Open the repository in VS Code and start one of the launch configurations from [
 The extension writes logs to the output channels `BruAsCode` and `BruAsCode Language Server` (View > Output).
 
 Tests can be run for all projects via `npm run test`, or for a single project via `npm run test-server`, `npm run test-shared`, `npm run test-ts-plugin` or `npm run test-syntaxes`.
+
+### End-to-end tests
+
+`npm run test-e2e` builds the extension, starts it in a real VS Code instance and runs the smoke tests in [e2e/src/](./e2e/src) on the workspace in [e2e/fixtures/workspace/](./e2e/fixtures/workspace). The settings of the test runner are defined in [vscode-test.config.mjs](./vscode-test.config.mjs).
+
+- The first run downloads the current stable release of VS Code into `.vscode-test/`.
+- VS Code needs a display. On Linux without one (e.g. on a server or in a sandbox), either run `npm run test-e2e-headless`, which starts VS Code without a window, or use `xvfb-run -a npm run test-e2e`, which provides a virtual display (the CI does this, since it is closer to a normal VS Code instance).
+
+Unlike the Jest tests, which run outside of VS Code (`client` tests use a mock of the `vscode` module), they check that the parts are wired together, e.g. the activation, the contributions in the `package.json` and the communication with the language server. Keep them few and coarse: Anything that can be tested at a lower level belongs in the Jest tests. Since the startup and the loading of collections are asynchronous, wait for conditions (`waitFor`) instead of using fixed delays. Each test creates the collection files it needs in a new folder (`createTemporaryFolder` in [e2e/src/utils.ts](./e2e/src/utils.ts)), which is deleted after the test, see [Tests](./CONVENTIONS.md#tests).
+
+VS Code has no API for reading the items of another extension's tree view or test controller. Therefore, `activate` returns [ExtensionTestApi](./client/src/testApi.ts), but only in `ExtensionMode.Test`.
 
 ## Conventions
 
