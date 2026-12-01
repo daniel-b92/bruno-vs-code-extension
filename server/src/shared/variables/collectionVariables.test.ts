@@ -89,7 +89,9 @@ describe.each([
             );
 
             expect(hoverText).toContain("Dynamic references");
-            expect(hoverText).toContain("request");
+            expect(hoverText).toContain(
+                `| \`../request.${format == CollectionFormat.Bru ? "bru" : "yml"}\` |`,
+            );
         });
 
         function settingsContent(variableName: string) {

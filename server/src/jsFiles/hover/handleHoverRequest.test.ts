@@ -1,7 +1,13 @@
 import { describe, it, expect } from "@jest/globals";
-import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
+import {
+    CollectionDirectory,
+    CollectionFormat,
+    Position,
+    TextDocumentHelper,
+} from "@global_shared";
 import {
     createCollectionWithEnvironments,
+    createCollectionWithParsedFiles,
     getHoverText,
 } from "@global_shared/_testingUtils";
 import { CancellationToken } from "vscode-languageserver";
@@ -45,6 +51,51 @@ describe("handleHoverRequest for JS files", () => {
         },
     );
 
+    it.each([
+        "getCollectionVar",
+        "hasCollectionVar",
+        "setCollectionVar",
+        "deleteCollectionVar",
+    ])(
+        "shows the definition in the collection settings for %s within a collection",
+        (functionName) => {
+            const result = handleHoverRequest({
+                baseRequest: getBaseRequest(
+                    `bru.${functionName}("tenant")`,
+                    "/collection/lib/script.js",
+                ),
+                collection: getCollectionWithScriptVariables(),
+                itemProvider: {} as TypedCollectionItemProvider,
+            });
+
+            expect(getHoverText(result)).toContain(
+                "| `../..` | `vars:pre-request` |",
+            );
+        },
+    );
+
+    it("returns undefined for 'bru.getCollectionVar' with a variable of an ancestor folder", () => {
+        const result = handleHoverRequest({
+            baseRequest: getBaseRequest(
+                'bru.getCollectionVar("folderVar")',
+                "/collection/lib/script.js",
+            ),
+            collection: getCollectionWithScriptVariables(),
+            itemProvider: {} as TypedCollectionItemProvider,
+        });
+
+        expect(result).toBeUndefined();
+    });
+
+    it("returns undefined for 'bru.getCollectionVar' within a shared context root", async () => {
+        const result = await handleHoverRequestForJsFileInContextRoot({
+            baseRequest: getBaseRequest('bru.getCollectionVar("tenant")'),
+            collections: [{ collection: getCollectionWithScriptVariables() }],
+        });
+
+        expect(result).toBeUndefined();
+    });
+
     it("returns undefined if no collection defines the variable", async () => {
         const result = await handleHoverRequestForJsFileInContextRoot({
             baseRequest: getBaseRequest('bru.getEnvVar("unknown")'),
@@ -75,9 +126,35 @@ function getCollection(rootDirectory: string, value: string) {
     );
 }
 
-function getBaseRequest(text = 'bru.getEnvVar("token")') {
+function getCollectionWithScriptVariables() {
+    return createCollectionWithParsedFiles(
+        [
+            {
+                item: new CollectionDirectory(
+                    "/collection",
+                    "/collection/collection.bru",
+                ),
+                content: "vars:pre-request {\n  tenant: acme\n}\n",
+            },
+            {
+                item: new CollectionDirectory(
+                    "/collection/lib",
+                    "/collection/lib/folder.bru",
+                    1,
+                ),
+                content: "vars:pre-request {\n  folderVar: x\n}\n",
+            },
+        ],
+        CollectionFormat.Bru,
+    ).collection;
+}
+
+function getBaseRequest(
+    text = 'bru.getEnvVar("token")',
+    filePath = "/ws/shared/script.js",
+) {
     return {
-        filePath: "/ws/shared/script.js",
+        filePath,
         documentHelper: new TextDocumentHelper(text),
         position: new Position(0, text.indexOf('"') + 2),
         token: CancellationToken.None,

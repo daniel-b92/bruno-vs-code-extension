@@ -2,7 +2,7 @@
 
 ### Features
 
-- Add completions and hovers for variable names in `bru.getCollectionVar`, `bru.setCollectionVar` and related functions. `bru.getFolderVar` no longer offers the variables of the collection settings.
+- Add completions and hovers for variable names in `bru.getCollectionVar`, `bru.setCollectionVar` and related functions (also in JS files within a collection). `bru.getFolderVar` no longer offers the variables of the collection settings.
 
 ### Fixes / Maintenance
 

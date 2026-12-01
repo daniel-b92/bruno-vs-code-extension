@@ -1,13 +1,20 @@
-import { Logger } from "@global_shared";
+import { BrunoVariableType, LineBreakType, Logger } from "@global_shared";
 import {
     JsFileInContextRootRequest,
     LanguageFeatureBaseRequest,
     LanguageRequestWithTestEnvironmentInfo,
     mapStaticEnvVariablesFromMultipleCollectionsToCompletions,
+    TypedCollection,
 } from "../../shared";
-import { getEnvVariableRelatedFunctionForRequest } from "../shared/getEnvVariableRelatedFunctionForRequest";
+import { mapVariablesToCompletions } from "../../shared/variables/mapVariablesToCompletions";
+import { getVariableRelatedFunctionForRequest } from "../shared/getVariableRelatedFunctionForRequest";
 import { getMatchingEnvDefinitionsForCollections } from "../shared/getMatchingEnvDefinitionsForCollections";
+import { getStaticCollectionVariableDefinitions } from "../shared/getStaticCollectionVariableDefinitions";
 import { CompletionItem } from "vscode-languageserver";
+
+type VariableRelatedFunction = NonNullable<
+    ReturnType<typeof getVariableRelatedFunctionForRequest>
+>;
 
 export async function handleCompletionRequest({
     baseRequest,
@@ -17,12 +24,34 @@ export async function handleCompletionRequest({
 }: LanguageRequestWithTestEnvironmentInfo): Promise<
     CompletionItem[] | undefined
 > {
-    return getCompletionsForCollections(
+    if (baseRequest.token.isCancellationRequested) {
+        addLogEntryForCancellation(logger);
+        return undefined;
+    }
+
+    // Collection variables are only known for JS files within a collection, since the file can only be required from scripts of that collection.
+    const variableRelatedFunction = getVariableRelatedFunctionForRequest(
         baseRequest,
-        [{ collection, configuredEnvironmentName }],
-        { showCollectionNames: false },
-        logger,
+        [BrunoVariableType.Environment, BrunoVariableType.Collection],
     );
+
+    if (variableRelatedFunction == undefined) {
+        return undefined;
+    }
+
+    return variableRelatedFunction.variableType == BrunoVariableType.Collection
+        ? getCompletionsForCollectionVariables(
+              baseRequest,
+              collection,
+              variableRelatedFunction,
+          )
+        : getCompletionsForEnvVariables(
+              baseRequest,
+              variableRelatedFunction,
+              [{ collection, configuredEnvironmentName }],
+              { showCollectionNames: false },
+              logger,
+          );
 }
 
 /** Handles JS files that are not part of a collection, but within `additionalContextRoots` of at least one collection. */
@@ -31,8 +60,23 @@ export async function handleCompletionRequestForJsFileInContextRoot({
     collections,
     logger,
 }: JsFileInContextRootRequest): Promise<CompletionItem[] | undefined> {
-    return getCompletionsForCollections(
+    if (baseRequest.token.isCancellationRequested) {
+        addLogEntryForCancellation(logger);
+        return undefined;
+    }
+
+    const variableRelatedFunction = getVariableRelatedFunctionForRequest(
         baseRequest,
+        [BrunoVariableType.Environment],
+    );
+
+    if (variableRelatedFunction == undefined) {
+        return undefined;
+    }
+
+    return getCompletionsForEnvVariables(
+        baseRequest,
+        variableRelatedFunction,
         collections,
         { showCollectionNames: true },
         logger,
@@ -40,26 +84,13 @@ export async function handleCompletionRequestForJsFileInContextRoot({
 }
 
 /** Creates exactly one completion item per variable name, regardless of how many environments or collections define it. */
-function getCompletionsForCollections(
-    baseRequest: LanguageFeatureBaseRequest,
+function getCompletionsForEnvVariables(
+    { token }: LanguageFeatureBaseRequest,
+    { type }: VariableRelatedFunction,
     collections: JsFileInContextRootRequest["collections"],
     { showCollectionNames }: { showCollectionNames: boolean },
     logger?: Logger,
 ): CompletionItem[] | undefined {
-    const { token } = baseRequest;
-
-    if (token.isCancellationRequested) {
-        addLogEntryForCancellation(logger);
-        return undefined;
-    }
-
-    const envVariableRelatedFunction =
-        getEnvVariableRelatedFunctionForRequest(baseRequest);
-
-    if (envVariableRelatedFunction == undefined) {
-        return undefined;
-    }
-
     const matches = getMatchingEnvDefinitionsForCollections(
         collections,
         undefined,
@@ -72,8 +103,33 @@ function getCompletionsForCollections(
     }
 
     return mapStaticEnvVariablesFromMultipleCollectionsToCompletions(
-        envVariableRelatedFunction.type,
+        type,
         matches,
+    );
+}
+
+function getCompletionsForCollectionVariables(
+    baseRequest: LanguageFeatureBaseRequest,
+    collection: TypedCollection,
+    { type, variable }: VariableRelatedFunction,
+): CompletionItem[] {
+    return mapVariablesToCompletions(
+        {
+            staticEnvVariables: [],
+            staticScriptVariables: getStaticCollectionVariableDefinitions(
+                baseRequest,
+                collection,
+            ),
+            dynamicVariables: { fromSameFile: [], fromOtherFiles: [] },
+        },
+        {
+            variable,
+            functionType: type,
+            variableType: BrunoVariableType.Collection,
+            documentLineBreak:
+                baseRequest.documentHelper.getMostUsedLineBreak() ??
+                LineBreakType.Lf,
+        },
     );
 }
 

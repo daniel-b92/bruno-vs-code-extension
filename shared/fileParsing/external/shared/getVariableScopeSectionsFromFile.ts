@@ -10,7 +10,9 @@ import {
 } from "../../..";
 
 /**
- * @param itemType For the Yaml format, this needs to be a specific file type (not a directory).
+ * @param itemType For directories, pass the type of their settings file instead (`FolderSettingsFile` or `CollectionSettingsFile` for the collection root), e.g. via `getItemTypeForParsing`.
+ * It determines whether the variables defined in the pre-request vars are folder or collection variables.
+ * The Yaml format additionally needs it for determining the structure of the file.
  */
 export function getVariableScopeSectionsFromFile(
     fileContent: string,

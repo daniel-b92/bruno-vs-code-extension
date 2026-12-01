@@ -19,7 +19,13 @@ export function getMatchingStaticScriptVariableReferences(
     {
         file: { allSections, collection },
         request: { filePath },
-    }: VariableSectionRequest,
+    }: {
+        file: Pick<
+            VariableSectionRequest["file"],
+            "allSections" | "collection"
+        >;
+        request: Pick<VariableSectionRequest["request"], "filePath">;
+    },
     variableType:
         | BrunoVariableType.Collection
         | BrunoVariableType.Folder

@@ -1,25 +1,54 @@
-import { Logger } from "@global_shared";
+import { BrunoVariableType, Logger } from "@global_shared";
 import {
     getHoverContentForStaticEnvVariables,
     JsFileInContextRootRequest,
-    LanguageFeatureBaseRequest,
     LanguageRequestWithTestEnvironmentInfo,
 } from "../../shared";
-import { getEnvVariableRelatedFunctionForRequest } from "../shared/getEnvVariableRelatedFunctionForRequest";
+import { getContentForStaticScriptVarsReferences } from "../../shared/variables/getHoverForBrunoVariable";
+import { getVariableRelatedFunctionForRequest } from "../shared/getVariableRelatedFunctionForRequest";
 import { getMatchingEnvDefinitionsForCollections } from "../shared/getMatchingEnvDefinitionsForCollections";
+import { getStaticCollectionVariableDefinitions } from "../shared/getStaticCollectionVariableDefinitions";
 import { Hover } from "vscode-languageserver";
+
+type VariableRelatedFunction = NonNullable<
+    ReturnType<typeof getVariableRelatedFunctionForRequest>
+>;
 
 export function handleHoverRequest({
     baseRequest,
     collection,
     configuredEnvironmentName,
     logger,
-}: LanguageRequestWithTestEnvironmentInfo) {
-    return getHover(
+}: LanguageRequestWithTestEnvironmentInfo): Hover | undefined {
+    // Collection variables are only known for JS files within a collection, since the file can only be required from scripts of that collection.
+    const variableRelatedFunction = getVariableRelatedFunctionForRequest(
         baseRequest,
-        [{ collection, configuredEnvironmentName }],
-        { showCollectionNames: false },
-        logger,
+        [BrunoVariableType.Environment, BrunoVariableType.Collection],
+    );
+
+    if (variableRelatedFunction == undefined) {
+        return undefined;
+    }
+    if (baseRequest.token.isCancellationRequested) {
+        addLogEntryForCancellation(logger);
+        return undefined;
+    }
+
+    return toHover(
+        variableRelatedFunction.variableType == BrunoVariableType.Collection
+            ? getContentForStaticScriptVarsReferences(
+                  getStaticCollectionVariableDefinitions(
+                      baseRequest,
+                      collection,
+                      variableRelatedFunction.variable.name,
+                  ),
+                  variableRelatedFunction.type,
+              )
+            : getContentForEnvVariables(
+                  variableRelatedFunction,
+                  [{ collection, configuredEnvironmentName }],
+                  { showCollectionNames: false },
+              ),
     );
 }
 
@@ -29,24 +58,12 @@ export async function handleHoverRequestForJsFileInContextRoot({
     collections,
     logger,
 }: JsFileInContextRootRequest) {
-    return getHover(
+    const variableRelatedFunction = getVariableRelatedFunctionForRequest(
         baseRequest,
-        collections,
-        { showCollectionNames: true },
-        logger,
+        [BrunoVariableType.Environment],
     );
-}
 
-function getHover(
-    baseRequest: LanguageFeatureBaseRequest,
-    collections: JsFileInContextRootRequest["collections"],
-    { showCollectionNames }: { showCollectionNames: boolean },
-    logger?: Logger,
-): Hover | undefined {
-    const envVariableRelatedFunction =
-        getEnvVariableRelatedFunctionForRequest(baseRequest);
-
-    if (envVariableRelatedFunction == undefined) {
+    if (variableRelatedFunction == undefined) {
         return undefined;
     }
     if (baseRequest.token.isCancellationRequested) {
@@ -54,14 +71,28 @@ function getHover(
         return undefined;
     }
 
-    const content = getHoverContentForStaticEnvVariables(
+    return toHover(
+        getContentForEnvVariables(variableRelatedFunction, collections, {
+            showCollectionNames: true,
+        }),
+    );
+}
+
+function getContentForEnvVariables(
+    { variable }: VariableRelatedFunction,
+    collections: JsFileInContextRootRequest["collections"],
+    { showCollectionNames }: { showCollectionNames: boolean },
+) {
+    return getHoverContentForStaticEnvVariables(
         getMatchingEnvDefinitionsForCollections(
             collections,
-            envVariableRelatedFunction.variable.name,
+            variable.name,
             showCollectionNames,
         ),
     );
+}
 
+function toHover(content: string | undefined): Hover | undefined {
     return content
         ? { contents: { kind: "markdown", value: content } }
         : undefined;
