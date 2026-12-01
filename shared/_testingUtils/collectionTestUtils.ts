@@ -1,11 +1,9 @@
 import { Collection } from "../baseModel/collection";
-import {
-    CollectionFormat,
-    CollectionItem,
-    ItemType,
-} from "../baseModel/interfaces";
+import { CollectionFormat, CollectionItem } from "../baseModel/interfaces";
 import { getVariableScopeSectionsFromFile } from "../fileParsing/external/shared/getVariableScopeSectionsFromFile";
 import { getFileExtensionForFormat } from "../fileSystem/util/collectionFormatFileNames";
+import { normalizePath } from "../fileSystem/util/normalizeDirectoryPath";
+import { getItemTypeForParsing } from "../fileSystemCache/internal/getAdditionalCollectionData";
 import { CollectionDirectory } from "../baseModel/collectionDirectory";
 import { BrunoEnvironmentFile } from "../baseModel/files/brunoEnvironmentFile";
 import { getDummyRange } from "./documentTestUtils";
@@ -93,14 +91,11 @@ export function createCollectionWithItems<TProvider>(
 
 export interface ParsedCollectionFile {
     item: CollectionItem;
-    /** If defined, the variable references of the content are stored as additional data of the item (like it is done for collections that are loaded from disk). */
-    content?: string;
     /**
-     * The file type, in which the content is parsed.
-     * Needs to be set for directories, since their additional data is read from their settings file (`FolderSettingsFile` or `CollectionSettingsFile` for the root directory).
-     * Defaults to the item type.
+     * If defined, the variable references of the content are stored as additional data of the item (like it is done for collections that are loaded from disk).
+     * For directories, it is the content of their settings file.
      */
-    parsedAs?: ItemType;
+    content?: string;
 }
 
 /**
@@ -119,13 +114,18 @@ export function createCollectionWithParsedFiles<TProvider>(
         rootDirectory,
     );
 
-    for (const { item, content, parsedAs } of files) {
+    for (const { item, content } of files) {
         const additionalData =
             content == undefined
                 ? undefined
                 : getVariableScopeSectionsFromFile(
                       content,
-                      parsedAs ?? item.getItemType(),
+                      // Use the same item type as when loading a collection from disk.
+                      getItemTypeForParsing(
+                          item.getItemType(),
+                          normalizePath(item.getPath()) ==
+                              normalizePath(rootDirectory),
+                      ),
                       format,
                   ).flatMap(({ kind, name, variableReferences }) =>
                       variableReferences.map((reference) => ({

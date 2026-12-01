@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
     BrunoCollectionSettingsFile,
-    BrunoFileType,
     BrunoFolderSettingsFile,
     BrunoRequestFile,
     CollectionDirectory,
@@ -354,9 +353,6 @@ ${yamlSetVariableAction(tokenName)}
         settingsDirectory: (): TestFile => ({
             item: new CollectionDirectory(directoryPath, settingsPath, 1),
             content: getContent("token"),
-            parsedAs: isFolder
-                ? BrunoFileType.FolderSettingsFile
-                : BrunoFileType.CollectionSettingsFile,
         }),
         child: ((parts) =>
             request(

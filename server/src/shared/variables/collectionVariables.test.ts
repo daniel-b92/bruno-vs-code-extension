@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
     BrunoCollectionSettingsFile,
-    BrunoFileType,
     BrunoRequestFile,
     CollectionDirectory,
     CollectionFormat,
@@ -118,7 +117,6 @@ describe.each([
             return {
                 item: new CollectionDirectory("/collection", settingsPath),
                 content: settingsContent("tenant"),
-                parsedAs: BrunoFileType.CollectionSettingsFile,
             };
         }
 
