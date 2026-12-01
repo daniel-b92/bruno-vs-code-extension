@@ -19,6 +19,18 @@ If your change is noticeable for users of the published extension (e.g. new or c
 - This also applies to the end-to-end tests, even though VS Code needs to open a workspace before they run. The static workspace in [e2e/fixtures/workspace/](./e2e/fixtures/workspace) only contains what must exist on startup (the collection roots, which also trigger the activation, and the VS Code settings in `.vscode/settings.json`). Each test creates the files it needs with `createTemporaryFolder` and only checks its own files, so that the tests don't depend on each other.
 - Jest only transpiles the code and does not report type errors in tests. They are only caught by `npm run check-types`.
 
+### Test levels
+
+Write tests at the lowest level that can show the behavior. Apart from the end-to-end tests, they are `*.test.ts` files that are run by Jest.
+
+- **Pure unit tests**: for functions that take strings or objects as input, e.g. the parsing utilities in [shared/fileParsing/](./shared/fileParsing).
+- **Handler-level tests**: the default for diagnostics, completions, hovers and quick fixes in `server`, so testing only a helper that they use is not enough. Pass the document content as a string and check the result of a `handle*Request` function or of a diagnostics provider (`determineDiagnosticsFor*` functions for `bru`, `YamlFormatDiagnosticsProvider` for `yaml`). Stub the collection item provider with `createItemProviderStub` or `createCollectionWithItems` from `shared/_testingUtils`. For completions and hovers in collection files, there are also `requestCompletions` and `requestHover` in [languageRequestTestUtils.ts](./server/src/shared/_testingUtils/languageRequestTestUtils.ts).
+- **File system tests**: use real files in temporary directories (`useTemporaryDirectories` from `shared/_testingUtils`), but only for behavior that depends on the file system or on file watchers, e.g. in [shared/fileSystemCache/](./shared/fileSystemCache) and for the collection explorer actions in `client`. Wait for expected changes with `waitUntil` instead of fixed delays.
+- **TS plugin tests**: by default, use the language service with a mocked host (`createLanguageServiceWithPlugin` from [tsPlugin/src/_testingUtils/](./tsPlugin/src/_testingUtils)). The real TS server ([typescriptServer.test.ts](./tsPlugin/src/typescriptServer.test.ts)) is only for behavior that depends on its project service or file watchers.
+- **`client` tests**: use the `vscode` mock in [client/src/\_\_mocks\_\_/vscode.ts](./client/src/__mocks__/vscode.ts) and extend it where needed. Further helpers (e.g. for settings or the test controller) are in [client/src/_testingUtils/](./client/src/_testingUtils).
+- **Grammar tests**: for syntax highlighting and the generated grammars, in [syntaxes/](./syntaxes). [tokenizeYaml.ts](./syntaxes/_testingUtils/tokenizeYaml.ts) determines the languages that are highlighted in `yaml` content.
+- **End-to-end tests**: run the extension in a real VS Code instance, see [End-to-end tests](./CONTRIBUTING.md#end-to-end-tests). They are only for the wiring between the parts and are kept few. Their helpers (e.g. `waitFor`, `createTemporaryFolder`) are in [e2e/src/utils.ts](./e2e/src/utils.ts).
+
 ## Type checking
 
 Use `npm run check-types`, not `tsc -p <project>` or `tsc --noEmit` for `client` or `server`. Both projects reference `shared` as a TypeScript project, so a direct call could use its possibly outdated build output from `shared/out` instead of its sources.
