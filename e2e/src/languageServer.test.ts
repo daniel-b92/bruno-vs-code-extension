@@ -12,15 +12,10 @@ import {
     createTemporaryFolder,
     deleteTemporaryFolders,
     FixtureCollection,
-    getExtensionApi,
     waitFor,
 } from "./utils";
 
 suite("Language server", () => {
-    suiteSetup(async () => {
-        await getExtensionApi();
-    });
-
     teardown(deleteTemporaryFolders);
 
     test("provides diagnostics for an invalid Bru file", async () => {
@@ -46,7 +41,7 @@ unknown-block {
         );
 
         // The code for blocks with unknown names.
-        await waitFor(() =>
+        await waitFor("Diagnostic `bru10` for the Bru file.", () =>
             languages.getDiagnostics(uri).some(({ code }) => code == "bru10"),
         );
     });
@@ -68,7 +63,7 @@ unknownKey: value
 `,
         );
 
-        await waitFor(() =>
+        await waitFor("Diagnostic for the unknown key in the Yaml file.", () =>
             languages.getDiagnostics(uri).some(isUnknownKeyDiagnostic),
         );
     });
@@ -140,7 +135,7 @@ async function expectCompletionAtEnd(uri: Uri, expectedLabel: string) {
     const position = document.positionAt(document.getText().length);
 
     // The server registers its completion provider asynchronously.
-    await waitFor(async () =>
+    await waitFor(`Completion '${expectedLabel}' for ${uri.path}.`, async () =>
         (await getCompletionLabels(uri, position)).includes(expectedLabel),
     );
 }

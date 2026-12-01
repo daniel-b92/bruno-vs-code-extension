@@ -7,21 +7,26 @@ import { waitUntil } from "../../shared/_testingUtils/waitUntil";
 /** Starting VS Code, the language server and loading the collections can take a while, e.g. on CI runners. */
 const timeoutInMs = 30_000;
 
-export function waitFor(condition: () => boolean | PromiseLike<boolean>) {
-    return waitUntil(condition, timeoutInMs, 100);
+export function waitFor(
+    description: string,
+    condition: () => boolean | PromiseLike<boolean>,
+) {
+    return waitUntil(condition, timeoutInMs, 100, description);
 }
 
 /**
  * Intentionally does not activate the extension, so that the tests fail if VS Code does not do it on its own.
  */
 export async function getExtensionApi() {
-    const extension = extensions.getExtension<ExtensionTestApi>(
+    const extension = extensions.getExtension<ExtensionTestApi | undefined>(
         "daniel-b92.bru-as-code",
     );
     assert.ok(extension, "Extension is not installed.");
-    await waitFor(() => extension.isActive);
+    await waitFor("The extension is activated.", () => extension.isActive);
+    const api = extension.exports;
+    assert.ok(api, "The extension did not return the test API.");
 
-    return extension.exports;
+    return api;
 }
 
 /** The collections in the fixture workspace. They only contain their root files, tests add the files they need. */

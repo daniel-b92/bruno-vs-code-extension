@@ -19,7 +19,7 @@ suite("Collection explorer", () => {
         const expected = await createRequestFilesInBothCollections();
 
         let items: string[] = [];
-        await waitFor(async () => {
+        await waitFor("The tree view shows the new items.", async () => {
             items = getItemsWithin(
                 await getTreeItemPaths(treeDataProvider),
                 expected,
@@ -42,7 +42,7 @@ suite("Test explorer", () => {
         const expected = await createRequestFilesInBothCollections();
 
         let items: string[] = [];
-        await waitFor(() => {
+        await waitFor("The test explorer lists the new items.", () => {
             const rootItems: TestItem[] = [];
             testController.items.forEach((item) => rootItems.push(item));
             items = getItemsWithin(getTestItemPaths(rootItems), expected);
