@@ -5,6 +5,7 @@ import {
     AdditionalCollectionDataProviderType,
     AdditionalCollectionSimpleDataProvider,
     BrunoFileType,
+    BrunoVariableType,
     CollectionDirectory,
     CollectionFormat,
     NonBrunoSpecificItemType,
@@ -95,6 +96,48 @@ describe("getAdditionalCollectionData", () => {
                 }),
             ]);
         });
+
+        it.each([
+            {
+                description: "folder",
+                isCollectionRoot: false,
+                fileName: "folder.bru",
+                variableType: BrunoVariableType.Folder,
+            },
+            {
+                description: "collection root",
+                isCollectionRoot: true,
+                fileName: "collection.bru",
+                variableType: BrunoVariableType.Collection,
+            },
+        ])(
+            "determines the variables of the settings file of a $description directory as $variableType variables",
+            async ({ isCollectionRoot, fileName, variableType }) => {
+                const directory = await createTemporaryDirectory({
+                    [fileName]: `vars:pre-request {\n  tenant: acme\n}\n`,
+                });
+
+                const result = await getAdditionalCollectionData(
+                    new CollectionDirectory(directory),
+                    createProvider(join(directory, fileName)),
+                    isCollectionRoot,
+                    false,
+                    CollectionFormat.Bru,
+                );
+
+                expect(result).toEqual([
+                    expect.objectContaining({
+                        kind: VariableScopeSectionKind.PreRequestVars,
+                        variableReferences: [
+                            expect.objectContaining({
+                                variableName: "tenant",
+                                variableType,
+                            }),
+                        ],
+                    }),
+                ]);
+            },
+        );
     });
 
     it("passes the root information to the callback of a simple provider", async () => {

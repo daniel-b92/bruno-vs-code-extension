@@ -1,6 +1,9 @@
 import { describe, it, expect } from "@jest/globals";
 import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
-import { createCollectionWithEnvironments } from "@global_shared/_testingUtils";
+import {
+    createCollectionWithEnvironments,
+    createCollectionWithTenantAndFolderVariables,
+} from "@global_shared/_testingUtils";
 import { CancellationToken } from "vscode-languageserver";
 import {
     handleCompletionRequest,
@@ -76,6 +79,54 @@ describe("handleCompletionRequest for JS files", () => {
         expect(result?.[0].detail).toContain("Will delete");
     });
 
+    it.each([
+        "getCollectionVar",
+        "hasCollectionVar",
+        "setCollectionVar",
+        "deleteCollectionVar",
+    ])(
+        "returns the variables of the collection settings for %s within a collection",
+        async (functionName) => {
+            const result = await handleCompletionRequest({
+                baseRequest: getRequestWithCursorInFirstString(
+                    `bru.${functionName}("")`,
+                    "/collection/lib/script.js",
+                ),
+                collection: createCollectionWithTenantAndFolderVariables(),
+                itemProvider: {} as TypedCollectionItemProvider,
+            });
+
+            // Folder variables depend on the item that requires the file, so they are not offered.
+            expect(result?.map(({ label }) => label)).toEqual(["tenant"]);
+        },
+    );
+
+    it("warns about overwriting the static definition for 'bru.setCollectionVar'", async () => {
+        const result = await handleCompletionRequest({
+            baseRequest: getRequestWithCursorInFirstString(
+                'bru.setCollectionVar("", "x")',
+                "/collection/lib/script.js",
+            ),
+            collection: createCollectionWithTenantAndFolderVariables(),
+            itemProvider: {} as TypedCollectionItemProvider,
+        });
+
+        expect(result?.[0].detail).toContain("Will overwrite");
+    });
+
+    it("returns undefined for 'bru.getCollectionVar' within a shared context root", async () => {
+        const result = await handleCompletionRequestForJsFileInContextRoot({
+            baseRequest: getRequestWithCursorInFirstString(
+                'bru.getCollectionVar("")',
+            ),
+            collections: [
+                { collection: createCollectionWithTenantAndFolderVariables() },
+            ],
+        });
+
+        expect(result).toBeUndefined();
+    });
+
     it("returns undefined if the cursor is not within an env variable function", async () => {
         const result = await handleCompletionRequestForJsFileInContextRoot({
             baseRequest: getBaseRequest("const a = 1;", new Position(0, 3)),
@@ -97,12 +148,21 @@ function getCollection(rootDirectory: string) {
     );
 }
 
+function getRequestWithCursorInFirstString(text: string, filePath?: string) {
+    return getBaseRequest(
+        text,
+        new Position(0, text.indexOf('"') + 1),
+        filePath,
+    );
+}
+
 function getBaseRequest(
     text = 'bru.getEnvVar("")',
     position = new Position(0, 15),
+    filePath = "/ws/shared/script.js",
 ) {
     return {
-        filePath: "/ws/shared/script.js",
+        filePath,
         documentHelper: new TextDocumentHelper(text),
         position,
         token: CancellationToken.None,

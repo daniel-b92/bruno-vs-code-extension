@@ -61,15 +61,15 @@ export function isScriptVarsSection(
 }
 
 /**
- * The scripts, in which the variables that are set in a `PreRequestVars` section can be read (via `bru.getRequestVar` / `bru.getFolderVar`).
- * Bruno passes the request and folder variables to all script runtimes (pre-request scripts, post-response scripts, tests and the gRPC scripts).
+ * The scripts, in which the variables that are set in a `PreRequestVars` section can be read (via `bru.getRequestVar` / `bru.getFolderVar` / `bru.getCollectionVar`).
+ * Bruno passes the request, folder and collection variables to all script runtimes (pre-request scripts, post-response scripts, tests and the gRPC scripts).
  */
 export function getScriptSectionsForPreRequestVars() {
     return codeKinds();
 }
 
 /**
- * Pre-request variables are only available as request or folder variables (depending on the item type).
+ * Pre-request variables are only available as request, folder or collection variables (depending on the item type).
  * Post-response variables (and `set-variable` actions) are runtime variables, like variables set via `bru.setVar`.
  */
 export function getVariableTypeAndScopeForScriptVars(
@@ -83,7 +83,10 @@ export function getVariableTypeAndScopeForScriptVars(
           scope?: undefined;
       }
     | {
-          variableType: BrunoVariableType.Request | BrunoVariableType.Folder;
+          variableType:
+              | BrunoVariableType.Request
+              | BrunoVariableType.Folder
+              | BrunoVariableType.Collection;
           scope: typeof VariableAvailabilityScopes.PreRequestScriptForOwnItemAndDescendants;
       } {
     return kind == VariableScopeSectionKind.PostResponseVars
@@ -92,7 +95,9 @@ export function getVariableTypeAndScopeForScriptVars(
               variableType:
                   itemType == BrunoFileType.RequestFile
                       ? BrunoVariableType.Request
-                      : BrunoVariableType.Folder,
+                      : itemType == BrunoFileType.CollectionSettingsFile
+                        ? BrunoVariableType.Collection
+                        : BrunoVariableType.Folder,
               scope: VariableAvailabilityScopes.PreRequestScriptForOwnItemAndDescendants,
           };
 }

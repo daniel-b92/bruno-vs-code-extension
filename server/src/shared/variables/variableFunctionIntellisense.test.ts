@@ -33,6 +33,16 @@ const functions = [
         setter: "setGlobalEnvVar",
         referenceType: VariableReferenceType.Delete,
     },
+    {
+        functionName: "hasCollectionVar",
+        setter: "setCollectionVar",
+        referenceType: VariableReferenceType.Read,
+    },
+    {
+        functionName: "deleteCollectionVar",
+        setter: "setCollectionVar",
+        referenceType: VariableReferenceType.Delete,
+    },
 ];
 
 const writeFunctions = [
@@ -42,6 +52,11 @@ const writeFunctions = [
         setter: "setGlobalEnvVar",
         reader: "getGlobalEnvVar",
         deleter: "deleteGlobalEnvVar",
+    },
+    {
+        setter: "setCollectionVar",
+        reader: "getCollectionVar",
+        deleter: "deleteCollectionVar",
     },
 ];
 

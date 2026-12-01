@@ -94,5 +94,9 @@ export function getNamesForInbuiltFunctionsWithVariableName() {
         "deleteVar",
         "getRequestVar",
         "getFolderVar",
+        "getCollectionVar",
+        "hasCollectionVar",
+        "setCollectionVar",
+        "deleteCollectionVar",
     ];
 }

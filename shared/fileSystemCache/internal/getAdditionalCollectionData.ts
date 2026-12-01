@@ -49,7 +49,6 @@ export async function getAdditionalCollectionData<T>(
                       getItemTypeForParsing(
                           item.getItemType(),
                           isCollectionRoot,
-                          format,
                       ),
                       format,
                   )
@@ -59,14 +58,15 @@ export async function getAdditionalCollectionData<T>(
     }
 }
 
-function getItemTypeForParsing(
+/**
+ * Directories are parsed as their settings file. The exact type of settings file is needed,
+ * e.g. for determining whether the variables defined in it are folder or collection variables.
+ */
+export function getItemTypeForParsing(
     itemType: ItemType,
     isCollectionRoot: boolean,
-    format: CollectionFormat,
 ) {
-    // For the Bru format, directories are parsed as is. In the Yaml format, the exact type of settings file is needed.
-    return format == CollectionFormat.Yaml &&
-        itemType == NonBrunoSpecificItemType.Directory
+    return itemType == NonBrunoSpecificItemType.Directory
         ? isCollectionRoot
             ? BrunoFileType.CollectionSettingsFile
             : BrunoFileType.FolderSettingsFile

@@ -4,6 +4,7 @@ import {
     BrunoVariableType,
     getMatchingDefinitionsFromEnvFiles,
     getScriptSectionsForPreRequestVars,
+    getVariableTypeAndScopeForScriptVars,
     ItemType,
     Logger,
     normalizePath,
@@ -102,13 +103,16 @@ export function getAllVariableReferences(
     }
 
     const matchingStaticScriptVariableDefinitions = [
+        BrunoVariableType.Collection,
         BrunoVariableType.Folder,
         BrunoVariableType.Request,
     ].includes(variableType)
         ? getMatchingStaticScriptVariableReferences(
               fullRequest,
               variableType as
-                  BrunoVariableType.Folder | BrunoVariableType.Request,
+                  | BrunoVariableType.Collection
+                  | BrunoVariableType.Folder
+                  | BrunoVariableType.Request,
           )
         : [];
 
@@ -190,10 +194,10 @@ function getVariableRefsForPreRequestVarsSection(
     ) {
         return undefined;
     }
-    const variableType =
-        itemType == BrunoFileType.RequestFile
-            ? BrunoVariableType.Request
-            : BrunoVariableType.Folder;
+    const { variableType } = getVariableTypeAndScopeForScriptVars(
+        VariableScopeSectionKind.PreRequestVars,
+        itemType,
+    );
 
     const relevantSectionsWithinSameFile = allSections.filter(({ kind }) =>
         sectionsToCheck.includes(kind),

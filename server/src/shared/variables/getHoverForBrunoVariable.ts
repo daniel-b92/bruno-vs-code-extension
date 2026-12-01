@@ -110,7 +110,7 @@ export function getHoverForBrunoVariable(
         : undefined;
 }
 
-function getContentForStaticScriptVarsReferences(
+export function getContentForStaticScriptVarsReferences(
     references: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
     sourceReferenceType: VariableReferenceType,
 ) {

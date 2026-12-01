@@ -1,6 +1,7 @@
 import {
     BrunoVariableReference,
     BrunoVariableType,
+    isCollectionDirectory,
     normalizePath,
     VariableAvailabilityScope,
     VariableAvailabilityScopes,
@@ -19,10 +20,19 @@ export function getMatchingStaticScriptVariableReferences(
     {
         file: { allSections, collection },
         request: { filePath },
-    }: VariableSectionRequest,
-    variableType: BrunoVariableType.Folder | BrunoVariableType.Request,
+    }: {
+        file: Pick<
+            VariableSectionRequest["file"],
+            "allSections" | "collection"
+        >;
+        request: Pick<VariableSectionRequest["request"], "filePath">;
+    },
+    variableType:
+        | BrunoVariableType.Collection
+        | BrunoVariableType.Folder
+        | BrunoVariableType.Request,
 ): EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[] {
-    // Bruno provides the request and folder variables (which can only be defined in pre-request vars) to all script runtimes, so the section kind does not matter.
+    // Bruno provides the request, folder and collection variables (which can only be defined in pre-request vars) to all script runtimes, so the section kind does not matter.
     const relevantScope =
         VariableAvailabilityScopes.PreRequestScriptForOwnItemAndDescendants;
     // Avoid using cached data for determining references within own file because unsaved changes would be ignored.
@@ -48,8 +58,7 @@ export function getMatchingStaticScriptVariableReferences(
         .getCommonAncestorData(filePath)
         .filter(
             ({ item, additionalData }) =>
-                additionalData != undefined &&
-                normalizePath(item.getPath()) != normalizePath(filePath),
+                additionalData != undefined && !isItemOfOwnFile(item, filePath),
         )
         .map(({ item, additionalData }) => ({
             path: {
@@ -75,6 +84,26 @@ export function getMatchingStaticScriptVariableReferences(
 
     return groupReferences(
         relevantReferencesFromOtherFiles.concat(relevantReferencesFromSameFile),
+    );
+}
+
+/**
+ * The data of a folder or collection settings file is stored in the directory,
+ * so a directory also belongs to the own file if its settings file is the own file.
+ */
+function isItemOfOwnFile(
+    item: Parameters<typeof isCollectionDirectory>[0],
+    filePath: string,
+) {
+    const ownPath = normalizePath(filePath);
+    const settingsFilePath = isCollectionDirectory(item)
+        ? item.getSettingsFilePath()
+        : undefined;
+
+    return (
+        normalizePath(item.getPath()) == ownPath ||
+        (settingsFilePath != undefined &&
+            normalizePath(settingsFilePath) == ownPath)
     );
 }
 
