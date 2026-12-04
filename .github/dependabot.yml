@@ -5,18 +5,44 @@
 
 version: 2
 updates:
-    - package-ecosystem: "npm" # See documentation for possible values
-      directories:
-          - "**/*"
+    # Minor and patch updates are grouped into a single pull request per package manifest, so that not every small
+    # update needs its own review and CI run. Major updates still get their own pull requests, because they often need
+    # code changes and should not block the rest of the group.
+    - package-ecosystem: "npm"
+      directory: "/"
       schedule:
           interval: "weekly"
       cooldown:
           default-days: 7
+      groups:
+          minor-and-patch:
+              update-types:
+                  - "minor"
+                  - "patch"
       ignore:
           # Typescript 7 is the native compiler and no longer ships the JS compiler API (`typescript/lib/tsserverlibrary`)
           # that the `tsPlugin` (and its tests) are built on. Only 7.0.x is ignored, so that the pull request for 7.1.0
           # (which is expected to bring a stable API) serves as a reminder to check the migration of the plugin.
           # It is not meant to be merged as it is, see the tracking issue for the migration.
+          - dependency-name: "typescript"
+            versions: [">=7.0.0 <7.1.0"]
+          # The version of `@types/vscode` must not be newer than `engines.vscode` in the `package.json`, otherwise
+          # packaging the extension fails. Raise both manually and together.
+          - dependency-name: "@types/vscode"
+
+    - package-ecosystem: "npm"
+      directory: "/tsPlugin"
+      schedule:
+          interval: "weekly"
+      cooldown:
+          default-days: 7
+      groups:
+          minor-and-patch:
+              update-types:
+                  - "minor"
+                  - "patch"
+      ignore:
+          # See the comment for the root `package.json` above.
           - dependency-name: "typescript"
             versions: [">=7.0.0 <7.1.0"]
 
@@ -28,7 +54,12 @@ updates:
           default-days: 7
       groups:
           # All steps using `github/codeql-action` (`init`, `analyze`, ...) must use the same version, otherwise the
-          # workflow fails. Grouping them makes Dependabot update all of them in a single pull request.
+          # workflow fails. Grouping them makes Dependabot update all of them in a single pull request. This group is
+          # listed first, so that it also takes precedence over the group below for major updates.
           codeql-action:
               patterns:
                   - "github/codeql-action*"
+          minor-and-patch:
+              update-types:
+                  - "minor"
+                  - "patch"
