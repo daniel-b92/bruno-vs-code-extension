@@ -89,7 +89,7 @@
         "eslint-plugin-boundaries": "^7.4.3",
         "evt": "^2.5.9",
         "glob": "^14.0.6",
-        "jest": "^30.4.2",
+        "jest": "^30.5.2",
         "jiti": "^2.7.0",
         "jsonc-parser": "^3.3.1",
         "lockfile-lint": "^5.1.0",
