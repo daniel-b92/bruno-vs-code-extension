@@ -48,22 +48,16 @@ describe("Bru syntax highlighting", () => {
                     valueLine: 2,
                 },
                 {
-                    lines: [
-                        "headers {",
-                        "  a: [",
-                        "    {{myVar}}",
-                        "  ]",
-                        "}",
-                    ],
+                    lines: ["headers {", "  a: [", "    {{myVar}}", "  ]", "}"],
                     keyLine: 1,
                     valueLine: 2,
                 },
             ];
 
             for (const { lines, keyLine, valueLine } of cases) {
-                expect(
-                    await getScopesOfToken(lines, keyLine, "a"),
-                ).toContain("entity.name.tag.bru");
+                expect(await getScopesOfToken(lines, keyLine, "a")).toContain(
+                    "entity.name.tag.bru",
+                );
                 const valueScopes = await getScopesOfToken(
                     lines,
                     valueLine,
@@ -231,20 +225,27 @@ describe("Bru syntax highlighting", () => {
             );
         });
 
-        it.each(["docs", "example"])(
-            "does not highlight variable references in '%s' blocks",
-            async (block) => {
-                const tokens = await getTokensOfLine(
-                    [`${block} {`, "  Use {{myVar}} here", "}"],
-                    1,
-                );
+        it("does not highlight variable references in 'docs' blocks", async () => {
+            const tokens = await getTokensOfLine(
+                ["docs {", "  Use {{myVar}} here", "}"],
+                1,
+            );
 
-                expect(tokens.length).toBeGreaterThan(0);
-                tokens.forEach(({ scopes }) =>
-                    expect(scopes).not.toContain("variable.language"),
-                );
-            },
-        );
+            expect(tokens.length).toBeGreaterThan(0);
+            tokens.forEach(({ scopes }) =>
+                expect(scopes).not.toContain("variable.language"),
+            );
+        });
+
+        it("highlights variable references in 'example' blocks", async () => {
+            const scopes = await getScopesOfToken(
+                ["example {", "  Use {{myVar}} here", "}"],
+                1,
+                "{{myVar}}",
+            );
+
+            expect(scopes).toContain("variable.language");
+        });
     });
 
     it("still highlights variable references in JSON bodies", async () => {

@@ -39,6 +39,9 @@
             "include": "#plain-text-block"
         },
         {
+            "include": "#example-block"
+        },
+        {
             "include": "#array-block"
         },
         {
@@ -159,7 +162,18 @@
         },
         "plain-text-block": {
             "name": "meta.plain-text-block.bru",
-            "begin": "^\\s*(docs|example)\\s*{\\s*$",
+            "begin": "^\\s*docs\\s*{\\s*$",
+            "end": "^}\\s*$",
+            "beginCaptures": {
+                "0": {
+                    "name": "keyword.bru"
+                }
+            },
+            "contentName": "string.bru"
+        },
+        "example-block": {
+            "name": "meta.example-block.bru",
+            "begin": "^\\s*example\\s*{\\s*$",
             "end": "^}\\s*$",
             "beginCaptures": {
                 "0": {
