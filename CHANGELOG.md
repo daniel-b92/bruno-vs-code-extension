@@ -2,10 +2,12 @@
 
 ### Features
 
+- Add completions (e.g. `res.status`, operators like `eq`), warnings for missing, unknown or superfluous operands and operator highlighting for the assertions in `assert` blocks of `.bru` files. Add completions for the `expression` of assertions in Yaml files.
 - Add completions and hovers for variable names in `bru.getCollectionVar`, `bru.setCollectionVar` and related functions (also in JS files within a collection). `bru.getFolderVar` no longer offers the variables of the collection settings.
 
 ### Fixes / Maintenance
 
+- Fix a false error for the assertion operator `notContains` in Yaml files, which was only accepted in lowercase (`notcontains`) before.
 - Highlight variable references (e.g. `{{token}}`) in `.bru` files also in dictionary blocks like `headers` and in bodies other than `body:json` (e.g. `body:text`).
 - Fix an issue that caused the highlighting of a `body:json` block to leak into the following blocks if a variable reference is directly followed by a closing brace (e.g. `{"a": {{token}}}`).
 - Fix an issue that caused the wrong items to be marked as failed after running a folder or collection (e.g. a passing folder `user` next to a failing folder `users`).

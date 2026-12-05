@@ -10,6 +10,7 @@ import { RelevantWithinAppBlockDiagnosticCode } from "./relevantWithinAppBlockDi
 import { RelevantWithinCodeBlockDiagnosticCode } from "./relevantWithinCodeBlockDiagnosticCodeEnum";
 import { RelevantWithinGrpcBodyBlockDiagnosticCode } from "./relevantWithinGrpcBodyBlockDiagnosticCodeEnum";
 import { RelevantWithinWsBodyBlockDiagnosticCode } from "./relevantWithinWsBodyBlockDiagnosticCodeEnum";
+import { RelevantWithinAssertBlockDiagnosticCode } from "./relevantWithinAssertBlockDiagnosticCodeEnum";
 
 export type KnownDiagnosticCode =
     | RelevantWithinAuthBlockDiagnosticCode
@@ -23,4 +24,5 @@ export type KnownDiagnosticCode =
     | RelevantWithinAppBlockDiagnosticCode
     | RelevantWithinCodeBlockDiagnosticCode
     | RelevantWithinGrpcBodyBlockDiagnosticCode
-    | RelevantWithinWsBodyBlockDiagnosticCode;
+    | RelevantWithinWsBodyBlockDiagnosticCode
+    | RelevantWithinAssertBlockDiagnosticCode;

@@ -10,6 +10,16 @@ import { CompletionItem, InsertTextFormat } from "vscode-languageserver";
 import { LanguageFeatureBaseRequest } from "../../../../shared";
 import { getTextEditForKey } from "./getTextEditForKey";
 
+interface KeyCompletionOptions {
+    /**
+     * Offer keys even if they are already used in other lines.
+     * Useful for blocks where the same key can be used multiple times (e.g. `assert`).
+     */
+    keysCanBeRepeated?: boolean;
+    /** Don't mark the optional keys as optional (useful if all keys are optional anyway). */
+    hideOptionalLabel?: boolean;
+}
+
 export function getCompletionsForKeys(
     request: LanguageFeatureBaseRequest,
     block: Block,
@@ -18,6 +28,7 @@ export function getCompletionsForKeys(
         optional?: string[];
     },
     keysForArrayFields?: { optional: string[] },
+    options?: KeyCompletionOptions,
 ): CompletionItem[] | undefined {
     const keyRangeContainingPosition = getKeyRangeContainingPosition(
         request.position,
@@ -33,6 +44,7 @@ export function getCompletionsForKeys(
         block,
         keyRangeContainingPosition,
         keysForSimpleFields,
+        options,
     ).concat(
         keysForArrayFields
             ? getCompletionsForArrayFields(
@@ -76,6 +88,7 @@ function getCompletionsForSimpleFields(
     block: Block,
     keyRangeContainingPosition: Range,
     keys: { mandatory: string[]; optional?: string[] },
+    options?: KeyCompletionOptions,
 ) {
     const { mandatory: mandatoryKeys, optional: optionalKeys } = keys;
 
@@ -95,6 +108,7 @@ function getCompletionsForSimpleFields(
     return keysWithTypes
         .filter(
             ({ key }) =>
+                options?.keysCanBeRepeated ||
                 !getActiveKeysUsedInOtherLines(line, block).includes(key),
         )
         .map(({ key, type }) =>
@@ -108,6 +122,7 @@ function getCompletionsForSimpleFields(
                     : type == "optional"
                       ? false
                       : undefined,
+                options?.hideOptionalLabel,
             ),
         );
 }
@@ -118,6 +133,7 @@ function getCompletionItem(
     keyRangeContainingPosition: Range,
     isSimpleField: boolean,
     isMandatory?: boolean,
+    hideOptionalLabel?: boolean,
 ): CompletionItem {
     const lineBreak = docHelper.getMostUsedLineBreak() ?? LineBreakType.Lf;
 
@@ -132,7 +148,7 @@ function getCompletionItem(
         insertTextFormat: isSimpleField ? undefined : InsertTextFormat.Snippet,
         sortText: isMandatory ? `a_${key}` : `b_${key}`,
         labelDetails:
-            isMandatory === undefined || isMandatory
+            isMandatory === undefined || isMandatory || hideOptionalLabel
                 ? undefined
                 : { detail: ` optional` },
     };
