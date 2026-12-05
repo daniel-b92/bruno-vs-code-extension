@@ -30,11 +30,11 @@ import {
     WebsocketMessageType,
 } from "../../external/yamlFormat/constants/requestFileConstants";
 import {
-    AssertionOperator,
     DocsType,
     ScriptType,
     VariableType,
 } from "../../external/yamlFormat/constants/sharedConstants";
+import { AssertionOperator } from "../../../languageUtils/shared/assertions/assertionConstants";
 
 export interface CommonParsingArgs {
     docHelper: TextDocumentHelper;

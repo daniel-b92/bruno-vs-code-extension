@@ -63,37 +63,6 @@ export enum AssertionMapProperty {
     Disabled = "disabled",
 }
 
-export enum AssertionOperator {
-    Equals = "eq",
-    NotEquals = "neq",
-    GreaterThan = "gt",
-    GreaterThanOrEqual = "gte",
-    LessThan = "lt",
-    LessThanOrEqual = "lte",
-    In = "in",
-    NotIn = "notIn",
-    Contains = "contains",
-    Notcontains = "notcontains",
-    Length = "length",
-    Matches = "matches",
-    NotMatches = "notMatches",
-    StartsWith = "startsWith",
-    EndsWith = "endsWith",
-    Between = "between",
-    IsEmpty = "isEmpty",
-    IsNotEmpty = "isNotEmpty",
-    IsNull = "isNull",
-    IsUndefined = "isUndefined",
-    IsDefined = "isDefined",
-    IsTruthy = "isTruthy",
-    IsFalsy = "isFalsy",
-    IsJson = "isJson",
-    IsNumber = "isNumber",
-    IsString = "isString",
-    IsBoolean = "isBoolean",
-    IsArray = "isArray",
-}
-
 export enum SettingsFileRequestSectionProperty {
     Headers = "headers",
     Auth = "auth",

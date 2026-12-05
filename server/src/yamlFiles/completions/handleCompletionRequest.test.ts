@@ -1,11 +1,13 @@
 import { describe, it, expect } from "@jest/globals";
 import {
+    AssertionOperator,
     BrunoCollectionSettingsFile,
     BrunoFileType,
     BrunoFolderSettingsFile,
     BrunoRequestFile,
     CollectionFormat,
     CollectionItem,
+    getCommonAssertionExpressions,
     OAuth2Flow,
     Position,
     TextDocumentHelper,
@@ -1308,6 +1310,54 @@ http:
             );
 
             expect(result?.map(({ label }) => label)).toEqual(["token"]);
+        });
+    });
+
+    describe("assertions", () => {
+        const requestWithAssertion = (assertion: string) =>
+            `${requestWithoutAuth}runtime:\n  assertions:\n    - ${assertion}\n`;
+
+        it("offers the common expressions for the 'expression' of an assertion", async () => {
+            const result = await complete(
+                requestPath,
+                requestWithAssertion("expression: "),
+                new Position(9, 20),
+            );
+
+            expect(result?.map(({ label }) => label)).toEqual(
+                getCommonAssertionExpressions(),
+            );
+        });
+
+        it("replaces the typed text of the expression", async () => {
+            const result = await complete(
+                requestPath,
+                requestWithAssertion("expression: res.st\n      operator: eq"),
+                new Position(9, 24),
+            );
+
+            expect(
+                result?.find(({ label }) => label == "res.status")?.textEdit,
+            ).toEqual({
+                newText: "res.status",
+                range: {
+                    start: { line: 9, character: 18 },
+                    end: { line: 9, character: 24 },
+                },
+            });
+        });
+
+        it("offers the operators for the 'operator' of an assertion, including 'notContains'", async () => {
+            const result = await complete(
+                requestPath,
+                requestWithAssertion("expression: res.body\n      operator: "),
+                new Position(10, 16),
+            );
+
+            expect(result?.map(({ label }) => label)).toEqual(
+                Object.values(AssertionOperator),
+            );
+            expect(result?.map(({ label }) => label)).toContain("notContains");
         });
     });
 });

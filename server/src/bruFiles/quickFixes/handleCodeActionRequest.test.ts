@@ -1,6 +1,12 @@
 import { describe, it, expect } from "@jest/globals";
 import { Diagnostic } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
+import { CollectionFormat } from "@global_shared";
+import { createItemProviderStub } from "@global_shared/_testingUtils";
+import { TypedCollectionItemProvider } from "../../shared";
+import { determineDiagnosticsForRequestFile } from "../diagnostics/requestFiles/determineDiagnosticsForRequestFile";
+import { RelevantWithinAssertBlockDiagnosticCode } from "../diagnostics/shared/diagnosticCodes/relevantWithinAssertBlockDiagnosticCodeEnum";
+import { RelatedFilesDiagnosticsHelper } from "../diagnostics/shared/helpers/relatedFilesDiagnosticsHelper";
 import { handleCodeActionRequest } from "./handleCodeActionRequest";
 import { NonBlockSpecificDiagnosticCode } from "../diagnostics/shared/diagnosticCodes/nonBlockSpecificDiagnosticCodeEnum";
 
@@ -329,6 +335,89 @@ describe("handleCodeActionRequest", () => {
         expect(action.diagnostics).toEqual([diagnostic]);
     });
 });
+
+describe("handleCodeActionRequest for assertions", () => {
+    it("replaces a misspelled operator and keeps the operand", () => {
+        const content = getAssertFile(["res.body: notcontains secret"]);
+
+        const actions = getAssertionActions(content);
+
+        expect(actions.map(({ title }) => title)).toEqual([
+            "Replace with operator 'notContains'",
+        ]);
+        expect(applyAction(content, actions[0])).toEqual(
+            getAssertFile(["res.body: notContains secret"]),
+        );
+    });
+
+    it("adds the operator 'eq' to a value without operator", () => {
+        const content = getAssertFile(["res.status: 200"]);
+
+        const actions = getAssertionActions(content);
+
+        expect(actions.map(({ title }) => title)).toEqual([
+            "Add the operator 'eq'",
+        ]);
+        expect(applyAction(content, actions[0])).toEqual(
+            getAssertFile(["res.status: eq 200"]),
+        );
+    });
+
+    it("offers a separate fix for each assertion, even if the fixes have the same title", () => {
+        const content = getAssertFile(["res.status: 200", "res.body.id: 5"]);
+
+        const actions = getAssertionActions(content);
+
+        expect(actions).toHaveLength(2);
+        expect(
+            TextDocument.applyEdits(
+                TextDocument.create(uri, "bru", 1, content),
+                actions.flatMap(({ edit }) => edit?.changes?.[uri] ?? []),
+            ),
+        ).toEqual(getAssertFile(["res.status: eq 200", "res.body.id: eq 5"]));
+    });
+
+    it("offers no fix for valid assertions", () => {
+        expect(
+            getAssertionActions(getAssertFile(["res.status: eq 200"])),
+        ).toEqual([]);
+    });
+
+    it("also offers the fixes for request types without URL params", () => {
+        const content = getAssertFile(["res.status: 200"], "grpc");
+
+        expect(getAssertionActions(content)).toHaveLength(1);
+    });
+});
+
+function getAssertFile(assertionLines: string[], type = "http") {
+    return [
+        `meta {\n  name: request\n  type: ${type}\n  seq: 1\n}`,
+        `get {\n  url: https://example.com\n}`,
+        `assert {\n  ${assertionLines.join("\n  ")}\n}`,
+    ]
+        .join("\n\n")
+        .concat("\n");
+}
+
+/** Uses the real diagnostics, so that the data that the fixes need is the one that the diagnostics provide. */
+function getAssertionActions(content: string) {
+    const diagnostics = determineDiagnosticsForRequestFile(
+        "/collection/request.bru",
+        content,
+        createItemProviderStub<TypedCollectionItemProvider>(
+            "/collection",
+            CollectionFormat.Bru,
+        ),
+        new RelatedFilesDiagnosticsHelper(),
+    ).filter(({ code }) =>
+        (
+            Object.values(RelevantWithinAssertBlockDiagnosticCode) as string[]
+        ).includes(code),
+    );
+
+    return handleCodeActionRequest({ uri, fileContent: content, diagnostics });
+}
 
 function getRequestFile(url: string, additionalBlock?: string, type = "http") {
     return [

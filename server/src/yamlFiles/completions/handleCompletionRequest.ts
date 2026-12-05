@@ -1,6 +1,8 @@
 import {
+    AssertionMapProperty,
     BrunoFileType,
     FileInfoProperty,
+    getCommonAssertionExpressions,
     getYamlCursorContext,
     isBrunoFileType,
     hasVariableSupport,
@@ -8,6 +10,7 @@ import {
     isScriptVarsSection,
     isStartOfYamlPlainScalar,
     Logger,
+    RequestFileRuntimeProperty,
     TextDocumentHelper,
     TopLevelEnvironmentFileProperty,
     TopLevelRequestFileProperty,
@@ -276,6 +279,16 @@ async function getValueCompletions(
         return getAvailableEnvironmentNamesForExtends(filePath, collection).map(
             toItem,
         );
+    }
+
+    if (
+        isPath(path, [
+            TopLevelRequestFileProperty.Runtime,
+            RequestFileRuntimeProperty.Assertions,
+            AssertionMapProperty.Expression,
+        ])
+    ) {
+        return getCommonAssertionExpressions().map(toItem);
     }
 
     if (!keyInfo) {

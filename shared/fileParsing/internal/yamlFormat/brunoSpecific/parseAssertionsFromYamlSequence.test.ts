@@ -7,10 +7,8 @@ import {
     parseTextIntoYamlDocument,
 } from "../../../../_testingUtils";
 import { YAMLSeq } from "yaml";
-import {
-    AssertionMapProperty,
-    AssertionOperator,
-} from "../../../external/yamlFormat/constants/sharedConstants";
+import { AssertionMapProperty } from "../../../external/yamlFormat/constants/sharedConstants";
+import { AssertionOperator } from "../../../../languageUtils/shared/assertions/assertionConstants";
 import { parseAssertionsFromYamlSequence } from "./parseAssertionsFromYamlSequence";
 
 describe("parseAssertionsFromYamlSequence", () => {
@@ -223,6 +221,32 @@ describe("parseAssertionsFromYamlSequence", () => {
                 );
                 expect(errors).toHaveLength(0);
             }
+        });
+
+        it("accepts the operator 'notContains' (camel case, like in Bruno)", () => {
+            const { commonArgs, sequence } = parse(
+                "-   expression: res.body\n    operator: notContains\n    value: abc",
+            );
+
+            const { errors } = parseAssertionsFromYamlSequence(
+                sequence,
+                commonArgs,
+            );
+
+            expect(errors).toHaveLength(0);
+        });
+
+        it("reports an error for the lowercase spelling 'notcontains'", () => {
+            const { commonArgs, sequence } = parse(
+                "-   expression: res.body\n    operator: notcontains\n    value: abc",
+            );
+
+            const { errors } = parseAssertionsFromYamlSequence(
+                sequence,
+                commonArgs,
+            );
+
+            expect(errors).toHaveLength(1);
         });
 
         it("reports an error for an unrecognised operator value", () => {

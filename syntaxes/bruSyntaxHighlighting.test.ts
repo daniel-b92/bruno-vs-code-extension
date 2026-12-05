@@ -1,4 +1,7 @@
 import { describe, it, expect } from "@jest/globals";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { AssertionOperator } from "../shared/languageUtils/shared/assertions/assertionConstants";
 import { tokenizeBru } from "./_testingUtils/tokenize";
 
 describe("Bru syntax highlighting", () => {
@@ -263,6 +266,173 @@ describe("Bru syntax highlighting", () => {
         expect(await getScopesOfToken(lines, 1, "}")).not.toContain(
             "variable.language",
         );
+    });
+
+    describe("assertions in assert blocks", () => {
+        const operatorScope = "keyword.operator.wordlike.bru";
+
+        it("highlights the operator separately from the expression and the operand", async () => {
+            const lines = ["assert {", "  res.status: eq 200", "}"];
+
+            expect(await getScopesOfToken(lines, 1, "res.status")).toContain(
+                "entity.name.tag.bru",
+            );
+            expect(await getScopesOfToken(lines, 1, "eq")).toContain(
+                operatorScope,
+            );
+            const operandScopes = await getScopesOfToken(lines, 1, "200");
+            expect(operandScopes).toContain("string.bru");
+            expect(operandScopes).not.toContain(operatorScope);
+        });
+
+        it.each(Object.values(AssertionOperator))(
+            "highlights the operator '%s'",
+            async (operator) => {
+                const scopes = await getScopesOfToken(
+                    ["assert {", `  res.body: ${operator} 1`, "}"],
+                    1,
+                    operator,
+                );
+
+                expect(scopes).toContain(operatorScope);
+            },
+        );
+
+        it("lists exactly the operators of the 'AssertionOperator' enum in the grammar", () => {
+            const grammar = JSON.parse(
+                readFileSync(join(__dirname, "bru.tmLanguage.json"), "utf-8"),
+            ) as {
+                repository: {
+                    "assert-block": { patterns: { match?: string }[] };
+                };
+            };
+            const pattern = grammar.repository["assert-block"].patterns.find(
+                ({ match }) => match,
+            )?.match;
+            const alternation = /\(((?:\w+\|)+\w+)\)\(\?=/.exec(
+                pattern ?? "",
+            )?.[1];
+
+            expect(alternation?.split("|").sort()).toEqual(
+                Object.values(AssertionOperator).sort(),
+            );
+        });
+
+        it("highlights a unary operator without a value", async () => {
+            const tokens = await getTokensOfLine(
+                ["assert {", "  res.body: isJson", "}"],
+                1,
+            );
+
+            expect(
+                tokens.find(({ text }) => text == "isJson")?.scopes,
+            ).toContain(operatorScope);
+            expect(
+                tokens.some(({ scopes }) => scopes.includes("string.bru")),
+            ).toBe(false);
+        });
+
+        it("highlights variable references in the operand", async () => {
+            const scopes = await getScopesOfToken(
+                ["assert {", "  res.body.id: eq {{expectedId}}", "}"],
+                1,
+                "{{expectedId}}",
+            );
+
+            expect(scopes).toContain("variable.language");
+            expect(scopes).toContain("string.bru");
+        });
+
+        it("keeps spaces within the operand", async () => {
+            const scopes = await getScopesOfToken(
+                ["assert {", "  res.body.name: eq hello big world", "}"],
+                1,
+                "hello big world",
+            );
+
+            expect(scopes).toContain("string.bru");
+        });
+
+        it("highlights a value without a known operator as a whole string", async () => {
+            const tokens = await getTokensOfLine(
+                ["assert {", "  res.status: 200", "}"],
+                1,
+            );
+
+            expect(
+                tokens.find(({ text }) => text.trim() == "200")?.scopes,
+            ).toContain("string.bru");
+            expect(
+                tokens.some(({ scopes }) => scopes.includes(operatorScope)),
+            ).toBe(false);
+        });
+
+        it("does not highlight an operator that is only the beginning of a word", async () => {
+            const tokens = await getTokensOfLine(
+                ["assert {", "  res.body: equal 5", "}"],
+                1,
+            );
+
+            expect(
+                tokens.some(({ scopes }) => scopes.includes(operatorScope)),
+            ).toBe(false);
+        });
+
+        it("does not highlight an operator that is separated by a tab from its operand (Bruno only splits at spaces)", async () => {
+            const tokens = await getTokensOfLine(
+                ["assert {", "  res.body: eq\t5", "}"],
+                1,
+            );
+
+            expect(
+                tokens.some(({ scopes }) => scopes.includes(operatorScope)),
+            ).toBe(false);
+        });
+
+        it("highlights disabled assertions as comments", async () => {
+            const tokens = await getTokensOfLine(
+                ["assert {", "  ~res.status: eq 200", "}"],
+                1,
+            );
+
+            expect(tokens.length).toBeGreaterThan(0);
+            tokens.forEach(({ scopes }) => {
+                expect(scopes).toContain("comment.line.bru");
+                expect(scopes).not.toContain(operatorScope);
+            });
+        });
+
+        it("highlights the lines after an assertion normally", async () => {
+            const lines = [
+                "assert {",
+                "  res.status: eq 200",
+                "  res.body: isJson",
+                "}",
+                "",
+                "headers {",
+                "  eq: eq",
+                "}",
+            ];
+
+            expect(await getScopesOfToken(lines, 2, "isJson")).toContain(
+                operatorScope,
+            );
+            // Outside of the assert block, values are not treated as operators.
+            expect(await getScopesOfToken(lines, 6, "eq")).not.toContain(
+                operatorScope,
+            );
+        });
+
+        it("does not highlight operators in other dictionary blocks", async () => {
+            const scopes = await getScopesOfToken(
+                ["headers {", "  res.status: eq 200", "}"],
+                1,
+                "eq 200",
+            );
+
+            expect(scopes).toContain("string.bru");
+            expect(scopes).not.toContain(operatorScope);
+        });
     });
 });
 

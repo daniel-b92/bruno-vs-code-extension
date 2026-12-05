@@ -32,6 +32,7 @@ import { getAuthBlockContentCompletions } from "./dictionaryBlocks/specificBlock
 import { getSettingsBlockContentCompletions } from "./dictionaryBlocks/specificBlocks/getSettingsBlockContentCompletions";
 import { getGrpcBodyBlockContentCompletions } from "./dictionaryBlocks/specificBlocks/getGrpcBodyBlockContentCompletions";
 import { getWsBodyBlockContentCompletions } from "./dictionaryBlocks/specificBlocks/getWsBodyBlockContentCompletions";
+import { getAssertBlockContentCompletions } from "./dictionaryBlocks/specificBlocks/getAssertBlockContentCompletions";
 import { getAuthModeBlockContentCompletions } from "./dictionaryBlocks/specificBlocks/getAuthModeBlockContentCompletions";
 import { getTextEditForKey } from "./dictionaryBlocks/generic/getTextEditForKey";
 
@@ -46,7 +47,8 @@ export async function getCompletionsForNonCodeBlock(
     } = fullRequest;
 
     const variableRequest = toVariableSectionRequest(fullRequest);
-    const { kind: sectionKind } = variableRequest.file.sectionContainingPosition;
+    const { kind: sectionKind } =
+        variableRequest.file.sectionContainingPosition;
     const blockHasVariableSupport = hasVariableSupport(sectionKind);
     // For Script variable blocks only write-only variables can be defined.
     const blockSupportsOnlyWriteOnlyVars =
@@ -161,6 +163,12 @@ async function getBlockSpecificCompletions(
     }
     if (blockName == RequestFileBlockName.GrpcBody) {
         return getGrpcBodyBlockContentCompletions(
+            request,
+            blockContainingPosition,
+        );
+    }
+    if (blockName == RequestFileBlockName.Assertions) {
+        return getAssertBlockContentCompletions(
             request,
             blockContainingPosition,
         );

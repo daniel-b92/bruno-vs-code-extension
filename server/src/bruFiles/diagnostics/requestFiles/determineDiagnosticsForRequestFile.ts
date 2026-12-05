@@ -34,6 +34,7 @@ import { checkOnlyValidBlocksAreDefinedForGrpcRequests } from "./checks/multiple
 import { checkWsSpecificBlocksAreNotDefinedForOtherRequests } from "./checks/multipleBlocks/checkWsSpecificBlocksAreNotDefinedForOtherRequests";
 import { checkOnlyValidBlocksAreDefinedForWsRequests } from "./checks/multipleBlocks/checkOnlyValidBlocksAreDefinedForWsRequests";
 import { getWsBodyBlockSpecificDiagnostics } from "./getWsBodyBlockSpecificDiagnostics";
+import { getAssertBlockSpecificDiagnostics } from "./getAssertBlockSpecificDiagnostics";
 import { checkMethodBlockMatchesRequestType } from "./checks/multipleBlocks/checkMethodBlockMatchesRequestType";
 import { getGrpcBodyBlockSpecificDiagnostics } from "./getGrpcBodyBlockSpecificDiagnostics";
 import { checkUrlFromMethodBlockMatchesPathParamsBlock } from "./checks/multipleBlocks/checkUrlFromMethodBlockMatchesPathParamsBlock";
@@ -62,6 +63,7 @@ interface BlocksWithSpecificDiagnostics {
     wsBodies: Block[];
     settings?: Block;
     app?: Block;
+    assertions: Block[];
 }
 
 export function determineDiagnosticsForRequestFile(
@@ -123,6 +125,7 @@ function determineBlocksRequiringSpecificDiagnostics(allBlocks: Block[]): {
     const wsBodyBlocks: Block[] = [];
     const settingsBlocks: Block[] = [];
     const appBlocks: Block[] = [];
+    const assertBlocks: Block[] = [];
 
     const graphQlSpecificBlockNames = getGraphQlSpecificBlocks() as string[];
 
@@ -160,6 +163,10 @@ function determineBlocksRequiringSpecificDiagnostics(allBlocks: Block[]): {
             appBlocks.push(curr);
             return prev;
         }
+        if (curr.name == RequestFileBlockName.Assertions) {
+            assertBlocks.push(curr);
+            return prev;
+        }
 
         return prev.concat(curr);
     }, [] as Block[]);
@@ -168,6 +175,7 @@ function determineBlocksRequiringSpecificDiagnostics(allBlocks: Block[]): {
         others,
         needSpecificDiagnostics: {
             graphQlSpecific,
+            assertions: assertBlocks,
             wsBodies: wsBodyBlocks,
             app: appBlocks.length == 1 ? appBlocks[0] : undefined,
             auth: authBlocks.length == 1 ? authBlocks[0] : undefined,
@@ -286,6 +294,7 @@ function collectBlockSpecificDiagnostics(
         meta: metaBlock,
         method: methodBlock,
         settings: settingsBlock,
+        assertions: assertBlocks,
     }: BlocksWithSpecificDiagnostics,
     requestType?: string,
 ): (DiagnosticWithCode | undefined)[] {
@@ -342,6 +351,11 @@ function collectBlockSpecificDiagnostics(
     if (appBlock) {
         results.push(...getAppBlockSpecificDiagnostics(filePath, appBlock));
     }
+    results.push(
+        ...assertBlocks.flatMap((block) =>
+            getAssertBlockSpecificDiagnostics(filePath, block),
+        ),
+    );
 
     return results;
 }

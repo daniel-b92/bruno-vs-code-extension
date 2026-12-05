@@ -12,10 +12,8 @@ import {
     getValidatedMapItems,
 } from "../yamlMaps/getValidatedMapItems";
 import { stripKeyFromResult } from "../util/stripKeyFromResult";
-import {
-    AssertionMapProperty,
-    AssertionOperator,
-} from "../../../external/yamlFormat/constants/sharedConstants";
+import { AssertionMapProperty } from "../../../external/yamlFormat/constants/sharedConstants";
+import { AssertionOperator } from "../../../../languageUtils/shared/assertions/assertionConstants";
 import { getRangeForItem } from "../util/getRangeForItem";
 
 export function parseAssertionsFromYamlSequence(
