@@ -2,6 +2,7 @@ import { describe, it, expect } from "@jest/globals";
 import {
     getLanguagesPerLine,
     stubStringScope,
+    Token,
     tokenizeYaml,
 } from "./_testingUtils/tokenize";
 
@@ -194,6 +195,195 @@ describe("Yaml syntax highlighting", () => {
         });
     });
 
+    describe("variable references", () => {
+        it.each([
+            ["text", "Hello {{myVar}}!"],
+            ["xml", "<user><id>{{myVar}}</id></user>"],
+            ["html", "<p>{{myVar}}</p>"],
+            ["sparql", "SELECT ?s WHERE { ?s ?p {{myVar}} }"],
+        ])("highlights them in bodies with type '%s'", async (type, data) => {
+            expectReference(
+                await tokenizeInBrunoFile([
+                    "http:",
+                    "  body:",
+                    `    type: ${type}`,
+                    "    data: |-",
+                    `      ${data}`,
+                ]),
+                4,
+            );
+        });
+
+        it.each([
+            ["xml", "<a>{{myVar}}</a>"],
+            ["html", "<p>{{myVar}}</p>"],
+            ["sparql", "SELECT {{myVar}}"],
+            ["text", "plain {{myVar}}"],
+        ])(
+            "highlights them in bodies with a guessed type (%s)",
+            async (_, data) => {
+                expectReference(
+                    await tokenizeInBrunoFile([
+                        "http:",
+                        "  body:",
+                        "    data: |-",
+                        `      ${data}`,
+                        "    type: something",
+                    ]),
+                    3,
+                );
+            },
+        );
+
+        it.each([
+            ["an argument", "  user(id: {{myVar}}) { name }"],
+            ["a selection set", "  {{myVar}}"],
+        ])("highlights them in %s of GraphQL queries", async (_, line) => {
+            expectReference(
+                await tokenizeInBrunoFile([
+                    "graphql:",
+                    "  body:",
+                    "    query: |-",
+                    `    ${line}`,
+                ]),
+                3,
+            );
+        });
+
+        it("keeps highlighting the rest of GraphQL queries after a reference", async () => {
+            const tokens = await tokenizeInBrunoFile([
+                "graphql:",
+                "  body:",
+                "    query: |-",
+                "      query {",
+                "        user(id: {{myVar}}) {",
+                "          name",
+                "        }",
+                "      }",
+            ]);
+
+            expect(findToken(tokens, 4, ")")?.scopes).toContain(
+                "meta.brace.round.directive.graphql",
+            );
+            expect(findToken(tokens, 5, "name")?.scopes).toContain(
+                "variable.graphql",
+            );
+        });
+
+        it.each([
+            ["a plain value", "url: https://a.b/{{myVar}}/users", "{{myVar}}"],
+            ["a double-quoted string", 'url: "{{myVar}}/users"', "{{myVar}}"],
+            ["a single-quoted string", "url: '{{myVar}}/users'", "{{myVar}}"],
+            ["a plain value", "value: Bearer {{myVar}}", "{{myVar}}"],
+        ])("highlights them in %s", async (_, line, reference) => {
+            const tokens = await tokenizeInBrunoFile(["http:", `  ${line}`]);
+
+            expect(findToken(tokens, 1, reference)?.scopes).toContain(
+                "variable.language",
+            );
+        });
+
+        it("keeps the highlighting of quoted strings", async () => {
+            const tokens = await tokenizeInBrunoFile([
+                "http:",
+                '  url: "{{myVar}}/users"',
+            ]);
+
+            expect(findToken(tokens, 1, "/users")?.scopes).toContain(
+                "string.quoted.double.yaml",
+            );
+        });
+
+        it.each([
+            [
+                "headers",
+                [
+                    "  headers:",
+                    "    - name: Authorization",
+                    "      value: Bearer {{myVar}}",
+                ],
+                2,
+            ],
+            [
+                "params",
+                ["  params:", "    - name: q", '      value: "{{myVar}}"'],
+                2,
+            ],
+            [
+                "auth",
+                ["  auth:", "    type: bearer", "    token: '{{myVar}}'"],
+                2,
+            ],
+            [
+                "variables",
+                ["  variables:", "    - name: a", "      value: '{{myVar}}'"],
+                2,
+            ],
+        ] as [string, string[], number][])(
+            "highlights them in the %s of requests",
+            async (_, lines, referenceLine) => {
+                const tokens = await tokenizeInBrunoFile(["http:", ...lines]);
+
+                expect(
+                    findToken(tokens, referenceLine + 1, "{{myVar}}")?.scopes,
+                ).toContain("variable.language");
+            },
+        );
+
+        it.each(["runtime", "websocket", "grpc", "examples"])(
+            "highlights them in the '%s' section",
+            async (section) => {
+                const tokens = await tokenizeInBrunoFile([
+                    `${section}:`,
+                    '  value: "{{myVar}}"',
+                ]);
+
+                expect(findToken(tokens, 1, "{{myVar}}")?.scopes).toContain(
+                    "variable.language",
+                );
+            },
+        );
+
+        it("does not highlight them in map keys", async () => {
+            const tokens = await tokenizeInBrunoFile([
+                "http:",
+                "  a{{myVar}}: b",
+            ]);
+
+            expect(tokens[brunoFileHeader.length + 1].length).toBeGreaterThan(
+                0,
+            );
+            tokens[brunoFileHeader.length + 1].forEach(({ scopes }) =>
+                expect(scopes).not.toContain("variable.language"),
+            );
+        });
+
+        it.each([
+            [
+                "script code",
+                [
+                    "runtime:",
+                    "  scripts:",
+                    "    - code: |",
+                    '        "{{myVar}}"',
+                ],
+            ],
+            ["docs", ["docs: |", "  # {{myVar}}"]],
+            ["docs content", ["docs:", "  content: |", "    {{myVar}}"]],
+            ["app code", ["app:", "  code: |", "    <p>{{myVar}}</p>"]],
+            ["info", ["info:", "  name: {{myVar}}"]],
+        ])("does not highlight them in %s", async (_, lines) => {
+            const tokens = await tokenizeInBrunoFile(lines);
+
+            tokens
+                .slice(brunoFileHeader.length)
+                .flat()
+                .forEach(({ scopes }) =>
+                    expect(scopes).not.toContain("variable.language"),
+                );
+        });
+    });
+
     describe("docs", () => {
         it("highlights top-level docs as Markdown", async () => {
             await expectLanguagesInBrunoFile([
@@ -301,6 +491,23 @@ describe("Yaml syntax highlighting", () => {
 
 /** The first lines of a Bruno request file (Bruno yaml files are only highlighted if they start with one of the known keys). */
 const brunoFileHeader = ["info:", "  type: http"];
+
+async function tokenizeInBrunoFile(lines: string[]) {
+    return tokenizeYaml([...brunoFileHeader, ...lines].join("\n"));
+}
+
+/** Finds the token with the given text in the given line (relative to the end of the {@link brunoFileHeader}). */
+function findToken(tokens: Token[][], line: number, text: string) {
+    return tokens[brunoFileHeader.length + line].find(
+        (token) => token.text == text,
+    );
+}
+
+function expectReference(tokens: Token[][], line: number) {
+    expect(findToken(tokens, line, "{{myVar}}")?.scopes).toContain(
+        "variable.language",
+    );
+}
 
 /**
  * Like {@link expectLanguages}, but prepends the {@link brunoFileHeader} to the given lines.

@@ -1,6 +1,6 @@
 {
     "scopeName": "source.bruno.json-block.injection",
-    "injectionSelector": "L:meta.json-or-graphql-vars-body-block.bru, L:meta.xml-body-block.bru, L:meta.sparql-body-block.bru, L:meta.text-body-block.bru, L:meta.bruno.body-section.yaml meta.embedded.block.json",
+    "injectionSelector": "L:meta.json-or-graphql-vars-body-block.bru, L:meta.xml-body-block.bru, L:meta.sparql-body-block.bru, L:meta.text-body-block.bru, L:meta.bruno.body-section.yaml meta.embedded.block.json, L:meta.bruno.body-section.yaml meta.embedded.block.xml, L:meta.bruno.body-section.yaml meta.embedded.block.html, L:meta.bruno.body-section.yaml meta.embedded.block.sparql, L:meta.bruno.body-section.yaml string -meta.embedded -meta.map.key, L:meta.bruno.scripts-section.yaml string -meta.embedded -meta.map.key",
     "patterns": [
         {
             "include": "#variable-reference"
