@@ -22,6 +22,68 @@ describe("Bru syntax highlighting", () => {
             },
         );
 
+        it("highlights one-character keys in dictionary fields", async () => {
+            const cases: Array<{
+                lines: string[];
+                keyLine: number;
+                valueLine: number;
+            }> = [
+                {
+                    lines: ["headers {", "  a: {{myVar}}", "}"],
+                    keyLine: 1,
+                    valueLine: 1,
+                },
+                {
+                    lines: [
+                        "headers {",
+                        "  a: '''",
+                        "    {{myVar}}",
+                        "  '''",
+                        "}",
+                    ],
+                    keyLine: 1,
+                    valueLine: 2,
+                },
+                {
+                    lines: [
+                        "headers {",
+                        "  a: [",
+                        "    {{myVar}}",
+                        "  ]",
+                        "}",
+                    ],
+                    keyLine: 1,
+                    valueLine: 2,
+                },
+            ];
+
+            for (const { lines, keyLine, valueLine } of cases) {
+                expect(
+                    await getScopesOfToken(lines, keyLine, "a"),
+                ).toContain("entity.name.tag.bru");
+                const valueScopes = await getScopesOfToken(
+                    lines,
+                    valueLine,
+                    "{{myVar}}",
+                );
+                expect(valueScopes).toContain("string.bru");
+                expect(valueScopes).toContain("variable.language");
+            }
+        });
+
+        it("highlights a one-character disabled key as a comment", async () => {
+            const tokens = await getTokensOfLine(
+                ["headers {", "  ~a: {{myVar}}", "}"],
+                1,
+            );
+
+            expect(tokens.length).toBeGreaterThan(0);
+            tokens.forEach(({ scopes }) => {
+                expect(scopes).toContain("comment.line.bru");
+                expect(scopes).not.toContain("variable.language");
+            });
+        });
+
         it("keeps the rest of the value highlighted as string", async () => {
             const scopes = await getScopesOfToken(
                 ["headers {", "  token: Bearer {{myVar}}", "}"],

@@ -6,6 +6,7 @@
 
 ### Fixes / Maintenance
 
+- Fix highlighting of one-character keys in `.bru` dictionary blocks.
 - Highlight variable references (e.g. `{{token}}`) in `.bru` files also in dictionary blocks like `headers` and in bodies other than `body:json` (e.g. `body:text`).
 - Fix an issue that caused the highlighting of a `body:json` block to leak into the following blocks if a variable reference is directly followed by a closing brace (e.g. `{"a": {{token}}}`).
 - Fix an issue that caused the wrong items to be marked as failed after running a folder or collection (e.g. a passing folder `user` next to a failing folder `users`).
