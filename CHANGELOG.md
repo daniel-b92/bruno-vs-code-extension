@@ -7,7 +7,7 @@
 
 ### Fixes / Maintenance
 
-- Fix highlighting of one-character keys in `.bru` dictionary blocks.
+- Fix highlighting of one-character keys (e.g. `a: b`) in `.bru` dictionary blocks and of one-character names in `vars:secret` blocks.
 - Fix a false warning about duplicate keys if the same expression is asserted multiple times in an `assert` block (e.g. `res.status: gte 200` and `res.status: lt 300`). Only identical assertions are reported now.
 - Fix a false error for the assertion operator `notContains` in Yaml files, which was only accepted in lowercase (`notcontains`) before.
 - Highlight variable references (e.g. `{{token}}`) in `.bru` files also in dictionary blocks like `headers` and in bodies other than `body:json` (e.g. `body:text`).
