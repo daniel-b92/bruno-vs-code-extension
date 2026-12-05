@@ -6,7 +6,7 @@
 
 ### Fixes / Maintenance
 
-- Highlight variable references (e.g. `{{token}}`) in the values of dictionary blocks in `.bru` files, like in `body:json` blocks.
+- Highlight variable references (e.g. `{{token}}`) in the values of dictionary blocks and in `body:text`, `body:xml`, `body:sparql` and `body:graphql` blocks in `.bru` files, like in `body:json` blocks.
 - Fix an issue that caused the wrong items to be marked as failed after running a folder or collection (e.g. a passing folder `user` next to a failing folder `users`).
 - Fix an issue that caused a test run to break if the JSON report of the Bruno CLI does not contain any results.
 
