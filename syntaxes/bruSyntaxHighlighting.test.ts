@@ -191,6 +191,17 @@ describe("Bru syntax highlighting", () => {
 
         expect(scopes).toContain("variable.language");
     });
+
+    it("does not include a directly following closing brace in a variable reference in JSON bodies", async () => {
+        const lines = ["body:json {", '  {"a": {{myVar}}}', "}"];
+
+        expect(await getScopesOfToken(lines, 1, "{{myVar}}")).toContain(
+            "variable.language",
+        );
+        expect(await getScopesOfToken(lines, 1, "}")).not.toContain(
+            "variable.language",
+        );
+    });
 });
 
 async function getTokensOfLine(lines: string[], lineIndex: number) {
