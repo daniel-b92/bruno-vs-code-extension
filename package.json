@@ -262,8 +262,8 @@
                 ]
             },
             {
-                "path": "./syntaxes/graphql-variables-in-yaml.injection.json",
-                "scopeName": "source.bruno.yaml-graphql-variables.injection",
+                "path": "./syntaxes/graphql-variable-references-in-yaml.injection.json",
+                "scopeName": "source.bruno.yaml-graphql-variable-references.injection",
                 "injectTo": [
                     "source.yaml"
                 ]

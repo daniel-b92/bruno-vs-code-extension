@@ -371,7 +371,7 @@ describe("Yaml syntax highlighting", () => {
             ["docs", ["docs: |", "  # {{myVar}}"]],
             ["docs content", ["docs:", "  content: |", "    {{myVar}}"]],
             ["app code", ["app:", "  code: |", "    <p>{{myVar}}</p>"]],
-            ["info", ["info:", "  name: {{myVar}}"]],
+            ["info", ["info:", '  name: "{{myVar}}"']],
         ])("does not highlight them in %s", async (_, lines) => {
             const tokens = await tokenizeInBrunoFile(lines);
 

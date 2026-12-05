@@ -10,8 +10,8 @@
 - Fix highlighting of one-character keys (e.g. `a: b`) in `.bru` dictionary blocks and of one-character names in `vars:secret` blocks.
 - Fix a false warning about duplicate keys if the same expression is asserted multiple times in an `assert` block (e.g. `res.status: gte 200` and `res.status: lt 300`). Only identical assertions are reported now.
 - Fix a false error for the assertion operator `notContains` in Yaml files, which was only accepted in lowercase (`notcontains`) before.
-- Highlight variable references (e.g. `{{token}}`) in Yaml files also in `text`, `xml`, `html` and `sparql` bodies, in GraphQL queries and in plain and quoted values of the request sections (e.g. `url` and the values of headers), not only in JSON content.
-- Highlight variable references (e.g. `{{token}}`) in `.bru` files also in dictionary blocks like `headers` and in `example` blocks and in bodies other than `body:json` (e.g. `body:text`).
+- Highlight variable references (e.g. `{{token}}`) in Yaml files also outside of JSON content, e.g. in `text` bodies, GraphQL queries and header values.
+- Highlight variable references (e.g. `{{token}}`) in `.bru` files also in dictionary blocks like `headers`, in `example` blocks and in bodies other than `body:json` (e.g. `body:text`).
 - Fix an issue that caused the highlighting of a `body:json` block to leak into the following blocks if a variable reference is directly followed by a closing brace (e.g. `{"a": {{token}}}`).
 - Fix an issue that caused the wrong items to be marked as failed after running a folder or collection (e.g. a passing folder `user` next to a failing folder `users`).
 - Fix an issue that caused a test run to break if the JSON report of the Bruno CLI does not contain any results.

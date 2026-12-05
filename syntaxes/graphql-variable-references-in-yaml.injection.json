@@ -1,5 +1,5 @@
 {
-    "scopeName": "source.bruno.yaml-graphql-variables.injection",
+    "scopeName": "source.bruno.yaml-graphql-variable-references.injection",
     "comment": "Highlights variable references in GraphQL queries within Bruno yaml files. In contrast to 'injection.json', it also consumes the whitespace before the reference, because the rules of the GraphQL grammar begin with `\\s*` (e.g. for `{`) and would otherwise start matching before the variable reference and take its braces (see 'graphql-variable-reference' in 'bru.tmLanguage.json').",
     "injectionSelector": "L:meta.bruno.body-section.yaml meta.embedded.block.graphql",
     "patterns": [
