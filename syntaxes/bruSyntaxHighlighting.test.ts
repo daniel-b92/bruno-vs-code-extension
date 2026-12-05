@@ -268,6 +268,43 @@ describe("Bru syntax highlighting", () => {
         );
     });
 
+    describe("secret variables in `vars:secret` blocks", () => {
+        it.each(["a", "ab", "my secret"])(
+            "highlights the name '%s' as a tag",
+            async (name) => {
+                const scopes = await getScopesOfToken(
+                    ["vars:secret [", `  ${name},`, "]"],
+                    1,
+                    name,
+                );
+
+                expect(scopes).toContain("entity.name.tag.bru");
+            },
+        );
+
+        it("highlights a one-character name without a trailing comma", async () => {
+            const scopes = await getScopesOfToken(
+                ["vars:secret [", "  a", "]"],
+                1,
+                "a",
+            );
+
+            expect(scopes).toContain("entity.name.tag.bru");
+        });
+
+        it("highlights a one-character disabled name as a comment", async () => {
+            const tokens = await getTokensOfLine(
+                ["vars:secret [", "  ~a,", "]"],
+                1,
+            );
+
+            expect(tokens.length).toBeGreaterThan(0);
+            tokens.forEach(({ scopes }) => {
+                expect(scopes).toContain("comment.line.bru");
+            });
+        });
+    });
+
     describe("assertions in assert blocks", () => {
         const operatorScope = "keyword.operator.wordlike.bru";
 

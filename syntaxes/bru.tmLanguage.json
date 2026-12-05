@@ -186,7 +186,7 @@
             "beginCaptures": { "0": { "name": "keyword.bru" } },
             "patterns": [
                 {
-                    "match": "^\\s*([^\\s~]+[^,\\n\\]]+),?\\s*$",
+                    "match": "^\\s*([^\\s~]+[^,\\n\\]]+|[^\\s~,\\]]),?\\s*$",
                     "captures": {
                         "1": {
                             "name": "entity.name.tag.bru"
