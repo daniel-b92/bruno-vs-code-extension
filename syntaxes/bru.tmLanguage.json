@@ -61,7 +61,7 @@
             "beginCaptures": { "0": { "name": "keyword.bru" } },
             "patterns": [
                 {
-                    "match": "^\\s*([^\\s~@][^:]*):(?![^\\n]*(?:'''|\\[)\\s*$)\\s*(eq|neq|gt|gte|lt|lte|in|notIn|contains|notContains|length|matches|notMatches|startsWith|endsWith|between|isEmpty|isNotEmpty|isNull|isUndefined|isDefined|isTruthy|isFalsy|isJson|isNumber|isString|isBoolean|isArray)(?=\\s|$)(?:\\s+(.*?))?\\s*$",
+                    "match": "^\\s*([^\\s~@][^:]*):(?![^\\n]*(?:'''|\\[)\\s*$)\\s*(eq|neq|gt|gte|lt|lte|in|notIn|contains|notContains|length|matches|notMatches|startsWith|endsWith|between|isEmpty|isNotEmpty|isNull|isUndefined|isDefined|isTruthy|isFalsy|isJson|isNumber|isString|isBoolean|isArray)(?= |\\s*$)(?: +(.*?))?\\s*$",
                     "captures": {
                         "1": { "name": "entity.name.tag.bru" },
                         "2": { "name": "keyword.operator.wordlike.bru" },

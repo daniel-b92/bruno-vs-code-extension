@@ -117,6 +117,24 @@ describe("completions in assert blocks", () => {
             expect(updated).toContain("  res.status: lt 200\n");
         });
 
+        it("keeps a value without operator, if the cursor is before it", async () => {
+            const updated = await selectOperator(
+                `  res.status: ${CURSOR}200`,
+                AssertionOperator.Equals,
+            );
+
+            expect(updated).toContain("  res.status: eq 200\n");
+        });
+
+        it("keeps a variable reference without operator, if the cursor is before it", async () => {
+            const updated = await selectOperator(
+                `  res.status:${CURSOR}{{expected}}`,
+                AssertionOperator.GreaterThan,
+            );
+
+            expect(updated).toContain("  res.status: gt {{expected}}\n");
+        });
+
         it("keeps all spaces within the operand", async () => {
             const updated = await selectOperator(
                 `  res.body: contains${CURSOR} some  text`,

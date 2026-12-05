@@ -1,4 +1,5 @@
 import {
+    AssertionOperator,
     BrunoFileType,
     doesRequestTypeSupportUrlParams,
     getRequestTypeField,
@@ -7,7 +8,12 @@ import {
     TextDocumentHelper,
 } from "@global_shared";
 import { CodeAction, Diagnostic, TextEdit } from "vscode-languageserver";
-import { toQuickFixes } from "../../shared/urlParamsSyncing/toQuickFixes";
+import {
+    FixDefinition,
+    toQuickFixes,
+} from "../../shared/urlParamsSyncing/toQuickFixes";
+import { isAssertionOperatorDiagnosticData } from "../diagnostics/requestFiles/getAssertBlockSpecificDiagnostics";
+import { RelevantWithinAssertBlockDiagnosticCode } from "../diagnostics/shared/diagnosticCodes/relevantWithinAssertBlockDiagnosticCodeEnum";
 import { NonBlockSpecificDiagnosticCode } from "../diagnostics/shared/diagnosticCodes/nonBlockSpecificDiagnosticCodeEnum";
 import { updatePathParamsKeysToMatchUrl } from "../paramsBlocks/updatePathParamsKeysToMatchUrl";
 import { updateQueryParamsBlockToMatchUrl } from "../paramsBlocks/updateQueryParamsBlockToMatchUrl";
@@ -25,29 +31,70 @@ export function handleCodeActionRequest({
     const docHelper = new TextDocumentHelper(fileContent);
     const { blocks } = parseBruFile(docHelper, BrunoFileType.RequestFile);
 
+    // Assertions can be defined for all request types.
+    // The fixes are not shared between diagnostics, because each one edits its own assertion.
+    const assertionFixes = diagnostics.flatMap((diagnostic) =>
+        toQuickFixes(uri, [diagnostic], getFixesForAssertionDiagnostic),
+    );
+
     if (!doesRequestTypeSupportUrlParams(getRequestTypeField(blocks)?.value)) {
-        return [];
+        return assertionFixes;
     }
 
-    return toQuickFixes(uri, diagnostics, ({ code }) =>
-        getFixesForDiagnostic(code, {
-            updateUrl: () => updateUrlToMatchQueryParams(blocks),
-            updateQueryParamsBlock: () =>
-                updateQueryParamsBlockToMatchUrl(docHelper, blocks),
-            updatePathParamsBlock: () =>
-                updatePathParamsKeysToMatchUrl(docHelper, blocks),
-        }),
+    return assertionFixes.concat(
+        toQuickFixes(uri, diagnostics, ({ code }) =>
+            getFixesForUrlParamsDiagnostic(code, {
+                updateUrl: () => updateUrlToMatchQueryParams(blocks),
+                updateQueryParamsBlock: () =>
+                    updateQueryParamsBlockToMatchUrl(docHelper, blocks),
+                updatePathParamsBlock: () =>
+                    updatePathParamsKeysToMatchUrl(docHelper, blocks),
+            }),
+        ),
     );
 }
 
-function getFixesForDiagnostic(
+function getFixesForAssertionDiagnostic({
+    code,
+    range,
+    data,
+}: Diagnostic): FixDefinition[] {
+    if (
+        code == RelevantWithinAssertBlockDiagnosticCode.MisspelledOperator &&
+        isAssertionOperatorDiagnosticData(data)
+    ) {
+        const { suggestedOperator } = data;
+
+        return [
+            {
+                title: `Replace with operator '${suggestedOperator}'`,
+                getEdits: () => TextEdit.replace(range, suggestedOperator),
+            },
+        ];
+    }
+
+    if (code == RelevantWithinAssertBlockDiagnosticCode.ValueWithoutOperator) {
+        const operator = AssertionOperator.Equals;
+
+        return [
+            {
+                title: `Add the operator '${operator}'`,
+                getEdits: () => TextEdit.insert(range.start, `${operator} `),
+            },
+        ];
+    }
+
+    return [];
+}
+
+function getFixesForUrlParamsDiagnostic(
     code: Diagnostic["code"],
     edits: {
         updateUrl: () => TextEdit | TextEdit[];
         updateQueryParamsBlock: () => TextEdit | TextEdit[];
         updatePathParamsBlock: () => TextEdit | TextEdit[];
     },
-) {
+): FixDefinition[] {
     const queryParamsBlockName = RequestFileBlockName.QueryParams;
     const pathParamsBlockName = RequestFileBlockName.PathParams;
 

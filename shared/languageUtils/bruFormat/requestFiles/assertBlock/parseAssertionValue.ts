@@ -14,7 +14,8 @@ export interface ParsedAssertionValue {
 
 /**
  * Splits the value of a field in an `assert` block like Bruno does:
- * The operator is the first word (up to the first space) and the rest is the operand.
+ * The operator is the first word (up to the first space character, other whitespace like tabs doesn't separate words)
+ * and the rest is the operand.
  * If the first word is not a known operator, Bruno uses the whole value as the operand of `eq`.
  *
  * Only single-line values are supported (the value must start in the line of `valueRange.start`).
@@ -23,7 +24,7 @@ export function parseAssertionValue(
     value: string,
     valueRange: Range,
 ): ParsedAssertionValue {
-    const match = /^(\s*)(\S+)(?:(\s+)(\S.*?))?\s*$/.exec(value);
+    const match = /^(\s*)(\S(?:[^ ]*\S)?)(?:( +)(.*?))?\s*$/.exec(value);
 
     if (!match) {
         return {};
@@ -58,17 +59,14 @@ export function parseAssertionValue(
             name: firstWord,
             range: getRange(leadingSpace.length, firstWord.length),
         },
-        operand:
-            rest === undefined
-                ? undefined
-                : {
-                      text: rest,
-                      range: getRange(
-                          leadingSpace.length +
-                              firstWord.length +
-                              separator.length,
-                          rest.length,
-                      ),
-                  },
+        operand: !rest
+            ? undefined
+            : {
+                  text: rest,
+                  range: getRange(
+                      leadingSpace.length + firstWord.length + separator.length,
+                      rest.length,
+                  ),
+              },
     };
 }

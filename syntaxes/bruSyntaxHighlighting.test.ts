@@ -316,6 +316,17 @@ describe("Bru syntax highlighting", () => {
             ).toBe(false);
         });
 
+        it("does not highlight an operator that is separated by a tab from its operand (Bruno only splits at spaces)", async () => {
+            const tokens = await getTokensOfLine(
+                ["assert {", "  res.body: eq\t5", "}"],
+                1,
+            );
+
+            expect(
+                tokens.some(({ scopes }) => scopes.includes(operatorScope)),
+            ).toBe(false);
+        });
+
         it("highlights disabled assertions as comments", async () => {
             const tokens = await getTokensOfLine(
                 ["assert {", "  ~res.status: eq 200", "}"],

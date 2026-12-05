@@ -1,5 +1,6 @@
 export enum RelevantWithinAssertBlockDiagnosticCode {
-    NoValidOperator = "bru1200",
+    MisspelledOperator = "bru1200",
     OperandForUnaryOperator = "bru1201",
     MissingOperandForBinaryOperator = "bru1202",
+    ValueWithoutOperator = "bru1203",
 }

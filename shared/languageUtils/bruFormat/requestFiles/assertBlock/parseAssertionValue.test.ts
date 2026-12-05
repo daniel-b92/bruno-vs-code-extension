@@ -76,6 +76,21 @@ describe("parseAssertionValue", () => {
         expect(result.operand?.text).toBe("EQ 5");
     });
 
+    it("only treats spaces (not tabs) as separator between operator and operand, like Bruno", () => {
+        const withTab = parseAssertionValue("eq\t200", rangeAt(11, "eq\t200"));
+
+        expect(withTab.operator).toBeUndefined();
+        expect(withTab.operand?.text).toBe("eq\t200");
+
+        const trailingTab = parseAssertionValue(
+            "isJson\t",
+            rangeAt(11, "isJson\t"),
+        );
+
+        expect(trailingTab.operator?.name).toBe(AssertionOperator.IsJson);
+        expect(trailingTab.operand).toBeUndefined();
+    });
+
     it("returns nothing for an empty value", () => {
         expect(parseAssertionValue("", rangeAt(11, ""))).toEqual({});
         expect(parseAssertionValue("   ", rangeAt(11, "   "))).toEqual({});

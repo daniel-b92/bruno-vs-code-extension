@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { CollectionFormat } from "@global_shared";
+import { AssertionOperator, CollectionFormat } from "@global_shared";
 import { createItemProviderStub } from "@global_shared/_testingUtils";
 import { DiagnosticSeverity } from "vscode-languageserver";
 import { TypedCollectionItemProvider } from "../../../shared";
@@ -23,32 +23,67 @@ describe("diagnostics for assert blocks in request files", () => {
     });
 
     describe("value without a known operator", () => {
-        it("warns and explains that Bruno uses 'eq'", () => {
-            const diagnostics = getAssertDiagnostics(["res.status: 200"]);
+        it("only hints that Bruno uses 'eq' for a plain value", () => {
+            const diagnostics = getAssertDiagnostics([
+                "res.status: 200",
+                "res.body.id: {{id}}",
+                "res.body.state: active",
+                "res.body.value: null",
+            ]);
 
-            expect(diagnostics).toHaveLength(1);
-            expect(diagnostics[0].code).toBe(
-                RelevantWithinAssertBlockDiagnosticCode.NoValidOperator,
+            expect(diagnostics.map(({ code }) => code)).toEqual(
+                Array(4).fill(
+                    RelevantWithinAssertBlockDiagnosticCode.ValueWithoutOperator,
+                ),
             );
-            expect(diagnostics[0].severity).toBe(DiagnosticSeverity.Warning);
+            expect(
+                diagnostics.every(
+                    ({ severity }) => severity == DiagnosticSeverity.Hint,
+                ),
+            ).toBe(true);
             expect(diagnostics[0].message).toContain("'eq 200'");
         });
 
-        it("covers the whole value", () => {
+        it("covers the whole value for the hint", () => {
             const [{ range }] = getAssertDiagnostics(["res.status: not equal"]);
 
             expect(range.start).toEqual({ line: 11, character: 14 });
             expect(range.end).toEqual({ line: 11, character: 23 });
         });
 
-        it("reports a wrongly spelled operator", () => {
+        it("warns about a first word that looks like a misspelled operator", () => {
             const diagnostics = getAssertDiagnostics([
                 "res.body: notcontains a",
             ]);
 
-            expect(diagnostics.map(({ code }) => code)).toEqual([
-                RelevantWithinAssertBlockDiagnosticCode.NoValidOperator,
-            ]);
+            expect(diagnostics).toHaveLength(1);
+            expect(diagnostics[0].code).toBe(
+                RelevantWithinAssertBlockDiagnosticCode.MisspelledOperator,
+            );
+            expect(diagnostics[0].severity).toBe(DiagnosticSeverity.Warning);
+            expect(diagnostics[0].message).toContain("'notContains'");
+            expect(diagnostics[0].data).toEqual({
+                suggestedOperator: AssertionOperator.NotContains,
+            });
+            // Only the first word is highlighted.
+            expect(diagnostics[0].range.start.character).toBe(12);
+            expect(diagnostics[0].range.end.character).toBe(23);
+        });
+
+        it.each([
+            ["EQ 200", AssertionOperator.Equals],
+            ["isjson", AssertionOperator.IsJson],
+            ["startWith /api", AssertionOperator.StartsWith],
+        ])("suggests an operator for '%s'", (value, operator) => {
+            const diagnostics = getAssertDiagnostics([`res.body: ${value}`]);
+
+            expect(diagnostics).toHaveLength(1);
+            expect(diagnostics[0].code).toBe(
+                RelevantWithinAssertBlockDiagnosticCode.MisspelledOperator,
+            );
+            expect(diagnostics[0].data).toEqual({
+                suggestedOperator: operator,
+            });
         });
 
         it("does not report an empty value", () => {
@@ -65,9 +100,9 @@ describe("diagnostics for assert blocks in request files", () => {
                 RelevantWithinAssertBlockDiagnosticCode.OperandForUnaryOperator,
             );
             expect(diagnostics[0].severity).toBe(DiagnosticSeverity.Warning);
-            // Only the operator is highlighted.
-            expect(diagnostics[0].range.start.character).toBe(12);
-            expect(diagnostics[0].range.end.character).toBe(18);
+            // Only the ignored value is highlighted.
+            expect(diagnostics[0].range.start.character).toBe(19);
+            expect(diagnostics[0].range.end.character).toBe(22);
         });
 
         it("warns about a missing value for an operator that needs one", () => {

@@ -1,7 +1,11 @@
 import {
     Block,
     DictionaryBlockSimpleField,
+    findSimilarAssertionOperator,
     getUnaryAssertionOperators,
+    isAssertionOperator,
+    Position,
+    Range,
     isBlockDictionaryBlock,
     isDictionaryBlockSimpleField,
     isUnaryAssertionOperator,
@@ -49,25 +53,14 @@ function getDiagnosticsForAssertion(
     );
 
     if (!operator) {
-        return !operand
-            ? []
-            : [
-                  {
-                      message:
-                          `'${operand.text}' does not start with a known operator, so Bruno treats the whole value as 'eq ${operand.text}'. ` +
-                          `Valid operators are ${Object.values(AssertionOperator).join(", ")}.`,
-                      range: operand.range,
-                      severity: DiagnosticSeverity.Warning,
-                      code: RelevantWithinAssertBlockDiagnosticCode.NoValidOperator,
-                  },
-              ];
+        return operand ? [getDiagnosticForMissingOperator(operand)] : [];
     }
 
     if (isUnaryAssertionOperator(operator.name) && operand) {
         return [
             {
                 message: `The operator '${operator.name}' doesn't take a value, so Bruno ignores '${operand.text}'.`,
-                range: operator.range,
+                range: operand.range,
                 severity: DiagnosticSeverity.Warning,
                 code: RelevantWithinAssertBlockDiagnosticCode.OperandForUnaryOperator,
             },
@@ -88,6 +81,61 @@ function getDiagnosticsForAssertion(
     }
 
     return [];
+}
+
+/**
+ * A value without a known operator is valid, because Bruno uses `eq` for it (e.g. `res.status: 200`).
+ * It is only a warning if the first word looks like a misspelled operator (e.g. `notcontains abc`).
+ */
+function getDiagnosticForMissingOperator(
+    operand: NonNullable<ReturnType<typeof parseAssertionValue>["operand"]>,
+): DiagnosticWithCode {
+    const firstWord = operand.text.split(" ")[0];
+    const suggestedOperator = findSimilarAssertionOperator(firstWord);
+
+    if (!suggestedOperator) {
+        return {
+            message: `No operator is specified, so Bruno uses 'eq ${operand.text}'.`,
+            range: operand.range,
+            severity: DiagnosticSeverity.Hint,
+            code: RelevantWithinAssertBlockDiagnosticCode.ValueWithoutOperator,
+        };
+    }
+
+    const data: AssertionOperatorDiagnosticData = { suggestedOperator };
+
+    return {
+        message:
+            `'${firstWord}' is not a known operator, so Bruno treats the whole value as 'eq ${operand.text}'. ` +
+            `Did you mean '${suggestedOperator}'?`,
+        range: new Range(
+            operand.range.start,
+            new Position(
+                operand.range.start.line,
+                operand.range.start.character + firstWord.length,
+            ),
+        ),
+        severity: DiagnosticSeverity.Warning,
+        code: RelevantWithinAssertBlockDiagnosticCode.MisspelledOperator,
+        data,
+    };
+}
+
+/** Data of the diagnostics for misspelled operators, which is needed for the quick fix. */
+export interface AssertionOperatorDiagnosticData {
+    suggestedOperator: AssertionOperator;
+}
+
+export function isAssertionOperatorDiagnosticData(
+    data: unknown,
+): data is AssertionOperatorDiagnosticData {
+    return (
+        typeof data == "object" &&
+        data !== null &&
+        isAssertionOperator(
+            (data as AssertionOperatorDiagnosticData).suggestedOperator,
+        )
+    );
 }
 
 function getDiagnosticsForDuplicateAssertions(
