@@ -1,0 +1,224 @@
+import { describe, it, expect } from "@jest/globals";
+import { tokenizeBru } from "./_testingUtils/tokenize";
+
+describe("Bru syntax highlighting", () => {
+    describe("variable references in dictionary blocks", () => {
+        it.each([
+            "headers",
+            "vars:pre-request",
+            "auth:bearer",
+            "body:form-urlencoded",
+        ])(
+            "highlights variable references in single line values of '%s' blocks",
+            async (block) => {
+                const scopes = await getScopesOfToken(
+                    [`${block} {`, "  token: Bearer {{myVar}}", "}"],
+                    1,
+                    "{{myVar}}",
+                );
+
+                expect(scopes).toContain("variable.language");
+                expect(scopes).toContain("string.bru");
+            },
+        );
+
+        it("keeps the rest of the value highlighted as string", async () => {
+            const scopes = await getScopesOfToken(
+                ["headers {", "  token: Bearer {{myVar}}", "}"],
+                1,
+                "Bearer",
+            );
+
+            expect(scopes).toContain("string.bru");
+            expect(scopes).not.toContain("variable.language");
+        });
+
+        it("highlights variable references in multiline values", async () => {
+            const scopes = await getScopesOfToken(
+                [
+                    "vars:pre-request {",
+                    "  key: '''",
+                    "    x {{myVar}} y",
+                    "  '''",
+                    "}",
+                ],
+                2,
+                "{{myVar}}",
+            );
+
+            expect(scopes).toContain("variable.language");
+        });
+
+        it("highlights variable references in array values", async () => {
+            const scopes = await getScopesOfToken(
+                ["params:query {", "  key: [", "    {{myVar}}", "  ]", "}"],
+                2,
+                "{{myVar}}",
+            );
+
+            expect(scopes).toContain("variable.language");
+        });
+
+        it("does not highlight variable references in disabled fields", async () => {
+            const tokens = await getTokensOfLine(
+                ["headers {", "  ~token: {{myVar}}", "}"],
+                1,
+            );
+
+            expect(tokens.length).toBeGreaterThan(0);
+            tokens.forEach(({ scopes }) => {
+                expect(scopes).toContain("comment.line.bru");
+                expect(scopes).not.toContain("variable.language");
+            });
+        });
+
+        it("ends a variable reference at the first closing braces", async () => {
+            const lines = ["headers {", "  token: {{myVar}} }} x", "}"];
+
+            expect(await getScopesOfToken(lines, 1, "{{myVar}}")).toContain(
+                "variable.language",
+            );
+            expect(await getScopesOfToken(lines, 1, "}} x")).not.toContain(
+                "variable.language",
+            );
+        });
+    });
+
+    describe("variable references in other bodies", () => {
+        it.each([
+            ["body:text", "Hello {{myVar}}!", "{{myVar}}"],
+            ["body:xml", "<a>{{myVar}}</a>", "{{myVar}}"],
+            ["body:sparql", "SELECT * WHERE { ?s ?p {{myVar}} }", "{{myVar}}"],
+        ])(
+            "highlights variable references in '%s' blocks",
+            async (block, content, text) => {
+                const scopes = await getScopesOfToken(
+                    [`${block} {`, `  ${content}`, "}"],
+                    1,
+                    text,
+                );
+
+                expect(scopes).toContain("variable.language");
+            },
+        );
+
+        it("highlights variable references in `body:text` blocks like strings otherwise", async () => {
+            const scopes = await getScopesOfToken(
+                ["body:text {", "  Hello {{myVar}}!", "}"],
+                1,
+                "Hello",
+            );
+
+            expect(scopes).toContain("string.bru");
+            expect(scopes).not.toContain("variable.language");
+        });
+
+        it.each([
+            ["an argument", "  user(id: {{myVar}}) { name }"],
+            ["an argument without a space", "  user(id:{{myVar}}) { name }"],
+            ["a string", '  user(name: "a {{myVar}}") { name }'],
+            ["a directive", "  user @include(if: {{myVar}}) { name }"],
+            ["a selection set", "  {{myVar}}"],
+        ])(
+            "highlights variable references in '%s' of 'body:graphql' blocks",
+            async (_, line) => {
+                const scopes = await getScopesOfToken(
+                    ["body:graphql {", "  query {", line, "  }", "}"],
+                    2,
+                    "{{myVar}}",
+                );
+
+                expect(scopes).toContain("variable.language");
+            },
+        );
+
+        it("highlights variable references in the default values of GraphQL variables", async () => {
+            const scopes = await getScopesOfToken(
+                [
+                    "body:graphql {",
+                    "  query Q($a: String = {{myVar}}) {",
+                    "x }",
+                    "}",
+                ],
+                1,
+                "{{myVar}}",
+            );
+
+            expect(scopes).toContain("variable.language");
+        });
+
+        it("keeps highlighting the rest of 'body:graphql' blocks after a variable reference", async () => {
+            const lines = [
+                "body:graphql {",
+                "  query {",
+                "    user(id: {{myVar}}) {",
+                "      name",
+                "    }",
+                "  }",
+                "}",
+            ];
+
+            expect(await getScopesOfToken(lines, 2, ")")).toContain(
+                "meta.brace.round.directive.graphql",
+            );
+            expect(await getScopesOfToken(lines, 3, "name")).toContain(
+                "variable.graphql",
+            );
+        });
+
+        it.each(["docs", "example"])(
+            "does not highlight variable references in '%s' blocks",
+            async (block) => {
+                const tokens = await getTokensOfLine(
+                    [`${block} {`, "  Use {{myVar}} here", "}"],
+                    1,
+                );
+
+                expect(tokens.length).toBeGreaterThan(0);
+                tokens.forEach(({ scopes }) =>
+                    expect(scopes).not.toContain("variable.language"),
+                );
+            },
+        );
+    });
+
+    it("still highlights variable references in JSON bodies", async () => {
+        const scopes = await getScopesOfToken(
+            ["body:json {", '  { "a": {{myVar}} }', "}"],
+            1,
+            "{{myVar}}",
+        );
+
+        expect(scopes).toContain("variable.language");
+    });
+
+    it("does not include a directly following closing brace in a variable reference in JSON bodies", async () => {
+        const lines = ["body:json {", '  {"a": {{myVar}}}', "}"];
+
+        expect(await getScopesOfToken(lines, 1, "{{myVar}}")).toContain(
+            "variable.language",
+        );
+        expect(await getScopesOfToken(lines, 1, "}")).not.toContain(
+            "variable.language",
+        );
+    });
+});
+
+async function getTokensOfLine(lines: string[], lineIndex: number) {
+    return (await tokenizeBru(lines.join("\n")))[lineIndex];
+}
+
+async function getScopesOfToken(
+    lines: string[],
+    lineIndex: number,
+    text: string,
+) {
+    const token = (await getTokensOfLine(lines, lineIndex)).find(
+        (token) => token.text.trim() == text,
+    );
+
+    if (!token) {
+        throw new Error(`No token '${text}' found in line ${lineIndex}.`);
+    }
+    return token.scopes;
+}

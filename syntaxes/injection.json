@@ -1,6 +1,6 @@
 {
     "scopeName": "source.bruno.json-block.injection",
-    "injectionSelector": "L:meta.json-or-graphql-vars-body-block.bru, L:meta.bruno.body-section.yaml meta.embedded.block.json",
+    "injectionSelector": "L:meta.json-or-graphql-vars-body-block.bru, L:meta.xml-body-block.bru, L:meta.sparql-body-block.bru, L:meta.text-body-block.bru, L:meta.bruno.body-section.yaml meta.embedded.block.json",
     "patterns": [
         {
             "include": "#variable-reference"
@@ -8,7 +8,7 @@
     ],
     "repository": {
         "variable-reference": {
-            "match": "{{[^{]*}}",
+            "match": "{{[^{}]*}}",
             "name": "variable.language"
         }
     }

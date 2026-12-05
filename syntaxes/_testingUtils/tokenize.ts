@@ -24,9 +24,26 @@ export interface Token {
  * @returns The non-whitespace tokens for each line.
  */
 export async function tokenizeYaml(content: string): Promise<Token[][]> {
-    const grammar = await getRegistry().loadGrammar("source.yaml");
+    return tokenize(content, "source.yaml");
+}
+
+/**
+ * Tokenizes the given content of a `.bru` file with the Bru grammar and all injection grammars of this extension.
+ * Embedded languages are replaced by stub grammars, like for {@link tokenizeYaml}.
+ *
+ * @returns The non-whitespace tokens for each line.
+ */
+export async function tokenizeBru(content: string): Promise<Token[][]> {
+    return tokenize(content, "source.bru");
+}
+
+async function tokenize(
+    content: string,
+    scopeName: string,
+): Promise<Token[][]> {
+    const grammar = await getRegistry().loadGrammar(scopeName);
     if (!grammar) {
-        throw new Error("Could not load the YAML grammar.");
+        throw new Error(`Could not load the grammar '${scopeName}'.`);
     }
 
     let stack: StateStack = INITIAL;
@@ -90,10 +107,6 @@ function getRegistry() {
         contributedGrammars.forEach(({ scopeName, path }) => {
             grammarPaths[scopeName] = path;
         });
-        const injectionScopes = contributedGrammars
-            .filter(({ injectTo }) => injectTo?.includes("source.yaml"))
-            .map(({ scopeName }) => scopeName);
-
         registry = new Registry({
             onigLib: loadOnigLib(),
             loadGrammar: async (scopeName) => {
@@ -106,7 +119,9 @@ function getRegistry() {
                     : null;
             },
             getInjections: (scopeName) =>
-                scopeName == "source.yaml" ? injectionScopes : [],
+                contributedGrammars
+                    .filter(({ injectTo }) => injectTo?.includes(scopeName))
+                    .map(({ scopeName: injected }) => injected),
         });
     }
 

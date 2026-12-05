@@ -2,6 +2,11 @@
     "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
     "name": "bru",
     "scopeName": "source.bru",
+    "injections": {
+        "L:meta.graphql-body-block.bru": {
+            "patterns": [{ "include": "#graphql-variable-reference" }]
+        }
+    },
     "patterns": [
         {
             "include": "#top-level-simple-field"
@@ -23,6 +28,9 @@
         },
         {
             "include": "#graphql-body-block"
+        },
+        {
+            "include": "#text-body-block"
         },
         {
             "include": "#plain-text-block"
@@ -127,7 +135,18 @@
         },
         "plain-text-block": {
             "name": "meta.plain-text-block.bru",
-            "begin": "^\\s*(body:text|docs|example)\\s*{\\s*$",
+            "begin": "^\\s*(docs|example)\\s*{\\s*$",
+            "end": "^}\\s*$",
+            "beginCaptures": {
+                "0": {
+                    "name": "keyword.bru"
+                }
+            },
+            "contentName": "string.bru"
+        },
+        "text-body-block": {
+            "name": "meta.text-body-block.bru",
+            "begin": "^\\s*body:text\\s*{\\s*$",
             "end": "^}\\s*$",
             "beginCaptures": {
                 "0": {
@@ -165,12 +184,19 @@
                             "name": "entity.name.tag.bru"
                         },
                         "2": {
-                            "name": "string.bru"
+                            "name": "string.bru",
+                            "patterns": [{ "include": "#variable-reference" }]
                         }
                     },
                     "end": "^(.*'''|})\\s*$",
-                    "endCaptures": { "1": { "name": "string.bru" } },
+                    "endCaptures": {
+                        "1": {
+                            "name": "string.bru",
+                            "patterns": [{ "include": "#variable-reference" }]
+                        }
+                    },
                     "contentName": "string.bru",
+                    "patterns": [{ "include": "#variable-reference" }],
                     "comment": "Simple field with multiline value"
                 },
                 {
@@ -190,6 +216,7 @@
                     "end": "^\\s*(\\]|\\})\\s*$",
                     "endCaptures": { "1": { "name": "keyword.bru" } },
                     "contentName": "string.bru",
+                    "patterns": [{ "include": "#variable-reference" }],
                     "comment": "Array field (multiple lines)"
                 },
                 {
@@ -205,7 +232,8 @@
                             "name": "entity.name.tag.bru"
                         },
                         "2": {
-                            "name": "string.bru"
+                            "name": "string.bru",
+                            "patterns": [{ "include": "#variable-reference" }]
                         }
                     },
                     "comment": "Simple field with single line value"
@@ -248,6 +276,16 @@
                     "comment": "Type annotation (single line)"
                 }
             ]
+        },
+        "variable-reference": {
+            "match": "{{[^{}]*}}",
+            "name": "variable.language",
+            "comment": "Variable reference, highlighted like in JSON blocks (see 'injection.json')"
+        },
+        "graphql-variable-reference": {
+            "match": "\\s*({{[^{}]*}})",
+            "captures": { "1": { "name": "variable.language" } },
+            "comment": "Variable reference in a GraphQL query. In contrast to '#variable-reference', it also consumes the whitespace before it, because the rules of the GraphQL grammar begin with `\\s*` (e.g. for `{`) and would otherwise start matching before the variable reference and take its braces."
         },
         "strings": {
             "name": "string.quoted.double.bru",
