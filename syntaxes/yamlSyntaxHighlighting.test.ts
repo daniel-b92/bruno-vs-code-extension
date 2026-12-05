@@ -3,7 +3,7 @@ import {
     getLanguagesPerLine,
     stubStringScope,
     tokenizeYaml,
-} from "./_testingUtils/tokenizeYaml";
+} from "./_testingUtils/tokenize";
 
 describe("Yaml syntax highlighting", () => {
     describe("scripts", () => {
