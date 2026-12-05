@@ -29,10 +29,11 @@ describe("diagnostics for assert blocks in request files", () => {
                 "res.body.id: {{id}}",
                 "res.body.state: active",
                 "res.body.value: null",
+                "res.body.country: IN",
             ]);
 
             expect(diagnostics.map(({ code }) => code)).toEqual(
-                Array(4).fill(
+                Array(5).fill(
                     RelevantWithinAssertBlockDiagnosticCode.ValueWithoutOperator,
                 ),
             );

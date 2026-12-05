@@ -64,12 +64,19 @@ export function getCommonAssertionExpressions() {
 /**
  * Finds the operator that the given word was most likely meant to be (e.g. `notcontains` -> `notContains`, `startWith` -> `startsWith`).
  * Returns `undefined` for words that are more likely to be values (e.g. `200`, `null` or `active`).
+ *
+ * If the word is the whole value (no value follows it), only operators without a value are suggested.
+ * Otherwise a word like `IN` (a country code) would be mistaken for the operator `in`,
+ * which would not make sense without a value anyway.
  */
 export function findSimilarAssertionOperator(
     word: string,
+    hasOperand: boolean,
 ): AssertionOperator | undefined {
     const lowerCaseWord = word.toLowerCase();
-    const operators = Object.values(AssertionOperator);
+    const operators = hasOperand
+        ? Object.values(AssertionOperator)
+        : getUnaryAssertionOperators();
 
     const matchIgnoringCase = operators.find(
         (operator) => operator.toLowerCase() == lowerCaseWord,

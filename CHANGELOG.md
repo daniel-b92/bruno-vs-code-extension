@@ -2,7 +2,7 @@
 
 ### Features
 
-- Add completions (e.g. `res.status`, operators like `eq`), warnings for missing or superfluous operands and misspelled operators (with quick fixes) and operator highlighting for the assertions in `assert` blocks of `.bru` files. Add completions for the `expression` of assertions in Yaml files.
+- Add completions, warnings with quick fixes and operator highlighting for assertions in `assert` blocks of `.bru` files, and completions for assertion expressions in Yaml files.
 - Add completions and hovers for variable names in `bru.getCollectionVar`, `bru.setCollectionVar` and related functions (also in JS files within a collection). `bru.getFolderVar` no longer offers the variables of the collection settings.
 
 ### Fixes / Maintenance

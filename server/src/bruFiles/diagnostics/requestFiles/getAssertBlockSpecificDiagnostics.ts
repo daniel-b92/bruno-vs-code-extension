@@ -90,8 +90,11 @@ function getDiagnosticsForAssertion(
 function getDiagnosticForMissingOperator(
     operand: NonNullable<ReturnType<typeof parseAssertionValue>["operand"]>,
 ): DiagnosticWithCode {
-    const firstWord = operand.text.split(" ")[0];
-    const suggestedOperator = findSimilarAssertionOperator(firstWord);
+    const [firstWord, ...otherWords] = operand.text.split(" ");
+    const suggestedOperator = findSimilarAssertionOperator(
+        firstWord,
+        otherWords.length > 0,
+    );
 
     if (!suggestedOperator) {
         return {

@@ -12,9 +12,26 @@ describe("findSimilarAssertionOperator", () => {
         ["startWith", AssertionOperator.StartsWith],
         ["contain", AssertionOperator.Contains],
         ["isNumbr", AssertionOperator.IsNumber],
-    ])("finds the operator for '%s'", (word, expected) => {
-        expect(findSimilarAssertionOperator(word)).toBe(expected);
+    ])("finds the operator for '%s' if a value follows", (word, expected) => {
+        expect(findSimilarAssertionOperator(word, true)).toBe(expected);
     });
+
+    it.each([
+        ["ISJSON", AssertionOperator.IsJson],
+        ["isNumbr", AssertionOperator.IsNumber],
+    ])(
+        "finds the operator without value for '%s' if no value follows",
+        (word, expected) => {
+            expect(findSimilarAssertionOperator(word, false)).toBe(expected);
+        },
+    );
+
+    it.each(["IN", "LT", "EQ", "notcontains", "startWith"])(
+        "treats '%s' as a value if no value follows, because the operator would need one",
+        (word) => {
+            expect(findSimilarAssertionOperator(word, false)).toBeUndefined();
+        },
+    );
 
     it.each([
         "200",
@@ -26,6 +43,7 @@ describe("findSimilarAssertionOperator", () => {
         "inactive",
         "",
     ])("treats '%s' as a value", (word) => {
-        expect(findSimilarAssertionOperator(word)).toBeUndefined();
+        expect(findSimilarAssertionOperator(word, true)).toBeUndefined();
+        expect(findSimilarAssertionOperator(word, false)).toBeUndefined();
     });
 });
