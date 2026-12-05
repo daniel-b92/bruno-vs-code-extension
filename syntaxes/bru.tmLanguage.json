@@ -202,7 +202,7 @@
         "dictionary": {
             "patterns": [
                 {
-                    "begin": "^\\s*([^\\s~][^\\:]+)[\\:]\\s*('''.*){1}\\s*$",
+                    "begin": "^\\s*([^\\s~][^\\:]*)[\\:]\\s*('''.*){1}\\s*$",
                     "beginCaptures": {
                         "1": {
                             "name": "entity.name.tag.bru"
@@ -230,7 +230,7 @@
                     "comment": "Disabled simple field with multiline value"
                 },
                 {
-                    "begin": "^\\s*([^\\s~][^\\:]+)[\\:]\\s+(\\[)\\s*$",
+                    "begin": "^\\s*([^\\s~][^\\:]*)[\\:]\\s+(\\[)\\s*$",
                     "beginCaptures": {
                         "1": {
                             "name": "entity.name.tag.bru"
@@ -250,7 +250,7 @@
                     "comment": "Disabled Array field (multiple lines)"
                 },
                 {
-                    "match": "^\\s*([^\\s~][^\\:]+)[\\:]\\s*(.*[^\\[ ]+)\\s*$",
+                    "match": "^\\s*([^\\s~][^\\:]*)[\\:]\\s*(.*[^\\[ ]+)\\s*$",
                     "captures": {
                         "1": {
                             "name": "entity.name.tag.bru"
@@ -263,7 +263,7 @@
                     "comment": "Simple field with single line value"
                 },
                 {
-                    "match": "^\\s*~\\s*([^\\s~][^\\:]+)[\\:]\\s*(.*[^\\[ ]+)\\s*$",
+                    "match": "^\\s*~\\s*([^\\s~][^\\:]*)[\\:]\\s*(.*[^\\[ ]+)\\s*$",
                     "name": "comment.line.bru",
                     "comment": "Disabled simple field with single line value"
                 },
