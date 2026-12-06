@@ -9,6 +9,7 @@ import { Hover } from "vscode-languageserver";
 import { getHoverForDynamicBrunoVariable } from "./dynamicBrunoVariables/getHoverForDynamicBrunoVariable";
 import { getHoverForBrunoVariable } from "./getHoverForBrunoVariable";
 import { VariableSectionRequest } from "./interfaces";
+import { getCollectionWithOAuth2Configs } from "./oAuth2Credentials/getOAuth2TokenIdsForCollections";
 import { getHoverForOAuth2Reference } from "./oAuth2Credentials/getHoverForOAuth2Variable";
 import { getHoverForProcessEnvVariable } from "./processEnvVariables/getHoverForProcessEnvVariable";
 
@@ -58,7 +59,7 @@ export function getHoverForVariableInNonCodeSection(
     ) {
         // Unknown IDs get no hover (instead of a hover for an unrelated variable).
         return getHoverForOAuth2Reference(
-            [{ collection: fullRequest.file.collection }],
+            [getCollectionWithOAuth2Configs(fullRequest)],
             variableReference.variableName,
             variableReference.referenceType,
             fullRequest.request.filePath,

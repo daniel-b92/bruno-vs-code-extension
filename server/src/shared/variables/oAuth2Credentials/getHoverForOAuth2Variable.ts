@@ -78,12 +78,22 @@ export function getMarkdownForDefinitions(
     return [
         `**OAuth2 token** ${wrapInCodeSpan(tokenId)}`,
         `Defined in:\n\n${lines.join("\n")}`,
-        ...(definitions.length > 1
+        ...(hasMultipleDefinitionsInSameCollection(definitions)
             ? [
-                  "Configs with the same token ID share one token only if their token URLs match as well (Bruno stores tokens per token URL and ID).",
+                  "Configs of a collection with the same token ID share one token only if their token URLs match as well (Bruno stores tokens per collection, token URL and ID).",
               ]
             : []),
     ].join("\n\n");
+}
+
+function hasMultipleDefinitionsInSameCollection(
+    definitions: OAuth2TokenDefinition[],
+) {
+    const collectionNames = definitions.map(
+        ({ collectionName }) => collectionName,
+    );
+
+    return new Set(collectionNames).size < collectionNames.length;
 }
 
 function getDefinitionText(

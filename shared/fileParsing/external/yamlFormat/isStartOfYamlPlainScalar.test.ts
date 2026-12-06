@@ -9,11 +9,14 @@ describe("isStartOfYamlPlainScalar", () => {
         ["x.y: {{dy # comment", 0, 5, 9],
         ["- {{dy", 0, 2, 6],
         ["a:\n  - b\n  - {{dy", 2, 4, 8],
-    ])("returns true for an unquoted value in '%s'", (text, line, start, end) => {
-        expect(isStartOfYamlPlainScalar(...args(text, line, start, end))).toBe(
-            true,
-        );
-    });
+    ])(
+        "returns true for an unquoted value in '%s'",
+        (text, line, start, end) => {
+            expect(
+                isStartOfYamlPlainScalar(...args(text, line, start, end)),
+            ).toBe(true);
+        },
+    );
 
     it.each([
         ["data: |-\n  {{dy", 1, 2, 6],

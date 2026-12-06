@@ -10,6 +10,7 @@ import {
 } from "@global_shared";
 import {
     createCollectionWithParsedFiles,
+    getDocumentation,
     getHoverText,
 } from "@global_shared/_testingUtils";
 import { CancellationToken } from "vscode-languageserver";
@@ -27,6 +28,7 @@ import {
     requestCompletions,
     requestHover,
     TestFile,
+    requestWithScript,
     toTestFile,
 } from "../../_testingUtils/languageRequestTestUtils";
 
@@ -36,6 +38,39 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
     "OAuth2 token variables in files of the %s format",
     (format) => {
         const otherFiles = getFilesWithOAuth2Configs(format);
+
+        describe("unsaved changes of the edited file", () => {
+            const source = (url: string) =>
+                requestWithUrlAndOAuth2(format, url, "new-token", "old-token");
+
+            it("offers the token IDs of the current content instead of the saved one", async () => {
+                const result = await requestCompletions(
+                    format,
+                    source(`https://x.com/{{$${CURSOR}`),
+                );
+
+                const labels = result?.map(({ label }) => label) ?? [];
+                expect(labels).toContain("$oauth2.new-token.access_token");
+                expect(
+                    labels.filter((label) => label.includes("old-token")),
+                ).toEqual([]);
+            });
+
+            it("shows the hover for a token ID of the current content only", () => {
+                const hoverFor = (tokenId: string) =>
+                    requestHover(
+                        format,
+                        source(
+                            `https://x.com/{{$oauth2.${tokenId}.acc${CURSOR}ess_token}}`,
+                        ),
+                    );
+
+                expect(getHoverText(hoverFor("new-token"))).toContain(
+                    "`new-token`",
+                );
+                expect(hoverFor("old-token")).toBeUndefined();
+            });
+        });
 
         describe("completions for {{...}}", () => {
             it("offers the fields of every token ID of the collection together with the dynamic variables for '{{$'", async () => {
@@ -591,6 +626,8 @@ describe("OAuth2 token variables in JS files", () => {
         const text = getHoverText(result);
         expect(text).toContain("collection `colA`");
         expect(text).toContain("collection `colB`");
+        // Tokens are stored per collection, so the definitions of different collections never share one.
+        expect(text).not.toContain("share one token");
     });
 
     it("shows no hover for an unknown token ID", () => {
@@ -667,6 +704,33 @@ function requestWithOAuth2(format: CollectionFormat, tokenId: string) {
         : `http:\n  method: GET\n  url: https://x.com\n  auth:\n    type: oauth2\n    flow: client_credentials\n    tokenConfig:\n      id: ${tokenId}\n`;
 }
 
+/** The document contains the config with `tokenId`, while the saved content (see `cachedContent`) contains the one with `savedTokenId`. */
+function requestWithUrlAndOAuth2(
+    format: CollectionFormat,
+    url: string,
+    tokenId: string,
+    savedTokenId: string,
+) {
+    const isBru = format == CollectionFormat.Bru;
+    const withContent = (id: string) =>
+        isBru
+            ? `get {\n  url: ${url}\n}\n\n${requestWithOAuth2(format, id)}`
+            : requestWithOAuth2(format, id).replace(
+                  "url: https://x.com",
+                  `url: ${url}`,
+              );
+
+    return {
+        ...toTestFile({
+            item: new BrunoRequestFile(
+                `/collection/request${getRequestExtension(format)}`,
+            ),
+            content: withContent(tokenId),
+        }),
+        cachedContent: withContent(savedTokenId).replace(CURSOR, ""),
+    };
+}
+
 function requestWithUrl(format: CollectionFormat, url: string) {
     return format == CollectionFormat.Bru
         ? toTestFile({
@@ -676,18 +740,6 @@ function requestWithUrl(format: CollectionFormat, url: string) {
         : toTestFile({
               item: new BrunoRequestFile("/collection/request.yml"),
               content: `http:\n  method: GET\n  url: ${url}\n`,
-          });
-}
-
-function requestWithScript(format: CollectionFormat, code: string) {
-    return format == CollectionFormat.Bru
-        ? toTestFile({
-              item: new BrunoRequestFile("/collection/request.bru"),
-              content: `script:pre-request {\n  ${code}\n}\n`,
-          })
-        : toTestFile({
-              item: new BrunoRequestFile("/collection/request.yml"),
-              content: `runtime:\n  scripts:\n    - type: before-request\n      code: |\n        ${code}\n`,
           });
 }
 
@@ -701,14 +753,4 @@ function getJsBaseRequest(
         position,
         token: CancellationToken.None,
     };
-}
-
-function getDocumentation(item?: { documentation?: unknown }) {
-    const { documentation } = item ?? {};
-
-    return typeof documentation == "object" &&
-        documentation &&
-        "value" in documentation
-        ? String(documentation.value)
-        : "";
 }

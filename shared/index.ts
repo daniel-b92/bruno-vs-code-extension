@@ -72,8 +72,6 @@ export * from "./fileParsing/external/yamlFormat/parseInfoFromYamlFile";
 export * from "./fileParsing/external/yamlFormat/getScriptBlocksFromYamlFile";
 export * from "./fileParsing/external/yamlFormat/getVariableScopeSectionsFromYamlFile";
 export * from "./fileParsing/external/bruFormat/getVariableScopeSectionsFromBlocks";
-export * from "./fileParsing/external/shared/getVariableScopeSectionsFromFile";
-export * from "./fileParsing/external/shared/getOAuth2TokenConfigsFromFile";
 export * from "./fileParsing/external/shared/getParsedFileData";
 export * from "./fileParsing/external/bruFormat/getOAuth2TokenConfigsFromBruBlocks";
 export * from "./fileParsing/external/yamlFormat/getOAuth2TokenConfigsFromYamlFile";

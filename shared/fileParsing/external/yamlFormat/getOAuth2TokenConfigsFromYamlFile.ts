@@ -19,6 +19,7 @@ const REQUEST_TYPE_KEYS = ["http", "graphql", "websocket"];
  * Navigates the document without the validating parse, so that syntax errors and unrelated invalid values are tolerated.
  *
  * Only `oauth2` auth maps with a known `flow` and a non-empty `tokenConfig.id` contribute. Bruno doesn't set a token ID otherwise.
+ * The ID is used as is (unlike in Bru files, where Bruno trims the values).
  */
 export function getOAuth2TokenConfigsFromYamlFile(
     docHelper: TextDocumentHelper,
@@ -61,7 +62,7 @@ export function getOAuth2TokenConfigsFromYamlFile(
         return idNode?.range
             ? [
                   {
-                      tokenId: String(idNode.value).trim(),
+                      tokenId: String(idNode.value),
                       range: getRangeOfValue(idNode.range, lineCounter),
                       sectionName,
                   },
@@ -87,7 +88,7 @@ function getIdNodeIfOAuth2(auth: YAMLMap) {
 
     return isScalar(idNode) &&
         typeof idNode.value == "string" &&
-        idNode.value.trim() != ""
+        idNode.value != ""
         ? idNode
         : undefined;
 }

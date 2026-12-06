@@ -22,7 +22,7 @@ export function mapOAuth2VariablesToCompletions(
         variable: { name, start, end },
         documentLineBreak,
     }: Pick<VariableSpecificRequestData, "variable" | "documentLineBreak">,
-    collection: CollectionWithOAuth2Configs["collection"],
+    collection: CollectionWithOAuth2Configs,
     getTextEditForCompletion: GetTextEditForVariableCompletion,
     sourceFilePath: string,
 ): CompletionItem[] {
@@ -30,7 +30,7 @@ export function mapOAuth2VariablesToCompletions(
         return [];
     }
 
-    return getOAuth2TokenIdsForCollections([{ collection }]).flatMap(
+    return getOAuth2TokenIdsForCollections([collection]).flatMap(
         (tokenWithDefinitions) =>
             OAUTH2_TOKEN_FIELDS.map(({ name: field, description }) => {
                 const label = getOAuth2VariableName(

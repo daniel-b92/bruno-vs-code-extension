@@ -9,6 +9,7 @@ import { mapVariablesToCompletions } from "./mapVariablesToCompletions";
 import { VariableSectionRequest } from "./interfaces";
 import { getAllVariableReferences } from "./getAllVariableReferences";
 import { mapProcessEnvKeysToScriptCompletions } from "./processEnvVariables/mapProcessEnvVariablesToCompletions";
+import { getCollectionWithOAuth2Configs } from "./oAuth2Credentials/getOAuth2TokenIdsForCollections";
 import {
     mapOAuth2TokenIdsToScriptCompletions,
     mapOAuth2VariableNamesToScriptCompletions,
@@ -58,7 +59,7 @@ function getResultsForVariable(
         const requestData = {
             variable: { name: variableName, ...variableNameRange },
         };
-        const collections = [{ collection: fullRequest.file.collection }];
+        const collections = [getCollectionWithOAuth2Configs(fullRequest)];
 
         return referenceType == VariableReferenceType.Delete
             ? mapOAuth2TokenIdsToScriptCompletions(requestData, collections)

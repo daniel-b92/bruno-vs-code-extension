@@ -4,6 +4,7 @@ import {
     createBrunoWorkspace,
     createCollectionWithEnvironments,
     createCollectionWithTenantAndFolderVariables,
+    getDocumentation,
 } from "@global_shared/_testingUtils";
 import { CancellationToken } from "vscode-languageserver";
 import {
@@ -419,13 +420,4 @@ function getBaseRequest(
         position,
         token: CancellationToken.None,
     };
-}
-
-function getDocumentation(item?: { documentation?: unknown }) {
-    const { documentation } = item ?? {};
-    return typeof documentation == "object" &&
-        documentation &&
-        "value" in documentation
-        ? String(documentation.value)
-        : "";
 }

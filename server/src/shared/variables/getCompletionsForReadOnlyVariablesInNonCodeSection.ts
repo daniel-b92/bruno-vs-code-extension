@@ -18,6 +18,7 @@ import {
 } from "./mapVariablesToCompletions";
 import { toStaticEnvVariablesForCompletion } from "../environmentVariables/staticEnvVariableCompletionUtils";
 import { mapDynamicBrunoVariablesToCompletions } from "./dynamicBrunoVariables/mapDynamicBrunoVariablesToCompletions";
+import { getCollectionWithOAuth2Configs } from "./oAuth2Credentials/getOAuth2TokenIdsForCollections";
 import { mapOAuth2VariablesToCompletions } from "./oAuth2Credentials/mapOAuth2VariablesToCompletions";
 import {
     isProcessEnvVariableName,
@@ -102,7 +103,7 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
     const oAuth2VariableCompletions = withFilterTextForQuotedValue(
         mapOAuth2VariablesToCompletions(
             requestData,
-            fullRequest.file.collection,
+            getCollectionWithOAuth2Configs(fullRequest),
             getTextEditForCompletion,
             request.filePath,
         ),

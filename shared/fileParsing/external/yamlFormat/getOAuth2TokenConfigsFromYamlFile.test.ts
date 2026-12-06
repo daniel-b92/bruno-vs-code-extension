@@ -114,6 +114,21 @@ ${tokenConfig}`,
         ).toEqual([]);
     });
 
+    it("uses the token ID as is, since Bruno doesn't trim it", () => {
+        const configs = getConfigs(
+            BrunoFileType.RequestFile,
+            `http:
+  auth:
+    type: oauth2
+    flow: client_credentials
+    tokenConfig:
+      id: " my-id "
+`,
+        );
+
+        expect(configs).toMatchObject([{ tokenId: " my-id " }]);
+    });
+
     it("ignores inherited auth and unsupported item types", () => {
         expect(
             getConfigs(BrunoFileType.RequestFile, "http:\n  auth: inherit\n"),

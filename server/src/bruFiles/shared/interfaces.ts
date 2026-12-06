@@ -1,4 +1,8 @@
-import { Block, getVariableScopeSectionsFromBlocks } from "@global_shared";
+import {
+    Block,
+    getOAuth2TokenConfigsFromBruBlocks,
+    getVariableScopeSectionsFromBlocks,
+} from "@global_shared";
 import { LanguageFeatureBaseRequest, TypedCollection } from "../../shared";
 import { VariableSectionRequest } from "../../shared/variables/interfaces";
 import { Logger } from "@global_shared";
@@ -24,6 +28,7 @@ export function toVariableSectionRequest({
         file: {
             collection,
             allSections: getVariableScopeSectionsFromBlocks(allBlocks),
+            oAuth2TokenConfigs: getOAuth2TokenConfigsFromBruBlocks(allBlocks),
             sectionContainingPosition: getVariableScopeSectionsFromBlocks([
                 blockContainingPosition,
             ])[0],

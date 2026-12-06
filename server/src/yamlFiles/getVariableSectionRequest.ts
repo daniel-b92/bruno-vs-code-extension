@@ -1,5 +1,6 @@
 import {
     BrunoFileType,
+    getOAuth2TokenConfigsFromYamlFile,
     getVariableScopeSectionsFromYamlFile,
     Logger,
     ParsedYamlDocument,
@@ -30,7 +31,16 @@ export function getVariableSectionRequest(
     return sectionContainingPosition
         ? {
               request,
-              file: { collection, allSections, sectionContainingPosition },
+              file: {
+                  collection,
+                  allSections,
+                  sectionContainingPosition,
+                  oAuth2TokenConfigs: getOAuth2TokenConfigsFromYamlFile(
+                      request.documentHelper,
+                      fileType,
+                      parsedDocument,
+                  ),
+              },
               logger,
           }
         : undefined;

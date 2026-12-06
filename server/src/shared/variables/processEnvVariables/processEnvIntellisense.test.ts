@@ -10,6 +10,7 @@ import {
     CURSOR,
     requestCompletions,
     requestHover,
+    requestWithScript,
     toTestFile,
 } from "../../_testingUtils/languageRequestTestUtils";
 
@@ -337,17 +338,5 @@ function requestWithUrl(format: CollectionFormat, url: string) {
         : toTestFile({
               item: new BrunoRequestFile("/collection/request.yml"),
               content: `http:\n  method: GET\n  url: ${url}\n`,
-          });
-}
-
-function requestWithScript(format: CollectionFormat, code: string) {
-    return format == CollectionFormat.Bru
-        ? toTestFile({
-              item: new BrunoRequestFile("/collection/request.bru"),
-              content: `script:pre-request {\n  ${code}\n}\n`,
-          })
-        : toTestFile({
-              item: new BrunoRequestFile("/collection/request.yml"),
-              content: `runtime:\n  scripts:\n    - type: before-request\n      code: |\n        ${code}\n`,
           });
 }
