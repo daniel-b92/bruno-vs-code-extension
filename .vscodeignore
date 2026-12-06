@@ -35,3 +35,7 @@ issue-drafts/
 
 .claude/
 .github/
+.code-metrics/
+.gitignore
+.idea
+.mcp.json
