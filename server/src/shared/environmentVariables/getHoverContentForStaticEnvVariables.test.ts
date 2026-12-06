@@ -87,6 +87,66 @@ describe("getHoverContentForStaticEnvVariables", () => {
     });
 });
 
+describe("getHoverContentForStaticEnvVariables for global environments", () => {
+    const options = { isGlobal: true };
+
+    it("uses its own heading and has no column for the configured environment", () => {
+        const result = getHoverContentForStaticEnvVariables(
+            [
+                {
+                    file: "/workspace/environments/dev.yml",
+                    matchingVariables: [getVariable("dev-value")],
+                    isConfiguredEnv: false,
+                },
+            ],
+            options,
+        );
+
+        expect(result).toContain(
+            "**Global environment variable definitions:**",
+        );
+        expect(result).toContain("| value | environment |");
+        expect(result).toContain("| `dev-value` | `dev` |");
+        expect(result).not.toContain("configured");
+        expect(result).not.toContain("Persistent environment variable");
+    });
+
+    it("shows secret variables without their value", () => {
+        const result = getHoverContentForStaticEnvVariables(
+            [
+                {
+                    file: "/workspace/environments/dev.yml",
+                    matchingVariables: [
+                        { ...getVariable("must-not-be-shown"), secret: true },
+                    ],
+                    isConfiguredEnv: false,
+                },
+            ],
+            options,
+        );
+
+        expect(result).toContain("| _secret_ | `dev` |");
+        expect(result).not.toContain("must-not-be-shown");
+    });
+
+    it("shows a workspace column if the matches are assigned to Bruno workspaces", () => {
+        const result = getHoverContentForStaticEnvVariables(
+            [
+                {
+                    file: "/workspace/environments/dev.yml",
+                    matchingVariables: [getVariable("dev-value")],
+                    isConfiguredEnv: false,
+                    collectionName: "My workspace",
+                },
+            ],
+            options,
+        );
+
+        expect(result).toContain("| value | workspace | environment |");
+        expect(result).toContain("| `dev-value` | `My workspace` | `dev` |");
+    });
+});
+
 function getVariable(value: string) {
     const dummyRange = getDummyRange();
     return {

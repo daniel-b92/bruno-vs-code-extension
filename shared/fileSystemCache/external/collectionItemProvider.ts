@@ -23,8 +23,13 @@ import {
     ReadyOnlyCollection,
     ConflictingCollectionRootFiles,
     isFileRelevantForCollections,
+    ReadonlyBrunoWorkspace,
+    BrunoWorkspace,
+    getFileContent,
+    parseYamlWorkspaceFile,
+    resolveBrunoWorkspaceCollectionPaths,
 } from "../..";
-import { basename, dirname } from "path";
+import { basename, dirname, join } from "path";
 import { isModifiedItemOutdated } from "../internal/isModifiedItemOutdated";
 import { compareNotificationsForBatch } from "../internal/compareNotificationsForBatch";
 import { mergeNotificationsForSameItem } from "../internal/mergeNotificationsForSameItem";
@@ -33,6 +38,11 @@ import {
     PROCESS_ENV_FILE_NAME,
     readProcessEnvFile,
 } from "../internal/readProcessEnvFile";
+import { BrunoWorkspaceRegistry } from "../internal/brunoWorkspaces/brunoWorkspaceRegistry";
+import { BrunoWorkspacePathKind } from "../internal/brunoWorkspaces/brunoWorkspacePaths";
+import { assignBrunoWorkspacesToCollections } from "../internal/brunoWorkspaces/assignBrunoWorkspacesToCollections";
+import { createGlobalEnvironmentFileInstance } from "../internal/yamlFormat/createYamlCollectionItems";
+import { LatestReadTracker } from "../internal/latestReadTracker";
 
 export class CollectionItemProvider<T> {
     constructor(
@@ -50,12 +60,18 @@ export class CollectionItemProvider<T> {
         ) => Promise<void>,
     ) {
         this.collectionRegistry = new CollectionRegistry(collectionWatcher);
+        this.brunoWorkspaceRegistry = new BrunoWorkspaceRegistry(
+            collectionWatcher,
+        );
         this.itemUpdateEmitter = Evt.create<NotificationData<T>[]>();
         this.initialCacheLoadEmitter = Evt.create<void>();
         this.additionalContextRootsEmitter = Evt.create<void>();
 
         collectionWatcher.subscribeToUpdates(
             async ({ path, changeType: fileChangeType }) => {
+                // The files of a Bruno workspace can additionally belong to a collection (if the workspace folder is a collection root), so the handling continues below.
+                await this.handleBrunoWorkspaceFileChange(path, fileChangeType);
+
                 const registeredCollection =
                     this.getAncestorFullCollectionForPath(path);
 
@@ -144,6 +160,7 @@ export class CollectionItemProvider<T> {
     }
 
     private collectionRegistry: CollectionRegistry<T>;
+    private brunoWorkspaceRegistry: BrunoWorkspaceRegistry;
     private itemUpdateEmitter: Evt<NotificationData<T>[]>;
     private itemUpdateEmitterContext = Evt.newCtx();
     private initialCacheLoadEmitter: Evt<void>;
@@ -152,7 +169,7 @@ export class CollectionItemProvider<T> {
     private hasInitialCacheLoadFinished = false;
     private notificationBatch: NotificationData<T>[] = [];
     private notificationSendEventTimer: NodeJS.Timeout | undefined = undefined;
-    private processEnvFileReadCounters = new WeakMap<Collection<T>, number>();
+    private fileReadTracker = new LatestReadTracker();
     private readonly commonPreMessageForLogging = "[CollectionItemProvider]";
 
     public subscribeToUpdates(callback: (e: NotificationData<T>[]) => void) {
@@ -203,6 +220,11 @@ export class CollectionItemProvider<T> {
 
     public getRegisteredCollections() {
         return this.collectionRegistry.getRegisteredCollections() as ReadyOnlyCollection<T>[];
+    }
+
+    /** The Bruno workspaces (folders with a `workspace.yml`) that were found within the VS Code workspace folders. */
+    public getBrunoWorkspaces() {
+        return this.brunoWorkspaceRegistry.getRegisteredBrunoWorkspaces() as ReadonlyBrunoWorkspace[];
     }
 
     public getRegisteredItemAndCollection(path: string) {
@@ -380,6 +402,7 @@ export class CollectionItemProvider<T> {
         }
 
         this.collectionRegistry.dispose();
+        this.brunoWorkspaceRegistry.dispose();
         this.itemUpdateEmitterContext.done();
         this.notificationBatch.splice(0);
     }
@@ -406,8 +429,17 @@ export class CollectionItemProvider<T> {
                 );
             });
 
+        this.brunoWorkspaceRegistry
+            .getRegisteredBrunoWorkspaces()
+            .forEach((workspace) => {
+                this.brunoWorkspaceRegistry.unregisterBrunoWorkspace(
+                    workspace.getRootDirectory(),
+                );
+            });
+
         await registerMissingCollectionsAndTheirItems(
             this.collectionRegistry,
+            this.brunoWorkspaceRegistry,
             this.workspaceFolders,
             this.filePathsToIgnore,
             this.additionalDataProvider,
@@ -765,16 +797,110 @@ export class CollectionItemProvider<T> {
     }
 
     private async updateProcessEnvFile(collection: Collection<T>) {
-        // Reads can finish in a different order than they were started. Only the latest one may be applied.
-        const readId =
-            (this.processEnvFileReadCounters.get(collection) ?? 0) + 1;
-        this.processEnvFileReadCounters.set(collection, readId);
+        await this.fileReadTracker.readLatest(
+            join(collection.getRootDirectory(), PROCESS_ENV_FILE_NAME),
+            () => readProcessEnvFile(collection.getRootDirectory()),
+            (file) => collection.setProcessEnvFile(file),
+        );
+    }
 
-        const file = await readProcessEnvFile(collection.getRootDirectory());
+    /** Updates the cached data of a Bruno workspace for changes of its relevant files. Other paths are ignored. */
+    private async handleBrunoWorkspaceFileChange(
+        path: string,
+        changeType: FileChangeType,
+    ) {
+        const match =
+            this.brunoWorkspaceRegistry.getBrunoWorkspaceForPath(path);
 
-        if (this.processEnvFileReadCounters.get(collection) == readId) {
-            collection.setProcessEnvFile(file);
+        if (!match) {
+            return;
         }
+
+        const { workspace, kind } = match;
+        const isDeletion = changeType == FileChangeType.Deleted;
+
+        this.logger?.info(
+            `${this.commonPreMessageForLogging} ${changeType} event for '${path}' in Bruno workspace '${workspace.getName()}'.`,
+        );
+
+        switch (kind) {
+            case BrunoWorkspacePathKind.WorkspaceFile:
+                if (isDeletion) {
+                    this.brunoWorkspaceRegistry.unregisterBrunoWorkspace(
+                        workspace.getRootDirectory(),
+                    );
+                    this.assignBrunoWorkspaces();
+                } else {
+                    await this.updateBrunoWorkspaceFile(workspace, path);
+                }
+                break;
+
+            case BrunoWorkspacePathKind.ProcessEnvFile:
+                await this.fileReadTracker.readLatest(
+                    path,
+                    () => readProcessEnvFile(workspace.getRootDirectory()),
+                    (file) => workspace.setProcessEnvFile(file),
+                );
+                break;
+
+            case BrunoWorkspacePathKind.EnvironmentsFolder:
+                if (isDeletion) {
+                    workspace.clearEnvironments();
+                }
+                // Environments in a created folder are reported separately.
+                break;
+
+            case BrunoWorkspacePathKind.GlobalEnvironmentFile:
+                if (isDeletion) {
+                    workspace.removeEnvironment(path);
+                } else {
+                    await this.fileReadTracker.readLatest(
+                        path,
+                        () => createGlobalEnvironmentFileInstance(path),
+                        (file) => workspace.setEnvironment(file),
+                    );
+                }
+                break;
+        }
+    }
+
+    private async updateBrunoWorkspaceFile(
+        workspace: BrunoWorkspace,
+        workspaceFilePath: string,
+    ) {
+        await this.fileReadTracker.readLatest(
+            workspaceFilePath,
+            async () => {
+                const content = await getFileContent(workspaceFilePath);
+
+                return content === undefined
+                    ? undefined
+                    : parseYamlWorkspaceFile(content);
+            },
+            (parsed) => {
+                // An unreadable or invalid file (e.g. in the middle of an edit) keeps the last known state.
+                if (!parsed) {
+                    return;
+                }
+
+                workspace.setName(parsed.name);
+                workspace.setCollectionRootDirectories(
+                    resolveBrunoWorkspaceCollectionPaths(
+                        workspace.getRootDirectory(),
+                        parsed.collectionPaths,
+                    ),
+                );
+                this.assignBrunoWorkspaces();
+            },
+        );
+    }
+
+    private assignBrunoWorkspaces() {
+        assignBrunoWorkspacesToCollections(
+            this.collectionRegistry.getRegisteredCollections(),
+            this.brunoWorkspaceRegistry.getRegisteredBrunoWorkspaces(),
+            this.logger,
+        );
     }
 
     private shouldPathBeIgnored(path: string) {

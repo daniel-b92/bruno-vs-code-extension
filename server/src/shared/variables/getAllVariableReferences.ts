@@ -71,6 +71,7 @@ export function getAllVariableReferences(
         return {
             staticReferences: {
                 fromEnvironmentFiles: [],
+                fromGlobalEnvironmentFiles: [],
                 fromScriptVariableBlocks: [],
             },
             dynamicReferences: {
@@ -96,6 +97,19 @@ export function getAllVariableReferences(
               configuredEnvironment,
           )
         : [];
+
+    // All global environments are treated equally, since there is no setting for the active one.
+    const brunoWorkspace = collection.getBrunoWorkspace();
+    const matchingGlobalEnvVariableDefinitions =
+        brunoWorkspace &&
+        [BrunoVariableType.Global, BrunoVariableType.Unknown].includes(
+            variableType,
+        )
+            ? getMatchingDefinitionsFromEnvFiles(
+                  brunoWorkspace,
+                  variableNameForFiltering,
+              )
+            : [];
 
     if (token.isCancellationRequested) {
         addLogEntryForCancellation(logger);
@@ -144,6 +158,7 @@ export function getAllVariableReferences(
     return {
         staticReferences: {
             fromEnvironmentFiles: matchingStaticEnvVariableDefinitions,
+            fromGlobalEnvironmentFiles: matchingGlobalEnvVariableDefinitions,
             fromScriptVariableBlocks: matchingStaticScriptVariableDefinitions,
         },
         dynamicReferences: {

@@ -1,31 +1,68 @@
 import { TypedCollection } from "../..";
 
-export interface ProcessEnvKeyWithSources {
-    key: string;
-    /** The `.env` files that define the key (one per collection). */
-    sources: { envFilePath: string; collectionName?: string }[];
+export interface ProcessEnvKeySource {
+    envFilePath: string;
+    /** Whether the file is in the folder of a Bruno workspace (instead of the root directory of a collection). */
+    isBrunoWorkspaceFile: boolean;
+    collectionName?: string;
+    brunoWorkspaceName?: string;
 }
 
+export interface ProcessEnvKeyWithSources {
+    key: string;
+    /** The `.env` files that define the key. Files of collections come first, since they take precedence over the ones of Bruno workspaces. */
+    sources: ProcessEnvKeySource[];
+}
+
+export type CollectionWithProcessEnvFiles = {
+    collection: Pick<
+        TypedCollection,
+        "getProcessEnvFile" | "getBrunoWorkspace"
+    >;
+    collectionName?: string;
+};
+
 /**
- * Returns each key of the `.env` files of the given collections once, in the order in which they were found.
+ * Returns each key of the `.env` files of the given collections (and of their Bruno workspaces) once, in the order in which they were found.
  * Only keys are known, never values.
  */
 export function getProcessEnvKeysForCollections(
-    collections: {
-        collection: Pick<TypedCollection, "getProcessEnvFile">;
-        collectionName?: string;
-    }[],
+    collections: CollectionWithProcessEnvFiles[],
 ): ProcessEnvKeyWithSources[] {
     const keys = new Map<string, ProcessEnvKeyWithSources>();
-
-    for (const { collection, collectionName } of collections) {
-        const envFile = collection.getProcessEnvFile();
-
+    const addSources = (
+        envFile: { path: string; variables: { key: string }[] } | undefined,
+        source: Omit<ProcessEnvKeySource, "envFilePath">,
+    ) => {
         for (const { key } of envFile?.variables ?? []) {
             const entry = keys.get(key) ?? { key, sources: [] };
-            entry.sources.push({ envFilePath: envFile!.path, collectionName });
+
+            // A Bruno workspace is shared by all of its collections.
+            if (
+                !entry.sources.some(
+                    ({ envFilePath }) => envFilePath == envFile!.path,
+                )
+            ) {
+                entry.sources.push({ ...source, envFilePath: envFile!.path });
+            }
             keys.set(key, entry);
         }
+    };
+
+    for (const { collection, collectionName } of collections) {
+        addSources(collection.getProcessEnvFile(), {
+            isBrunoWorkspaceFile: false,
+            collectionName,
+        });
+    }
+
+    for (const { collection } of collections) {
+        const brunoWorkspace = collection.getBrunoWorkspace();
+
+        addSources(brunoWorkspace?.getProcessEnvFile(), {
+            isBrunoWorkspaceFile: true,
+            brunoWorkspaceName: brunoWorkspace?.getName(),
+        });
     }
 
     return [...keys.values()];

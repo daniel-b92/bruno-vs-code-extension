@@ -19,7 +19,12 @@ type MatchFromCollection = Parameters<
 export function mapStaticEnvVariablesFromMultipleCollectionsToCompletions(
     functionType: VariableReferenceType,
     matches: MatchFromCollection[],
+    options?: {
+        /** For the global environments of Bruno workspaces. Then the name of each match is the name of the Bruno workspace instead of the collection. */
+        isGlobal?: boolean;
+    },
 ): CompletionItem[] {
+    const isGlobal = options?.isGlobal ?? false;
     const matchesByKey = groupByVariableKey(matches, ({ matchingVariables }) =>
         matchingVariables.map(({ key }) => key),
     );
@@ -39,11 +44,21 @@ export function mapStaticEnvVariablesFromMultipleCollectionsToCompletions(
         return {
             label: key,
             labelDetails: {
-                description: `${getEnvironmentDescriptionPrefix(functionType)} ${getDescriptionSuffix(matchesForKey, collectionNames)}`,
+                description: `${getEnvironmentDescriptionPrefix(functionType, isGlobal)} ${getDescriptionSuffix(matchesForKey, collectionNames, isGlobal)}${
+                    matchesForKey.every(({ matchingVariables }) =>
+                        matchingVariables.some(
+                            (variable) =>
+                                variable.key == key && variable.secret,
+                        ),
+                    )
+                        ? " (secret)"
+                        : ""
+                }`,
             },
             detail: getEnvironmentWarning(
                 functionType,
                 matchesForKey.map(({ file }) => file),
+                isGlobal,
             ),
             documentation: {
                 kind: "markdown",
@@ -55,6 +70,7 @@ export function mapStaticEnvVariablesFromMultipleCollectionsToCompletions(
                                 (variable) => variable.key == key,
                             ),
                         })),
+                        { isGlobal },
                     ) ?? "",
             },
             kind: CompletionItemKind.Constant,
@@ -66,14 +82,17 @@ export function mapStaticEnvVariablesFromMultipleCollectionsToCompletions(
 function getDescriptionSuffix(
     matchesForKey: MatchFromCollection[],
     collectionNames: string[],
+    isGlobal: boolean,
 ) {
+    const scopeName = isGlobal ? "workspace" : "collection";
+
     if (collectionNames.length > 1) {
-        return "(multiple collections)";
+        return `(multiple ${scopeName}s)`;
     }
 
     if (matchesForKey.length > 1) {
         return collectionNames.length == 1
-            ? `collection '${collectionNames[0]}'`
+            ? `${scopeName} '${collectionNames[0]}'`
             : `(${matchesForKey.length} environments)`;
     }
 

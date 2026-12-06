@@ -10,6 +10,7 @@ import {
     CompletionItemKind,
     TextEdit,
 } from "vscode-languageserver";
+import { StaticEnvVariablesForCompletion } from "../environmentVariables/staticEnvVariableCompletionUtils";
 import {
     EquivalentVariableReferencesFromOtherFiles,
     MatchingDynamicVariables,
@@ -24,20 +25,21 @@ export type GetTextEditForVariableCompletion = (
 
 export function mapVariablesToCompletions(
     matchingReferences: {
-        staticEnvVariables: {
-            environmentFile: string;
-            matchingVariableKeys: string[];
-            isConfiguredEnv: boolean;
-            inheritedByEnvironmentName?: string;
-        }[];
+        staticEnvVariables: StaticEnvVariablesForCompletion[];
+        /** Variables from the global environments of the Bruno workspace of the collection. */
+        staticGlobalEnvVariables?: StaticEnvVariablesForCompletion[];
         staticScriptVariables?: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[];
         dynamicVariables: MatchingDynamicVariables;
     },
     requestData: VariableSpecificRequestData,
     getTextEditForCompletion?: GetTextEditForVariableCompletion,
 ) {
-    const { staticEnvVariables, staticScriptVariables, dynamicVariables } =
-        matchingReferences;
+    const {
+        staticEnvVariables,
+        staticGlobalEnvVariables,
+        staticScriptVariables,
+        dynamicVariables,
+    } = matchingReferences;
     const resultsForDynamicVariables = mapDynamicVariables(
         requestData,
         dynamicVariables,
@@ -75,9 +77,26 @@ export function mapVariablesToCompletions(
         },
     );
 
+    const resultsForGlobalEnvVariables = staticGlobalEnvVariables
+        ? mapStaticEnvVariablesToCompletions(
+              requestData,
+              filterOutStaticVariablesWithDynamicReferences(
+                  staticGlobalEnvVariables,
+                  dynamicVariables,
+              ),
+              // Display global environment variables below the ones of the collection's environments, since they have a lower precedence at runtime.
+              {
+                  prefixForSortText: "d",
+                  getTextEditForCompletion,
+                  isGlobal: true,
+              },
+          )
+        : [];
+
     return resultsForDynamicVariables.concat(
         resultsForStaticScriptVariables,
         resultsForStaticEnvVariables,
+        resultsForGlobalEnvVariables,
     );
 }
 
@@ -298,32 +317,18 @@ function getCompletionForRefsFromOnlyOtherFiles(
 }
 
 function filterOutStaticVariablesWithDynamicReferences(
-    matchingStaticEnvVariables: {
-        environmentFile: string;
-        matchingVariableKeys: string[];
-        isConfiguredEnv: boolean;
-        inheritedByEnvironmentName?: string;
-    }[],
+    matchingStaticEnvVariables: StaticEnvVariablesForCompletion[],
     matchingDynamicVariables: MatchingDynamicVariables,
 ) {
     const allVariableNamesFromDynamicReferences =
         getAllVariableNamesFromDynamicReferences(matchingDynamicVariables);
 
-    return matchingStaticEnvVariables.map(
-        ({
-            environmentFile,
-            isConfiguredEnv,
-            inheritedByEnvironmentName,
-            matchingVariableKeys: allMatchingKeys,
-        }) => ({
-            environmentFile,
-            isConfiguredEnv,
-            inheritedByEnvironmentName,
-            matchingVariableKeys: allMatchingKeys.filter(
-                (key) => !allVariableNamesFromDynamicReferences.includes(key),
-            ),
-        }),
-    );
+    return matchingStaticEnvVariables.map((definition) => ({
+        ...definition,
+        matchingVariableKeys: definition.matchingVariableKeys.filter(
+            (key) => !allVariableNamesFromDynamicReferences.includes(key),
+        ),
+    }));
 }
 
 function filterOutStaticScriptVariablesWithDynamicReferences(

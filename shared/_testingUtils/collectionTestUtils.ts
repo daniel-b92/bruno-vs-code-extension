@@ -1,3 +1,4 @@
+import { BrunoWorkspace } from "../baseModel/brunoWorkspace";
 import { Collection } from "../baseModel/collection";
 import { CollectionFormat, CollectionItem } from "../baseModel/interfaces";
 import { getVariableScopeSectionsFromFile } from "../fileParsing/external/shared/getVariableScopeSectionsFromFile";
@@ -8,6 +9,69 @@ import { CollectionDirectory } from "../baseModel/collectionDirectory";
 import { BrunoEnvironmentFile } from "../baseModel/files/brunoEnvironmentFile";
 import { getDummyRange } from "./documentTestUtils";
 
+export interface CollectionOptions {
+    /** If set, the collection has a `.env` file in its root directory with these keys. */
+    processEnvKeys?: string[];
+    /** The Bruno workspace that lists the collection, see `createBrunoWorkspace`. */
+    brunoWorkspace?: BrunoWorkspace;
+}
+
+export interface BrunoWorkspaceOptions {
+    rootDirectory?: string;
+    /** Without a name, the name of the root directory is used (as for a `workspace.yml` without `info.name`). */
+    name?: string;
+    globalEnvironments?: {
+        name: string;
+        extends?: string;
+        /** Secret variables never have a value, even if it is passed. */
+        variables?: { key: string; value?: string; secret?: boolean }[];
+    }[];
+    /** If set, the workspace has a `.env` file in its root directory with these keys. */
+    processEnvKeys?: string[];
+}
+
+/** Creates a Bruno workspace (not the VS Code workspace) with global environments. Pass it as option to the collection helpers to link it to the collection. */
+export function createBrunoWorkspace({
+    rootDirectory = "/workspace",
+    name,
+    globalEnvironments = [],
+    processEnvKeys,
+}: BrunoWorkspaceOptions = {}) {
+    const workspace = new BrunoWorkspace(rootDirectory, name);
+
+    if (processEnvKeys) {
+        workspace.setProcessEnvFile({
+            path: `${rootDirectory}/.env`,
+            variables: processEnvKeys.map((key) => ({
+                key,
+                keyRange: getDummyRange(),
+            })),
+        });
+    }
+
+    for (const {
+        name,
+        extends: extendsName,
+        variables,
+    } of globalEnvironments) {
+        workspace.setEnvironment(
+            new BrunoEnvironmentFile(
+                `${rootDirectory}/environments/${name}.yml`,
+                (variables ?? []).map(({ key, value, secret }) => ({
+                    key,
+                    value: secret ? "" : (value ?? ""),
+                    keyRange: getDummyRange(),
+                    valueRange: getDummyRange(),
+                    ...(secret ? { secret: true as const } : {}),
+                })),
+                extendsName,
+            ),
+        );
+    }
+
+    return workspace;
+}
+
 export function createCollectionWithEnvironments(
     environments: {
         name: string;
@@ -16,8 +80,7 @@ export function createCollectionWithEnvironments(
     }[],
     format: CollectionFormat,
     rootDirectory = "/collection",
-    /** If set, the collection has a `.env` file in its root directory with these keys. */
-    processEnvKeys?: string[],
+    { processEnvKeys, brunoWorkspace }: CollectionOptions = {},
 ) {
     // Tests can store arbitrary additional data in the items.
     const collection = new Collection<any>(
@@ -36,6 +99,8 @@ export function createCollectionWithEnvironments(
             })),
         });
     }
+
+    collection.setBrunoWorkspace(brunoWorkspace);
 
     for (const { name, extends: extendsName, variables } of environments) {
         collection.addItem({
@@ -81,13 +146,13 @@ export function createCollectionWithItems<TProvider>(
     format: CollectionFormat,
     environmentNames: string[] = [],
     rootDirectory?: string,
-    processEnvKeys?: string[],
+    options?: CollectionOptions,
 ) {
     const collection = createCollectionWithEnvironments(
         environmentNames.map((name) => ({ name })),
         format,
         rootDirectory,
-        processEnvKeys,
+        options,
     );
     items.forEach((item) =>
         collection.addItem({ item, additionalData: undefined }),
@@ -120,14 +185,14 @@ export function createCollectionWithParsedFiles<TProvider>(
     files: ParsedCollectionFile[],
     format: CollectionFormat,
     rootDirectory = "/collection",
-    processEnvKeys?: string[],
+    options?: CollectionOptions,
 ) {
     const { collection, itemProvider } = createCollectionWithItems<TProvider>(
         [],
         format,
         [],
         rootDirectory,
-        processEnvKeys,
+        options,
     );
 
     for (const { item, content } of files) {

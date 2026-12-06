@@ -2,6 +2,7 @@ import { Range } from "@global_shared";
 import { VariableSpecificRequestData } from "../interfaces";
 import { CompletionItem, CompletionItemKind } from "vscode-languageserver";
 import {
+    StaticEnvVariablesForCompletion,
     getEnvironmentDescriptionPrefix,
     getEnvironmentWarning,
     getSingleEnvironmentLabel,
@@ -15,14 +16,11 @@ export function mapStaticEnvVariablesToCompletions(
         functionType,
         documentLineBreak,
     }: VariableSpecificRequestData,
-    matchingStaticEnvVariables: {
-        environmentFile: string;
-        matchingVariableKeys: string[];
-        isConfiguredEnv: boolean;
-        inheritedByEnvironmentName?: string;
-    }[],
+    matchingStaticEnvVariables: StaticEnvVariablesForCompletion[],
     modifications?: {
         prefixForSortText?: string;
+        /** Whether the variables are defined in the global environments of a Bruno workspace (instead of the environments of the collection). */
+        isGlobal?: boolean;
         getTextEditForCompletion?: GetTextEditForVariableCompletion;
     },
 ) {
@@ -31,6 +29,8 @@ export function mapStaticEnvVariablesToCompletions(
         ({ matchingVariableKeys }) => matchingVariableKeys,
     );
 
+    const isGlobal = modifications?.isGlobal ?? false;
+
     return [...definitionsByKey.entries()].map(([key, definitions]) => {
         const isConfiguredEnv = definitions.some(
             ({ isConfiguredEnv }) => isConfiguredEnv,
@@ -38,11 +38,18 @@ export function mapStaticEnvVariablesToCompletions(
         const completionItem: CompletionItem = {
             label: key,
             labelDetails: {
-                description: `${getEnvironmentDescriptionPrefix(functionType)} ${getEnvironmentLabel(definitions)}`,
+                description: `${getEnvironmentDescriptionPrefix(functionType, isGlobal)} ${getEnvironmentLabel(definitions)}${
+                    definitions.every(({ secretVariableKeys }) =>
+                        secretVariableKeys?.includes(key),
+                    )
+                        ? " (secret)"
+                        : ""
+                }`,
             },
             detail: getEnvironmentWarning(
                 functionType,
                 definitions.map(({ environmentFile }) => environmentFile),
+                isGlobal,
             ),
             kind: CompletionItemKind.Constant,
             sortText: `${modifications?.prefixForSortText ?? ""}_${isConfiguredEnv ? "a" : "b"}_${key}`,

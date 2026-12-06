@@ -22,9 +22,14 @@ import { getFileSystemDataPath } from "./fileSystemDataUtils";
 import { getCollectionItemForFile } from "./getCollectionItem";
 import { dirname } from "path";
 import { readProcessEnvFile } from "./readProcessEnvFile";
+import { BrunoWorkspaceRegistry } from "./brunoWorkspaces/brunoWorkspaceRegistry";
+import { findBrunoWorkspaces } from "./brunoWorkspaces/findBrunoWorkspaces";
+import { loadBrunoWorkspace } from "./brunoWorkspaces/loadBrunoWorkspace";
+import { assignBrunoWorkspacesToCollections } from "./brunoWorkspaces/assignBrunoWorkspacesToCollections";
 
 export async function registerMissingCollectionsAndTheirItems<T>(
     collectionRegistry: CollectionRegistry<T>,
+    brunoWorkspaceRegistry: BrunoWorkspaceRegistry,
     workspaceFolders: string[],
     filePathsToIgnore: RegExp[],
     additionalDataProvider: AdditionalCollectionDataProvider<T>,
@@ -62,6 +67,31 @@ export async function registerMissingCollectionsAndTheirItems<T>(
     );
 
     await Promise.all(toAwait);
+
+    await registerMissingBrunoWorkspaces(
+        brunoWorkspaceRegistry,
+        workspaceFolders,
+    );
+    assignBrunoWorkspacesToCollections(
+        collectionRegistry.getRegisteredCollections(),
+        brunoWorkspaceRegistry.getRegisteredBrunoWorkspaces(),
+        logger,
+    );
+}
+
+async function registerMissingBrunoWorkspaces(
+    registry: BrunoWorkspaceRegistry,
+    workspaceFolders: string[],
+) {
+    const found = await findBrunoWorkspaces(workspaceFolders);
+
+    for (const foundWorkspace of found) {
+        if (!registry.isRegistered(foundWorkspace.rootDirectory)) {
+            registry.registerBrunoWorkspace(
+                await loadBrunoWorkspace(foundWorkspace),
+            );
+        }
+    }
 }
 
 async function getDescendants(directory: string) {

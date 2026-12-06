@@ -43,6 +43,63 @@ describe("mapVariablesToCompletions", () => {
         expect(result).toHaveLength(1);
         expect(result[0].labelDetails?.description).toBe("⚠ Delete Env 'Dev'");
     });
+
+    it("sorts global environment variables after the ones of the collection and marks them as global", () => {
+        const result = mapVariablesToCompletions(
+            {
+                staticEnvVariables: [
+                    {
+                        environmentFile: "/collection/environments/Dev.bru",
+                        matchingVariableKeys: ["token"],
+                        isConfiguredEnv: false,
+                    },
+                ],
+                staticGlobalEnvVariables: [
+                    {
+                        environmentFile: "/workspace/environments/shared.yml",
+                        matchingVariableKeys: ["token", "secretKey"],
+                        secretVariableKeys: ["secretKey"],
+                        isConfiguredEnv: false,
+                    },
+                ],
+                dynamicVariables: { fromSameFile: [], fromOtherFiles: [] },
+            },
+            getRequestData(VariableReferenceType.Read),
+        );
+
+        expect(
+            result
+                .sort((a, b) => a.sortText!.localeCompare(b.sortText!))
+                .map(({ label, labelDetails }) => [
+                    label,
+                    labelDetails?.description,
+                ]),
+        ).toEqual([
+            ["token", "Env 'Dev'"],
+            ["secretKey", "Global env 'shared' (secret)"],
+            ["token", "Global env 'shared'"],
+        ]);
+    });
+
+    it("does not return a global environment variable that is also referenced dynamically", () => {
+        const result = mapVariablesToCompletions(
+            {
+                staticEnvVariables: [],
+                staticGlobalEnvVariables: [
+                    {
+                        environmentFile: "/workspace/environments/shared.yml",
+                        matchingVariableKeys: ["token"],
+                        isConfiguredEnv: false,
+                    },
+                ],
+                dynamicVariables: getMatches().dynamicVariables,
+            },
+            getRequestData(VariableReferenceType.Read),
+        );
+
+        expect(result).toHaveLength(1);
+        expect(result[0].labelDetails?.description).toContain("Section");
+    });
 });
 
 function getMatches() {

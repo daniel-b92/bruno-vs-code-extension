@@ -7,8 +7,11 @@ export class BrunoEnvironmentFile implements CollectionItem {
         private variables: {
             key: string;
             keyRange: Range;
+            /** Empty for secret variables. */
             value: string;
             valueRange: Range;
+            /** Secret variables are only known by name, their values are never stored. */
+            secret?: true;
         }[],
         private readonly extendsEnvironmentName?: string,
     ) {}

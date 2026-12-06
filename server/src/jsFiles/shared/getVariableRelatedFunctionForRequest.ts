@@ -19,6 +19,7 @@ export function getVariableRelatedFunctionForRequest(
     }: Pick<LanguageFeatureBaseRequest, "documentHelper" | "position">,
     variableTypes: (
         | BrunoVariableType.Environment
+        | BrunoVariableType.Global
         | BrunoVariableType.Collection
         | BrunoVariableType.ProcessEnv
     )[],

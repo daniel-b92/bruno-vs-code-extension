@@ -15,6 +15,7 @@ import {
     GetTextEditForVariableCompletion,
     mapVariablesToCompletions,
 } from "./mapVariablesToCompletions";
+import { toStaticEnvVariablesForCompletion } from "../environmentVariables/staticEnvVariableCompletionUtils";
 import { mapDynamicBrunoVariablesToCompletions } from "./dynamicBrunoVariables/mapDynamicBrunoVariablesToCompletions";
 import {
     isProcessEnvVariableName,
@@ -119,26 +120,16 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
     }
 
     const {
-        staticReferences: { fromEnvironmentFiles },
+        staticReferences: { fromEnvironmentFiles, fromGlobalEnvironmentFiles },
         dynamicReferences: { withinSameFile, fromOtherFiles },
     } = allRefs;
 
     const completions = mapVariablesToCompletions(
         {
-            staticEnvVariables: fromEnvironmentFiles.map(
-                ({
-                    file,
-                    matchingVariables,
-                    isConfiguredEnv,
-                    inheritedByEnvironmentName,
-                }) => ({
-                    environmentFile: file,
-                    matchingVariableKeys: matchingVariables.map(
-                        ({ key }) => key,
-                    ),
-                    isConfiguredEnv,
-                    inheritedByEnvironmentName,
-                }),
+            staticEnvVariables:
+                toStaticEnvVariablesForCompletion(fromEnvironmentFiles),
+            staticGlobalEnvVariables: toStaticEnvVariablesForCompletion(
+                fromGlobalEnvironmentFiles,
             ),
             dynamicVariables: {
                 fromSameFile: withinSameFile,

@@ -1,6 +1,9 @@
 import { basename } from "path";
 import {
     BrunoEnvironmentFile,
+    BrunoWorkspace,
+    getEnvironmentInheritanceChain,
+    getEnvironmentsExtending,
     CollectionData,
     CollectionFormat,
     CollectionDirectory,
@@ -10,6 +13,7 @@ import {
     isPathEqualOrDescendant,
     normalizePath,
     ProcessEnvFile,
+    ReadonlyBrunoWorkspace,
 } from "..";
 
 export class Collection<T> {
@@ -27,6 +31,7 @@ export class Collection<T> {
 
     private testData: CollectionData<T>[] = [];
     private processEnvFile: ProcessEnvFile | undefined = undefined;
+    private brunoWorkspace: BrunoWorkspace | undefined = undefined;
 
     public getRootDirectory() {
         return this.rootFolderItem.getPath();
@@ -71,36 +76,17 @@ export class Collection<T> {
     }
 
     public getEnvironmentInheritanceChain(environmentName: string): string[] {
-        const environments = this.getEnvironments();
-        const chain: string[] = [];
-        const visited = new Set<string>([environmentName]);
-
-        let currentEnvironmentName = environmentName;
-
-        for (;;) {
-            const extendsName = environments
-                .find(
-                    ({ environmentName: name }) =>
-                        name == currentEnvironmentName,
-                )
-                ?.item.getExtends();
-
-            if (extendsName == undefined || visited.has(extendsName)) {
-                break;
-            }
-
-            chain.push(extendsName);
-            visited.add(extendsName);
-            currentEnvironmentName = extendsName;
-        }
-
-        return chain;
+        return getEnvironmentInheritanceChain(
+            this.getEnvironments(),
+            environmentName,
+        );
     }
 
     public getEnvironmentsExtending(environmentName: string): string[] {
-        return this.getEnvironments()
-            .filter(({ item }) => item.getExtends() == environmentName)
-            .map(({ environmentName: name }) => name);
+        return getEnvironmentsExtending(
+            this.getEnvironments(),
+            environmentName,
+        );
     }
 
     public getAdditionalContextRoots() {
@@ -125,6 +111,15 @@ export class Collection<T> {
         this.processEnvFile = file
             ? { path: file.path, variables: file.variables.slice() }
             : undefined;
+    }
+
+    /** The Bruno workspace that lists this collection (`undefined` if there is none). It is shared with the other collections of the workspace. */
+    public getBrunoWorkspace(): ReadonlyBrunoWorkspace | undefined {
+        return this.brunoWorkspace;
+    }
+
+    public setBrunoWorkspace(workspace: BrunoWorkspace | undefined) {
+        this.brunoWorkspace = workspace;
     }
 
     public addItem(data: CollectionData<T>) {
