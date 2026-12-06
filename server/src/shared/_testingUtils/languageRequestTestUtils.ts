@@ -1,4 +1,9 @@
-import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
+import {
+    BrunoRequestFile,
+    CollectionFormat,
+    Position,
+    TextDocumentHelper,
+} from "@global_shared";
 import {
     CollectionOptions,
     createCollectionWithParsedFiles,
@@ -21,6 +26,11 @@ export interface TestFile extends ParsedCollectionFile {
     content: string;
     /** Is only set for the file at which the language feature is requested. */
     position?: Position;
+    /**
+     * Is only set for the file at which the language feature is requested.
+     * If defined, it is the content that is stored for the file in the collection (like its last saved state), instead of `content`.
+     */
+    cachedContent?: string;
 }
 
 /** Requests the completions for the `source` file, in a collection that consists of the `source` file and the `otherFiles`. */
@@ -73,6 +83,46 @@ export function toTestFile(
     };
 }
 
+/** Creates a request file with the given code in its pre-request script. */
+export function requestWithScript(format: CollectionFormat, code: string) {
+    return format == CollectionFormat.Bru
+        ? toTestFile({
+              item: new BrunoRequestFile("/collection/request.bru"),
+              content: `script:pre-request {\n  ${code}\n}\n`,
+          })
+        : toTestFile({
+              item: new BrunoRequestFile("/collection/request.yml"),
+              content: `runtime:\n  scripts:\n    - type: before-request\n      code: |\n        ${code}\n`,
+          });
+}
+
+/** Creates a request file with the given URL. */
+export function requestWithUrl(format: CollectionFormat, url: string) {
+    return format == CollectionFormat.Bru
+        ? toTestFile({
+              item: new BrunoRequestFile("/collection/request.bru"),
+              content: `get {\n  url: ${url}\n}\n`,
+          })
+        : toTestFile({
+              item: new BrunoRequestFile("/collection/request.yml"),
+              content: `http:\n  method: GET\n  url: ${url}\n`,
+          });
+}
+
+/** Creates the base request for a language feature request in a JS file. */
+export function getJsBaseRequest(
+    text: string,
+    position: Position,
+    filePath = "/ws/shared/script.js",
+) {
+    return {
+        filePath,
+        documentHelper: new TextDocumentHelper(text),
+        position,
+        token: CancellationToken.None,
+    };
+}
+
 function getLanguageRequest(
     format: CollectionFormat,
     source: TestFile,
@@ -81,7 +131,10 @@ function getLanguageRequest(
 ) {
     const { collection, itemProvider } =
         createCollectionWithParsedFiles<TypedCollectionItemProvider>(
-            [source, ...otherFiles],
+            [
+                { ...source, content: source.cachedContent ?? source.content },
+                ...otherFiles,
+            ],
             format,
             undefined,
             options,

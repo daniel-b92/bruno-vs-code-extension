@@ -181,5 +181,23 @@ export function getInbuiltFunctions(): {
             referenceType: VariableReferenceType.Read,
             variableType: BrunoVariableType.ProcessEnv,
         },
+        [InbuiltFunctionName.GetOauth2CredentialVar]: {
+            identifier: {
+                baseIdentifier: InbuiltFunctionBaseIdentifierEnum.Bru,
+                functionName: InbuiltFunctionName.GetOauth2CredentialVar,
+            },
+            // The argument is the full variable name `$oauth2.<id>.<field>`.
+            referenceType: VariableReferenceType.Read,
+            variableType: BrunoVariableType.OAuth2Credential,
+        },
+        [InbuiltFunctionName.ResetOauth2Credential]: {
+            identifier: {
+                baseIdentifier: InbuiltFunctionBaseIdentifierEnum.Bru,
+                functionName: InbuiltFunctionName.ResetOauth2Credential,
+            },
+            // The argument is the plain token ID.
+            referenceType: VariableReferenceType.Delete,
+            variableType: BrunoVariableType.OAuth2Credential,
+        },
     };
 }

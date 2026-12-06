@@ -99,5 +99,7 @@ export function getNamesForInbuiltFunctionsWithVariableName() {
         "setCollectionVar",
         "deleteCollectionVar",
         "getProcessEnv",
+        "getOauth2CredentialVar",
+        "resetOauth2Credential",
     ];
 }

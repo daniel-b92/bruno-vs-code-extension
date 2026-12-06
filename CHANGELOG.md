@@ -6,6 +6,7 @@
 - Add completions and hovers for variable names in `bru.getCollectionVar`, `bru.setCollectionVar` and related functions (also in JS files within a collection). `bru.getFolderVar` no longer offers the variables of the collection settings.
 - Add completions and hovers for the keys of the `.env` file in the collection root and in the Bruno workspace folder, for `{{process.env.KEY}}` and `bru.getProcessEnv("KEY")` (also in JS files). Changes to the file apply without reloading the window, and values are never shown.
 - Add completions and hovers for the global environment variables of Bruno workspaces, for `{{var}}` and `bru.getGlobalEnvVar("var")` (also in JS files).
+- Add completions and hovers for OAuth2 token variables (`{{$oauth2.<id>.access_token}}`, `bru.getOauth2CredentialVar(...)`, `bru.resetOauth2Credential(...)`), based on the token IDs of the OAuth2 configs in the collection (also in JS files).
 
 ### Fixes / Maintenance
 
@@ -17,6 +18,7 @@
 - Fix an issue that caused the highlighting of a `body:json` block to leak into the following blocks if a variable reference is directly followed by a closing brace (e.g. `{"a": {{token}}}`).
 - Fix an issue that caused the wrong items to be marked as failed after running a folder or collection (e.g. a passing folder `user` next to a failing folder `users`).
 - Fix an issue that caused a test run to break if the JSON report of the Bruno CLI does not contain any results.
+- Fix an issue that caused read-only variables like `{{$guid}}` or `{{process.env.KEY}}` used in other files to be suggested as variable names in `bru.setVar("` and similar functions.
 
 ## [2.3.0] (2026-11-28)
 

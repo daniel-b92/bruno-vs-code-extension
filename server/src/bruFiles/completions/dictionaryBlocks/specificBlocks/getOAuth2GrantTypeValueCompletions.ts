@@ -54,8 +54,7 @@ export function getOAuth2GrantTypeValueCompletions(
               .filter(({ disabled }) => !disabled)
               .map(({ key }) => key);
 
-    const lineBreak =
-        documentHelper.getMostUsedLineBreak() ?? LineBreakType.Lf;
+    const lineBreak = documentHelper.getMostUsedLineBreak() ?? LineBreakType.Lf;
 
     return Object.values(OAuth2GrantType).map((grantType) => {
         const textEdit = getTextEditForDictionaryBlockSimpleValue(

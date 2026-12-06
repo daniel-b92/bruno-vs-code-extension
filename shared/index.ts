@@ -72,7 +72,9 @@ export * from "./fileParsing/external/yamlFormat/parseInfoFromYamlFile";
 export * from "./fileParsing/external/yamlFormat/getScriptBlocksFromYamlFile";
 export * from "./fileParsing/external/yamlFormat/getVariableScopeSectionsFromYamlFile";
 export * from "./fileParsing/external/bruFormat/getVariableScopeSectionsFromBlocks";
-export * from "./fileParsing/external/shared/getVariableScopeSectionsFromFile";
+export * from "./fileParsing/external/shared/getParsedFileData";
+export * from "./fileParsing/external/bruFormat/getOAuth2TokenConfigsFromBruBlocks";
+export * from "./fileParsing/external/yamlFormat/getOAuth2TokenConfigsFromYamlFile";
 export * from "./fileParsing/external/yamlFormat/getBlocksWithoutLineCommentsFromYamlFile";
 export * from "./fileParsing/external/shared/codeBlocks/getJsCodeBlocksFromFile";
 export * from "./fileParsing/external/yamlFormat/getInfoTypeFromYamlContent";
@@ -129,6 +131,7 @@ export * from "./languageUtils/bruFormat/contentInterfaces";
 export * from "./languageUtils/shared/areVariableReferencesEquivalent";
 export * from "./languageUtils/shared/variables/interfaces";
 export * from "./languageUtils/shared/variables/processEnvVariableNames";
+export * from "./languageUtils/shared/variables/oAuth2Variables";
 export * from "./languageUtils/bruFormat/commonBlocks/generic/variables/getVariableScopeSectionKindForBlockName";
 export * from "./languageUtils/shared/variables/variableScopeSectionHelpers";
 

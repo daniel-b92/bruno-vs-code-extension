@@ -139,6 +139,7 @@ function getRequest(
             collection: undefined as never,
             allSections,
             sectionContainingPosition,
+            oAuth2TokenConfigs: [],
         },
     };
 }

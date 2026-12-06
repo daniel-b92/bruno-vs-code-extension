@@ -18,6 +18,8 @@ export enum BrunoVariableType {
     Request = "Request",
     /** A key of the `.env` file in the collection root directory or in the folder of its Bruno workspace (read-only). */
     ProcessEnv = "ProcessEnv",
+    /** A field of a stored OAuth2 token (`$oauth2.<id>.<field>`), or the ID of such a token (read-only). */
+    OAuth2Credential = "OAuth2Credential",
 }
 
 export enum VariableReferenceType {
@@ -67,4 +69,6 @@ export enum InbuiltFunctionName {
     SetCollectionVar = "setCollectionVar",
     DeleteCollectionVar = "deleteCollectionVar",
     GetProcessEnv = "getProcessEnv",
+    GetOauth2CredentialVar = "getOauth2CredentialVar",
+    ResetOauth2Credential = "resetOauth2Credential",
 }

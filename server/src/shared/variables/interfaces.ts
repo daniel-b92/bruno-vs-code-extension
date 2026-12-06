@@ -1,6 +1,7 @@
 import {
     BrunoVariableReference,
     Logger,
+    OAuth2TokenConfig,
     VariableScopeSection,
 } from "@global_shared";
 import { LanguageFeatureBaseRequest, TypedCollection } from "..";
@@ -10,6 +11,8 @@ export interface VariableSectionRequest {
     file: {
         collection: TypedCollection;
         allSections: VariableScopeSection[];
+        /** The OAuth2 configs of the current content of the file (which can be newer than the content in the collection cache). */
+        oAuth2TokenConfigs: OAuth2TokenConfig[];
         sectionContainingPosition: VariableScopeSection;
     };
     logger?: Logger;

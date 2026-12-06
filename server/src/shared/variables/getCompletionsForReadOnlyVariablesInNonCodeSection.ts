@@ -1,6 +1,7 @@
 import {
     BrunoVariableType,
     getMatchingTextContainingPosition,
+    isOAuth2VariableName,
     LineBreakType,
     Logger,
     Position,
@@ -17,6 +18,8 @@ import {
 } from "./mapVariablesToCompletions";
 import { toStaticEnvVariablesForCompletion } from "../environmentVariables/staticEnvVariableCompletionUtils";
 import { mapDynamicBrunoVariablesToCompletions } from "./dynamicBrunoVariables/mapDynamicBrunoVariablesToCompletions";
+import { getCollectionWithOAuth2Configs } from "./oAuth2Credentials/getOAuth2TokenIdsForCollections";
+import { mapOAuth2VariablesToCompletions } from "./oAuth2Credentials/mapOAuth2VariablesToCompletions";
 import {
     isProcessEnvVariableName,
     mapProcessEnvVariablesToCompletions,
@@ -97,12 +100,26 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
         );
     }
 
+    const oAuth2VariableCompletions = withFilterTextForQuotedValue(
+        mapOAuth2VariablesToCompletions(
+            requestData,
+            getCollectionWithOAuth2Configs(fullRequest),
+            getTextEditForCompletion,
+            request.filePath,
+        ),
+    );
+
+    if (isOAuth2VariableName(variable.name)) {
+        // No other variable can match the prefix, so there is no need to collect them.
+        return oAuth2VariableCompletions;
+    }
+
     const dynamicBrunoVariableCompletions = withFilterTextForQuotedValue(
         mapDynamicBrunoVariablesToCompletions(
             requestData,
             getTextEditForCompletion,
         ),
-    );
+    ).concat(oAuth2VariableCompletions);
 
     const allRefs = getAllVariableReferences(
         fullRequest,

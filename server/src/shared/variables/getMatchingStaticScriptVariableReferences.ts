@@ -66,10 +66,12 @@ export function getMatchingStaticScriptVariableReferences(
                 relativeToSourceFile: relative(filePath, item.getPath()),
             },
             references: getRelevantReferences(
-                additionalData?.map(({ reference, sectionName }) => ({
-                    reference,
-                    sectionName,
-                })) ?? [],
+                additionalData?.variableReferences.map(
+                    ({ reference, sectionName }) => ({
+                        reference,
+                        sectionName,
+                    }),
+                ) ?? [],
                 variableType,
                 relevantScope,
             ),

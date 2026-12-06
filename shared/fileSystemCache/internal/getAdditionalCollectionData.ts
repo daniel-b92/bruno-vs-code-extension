@@ -5,7 +5,7 @@ import {
     CollectionFormat,
     CollectionItem,
     BrunoFileType,
-    getVariableScopeSectionsFromFileByPath,
+    getParsedFileDataByPath,
     ItemType,
     NonBrunoSpecificItemType,
 } from "../..";
@@ -43,8 +43,8 @@ export async function getAdditionalCollectionData<T>(
             }
 
             const toParse = getFilePathForParsing(item);
-            const sections = toParse
-                ? await getVariableScopeSectionsFromFileByPath(
+            const parsedFile = toParse
+                ? await getParsedFileDataByPath(
                       toParse,
                       getItemTypeForParsing(
                           item.getItemType(),
@@ -54,7 +54,7 @@ export async function getAdditionalCollectionData<T>(
                   )
                 : undefined;
 
-            return getData(sections ? { sections } : undefined);
+            return getData(parsedFile);
     }
 }
 

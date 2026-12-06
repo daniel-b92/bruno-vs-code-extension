@@ -2,12 +2,18 @@ import {
     BrunoVariableReference,
     BrunoVariableType,
     LineBreakType,
+    VariableReferenceType,
 } from "@global_shared";
 import { CompletionItem } from "vscode-languageserver";
 import { mapVariablesToCompletions } from "./mapVariablesToCompletions";
 import { VariableSectionRequest } from "./interfaces";
 import { getAllVariableReferences } from "./getAllVariableReferences";
 import { mapProcessEnvKeysToScriptCompletions } from "./processEnvVariables/mapProcessEnvVariablesToCompletions";
+import { getCollectionWithOAuth2Configs } from "./oAuth2Credentials/getOAuth2TokenIdsForCollections";
+import {
+    mapOAuth2TokenIdsToScriptCompletions,
+    mapOAuth2VariableNamesToScriptCompletions,
+} from "./oAuth2Credentials/mapOAuth2VariablesToCompletions";
 import { toStaticEnvVariablesForCompletion } from "../environmentVariables/staticEnvVariableCompletionUtils";
 
 export function getCompletionsForVariableInCodeSection(
@@ -47,6 +53,20 @@ function getResultsForVariable(
             { variable: { name: variableName, ...variableNameRange } },
             [{ collection: fullRequest.file.collection }],
         );
+    }
+
+    if (variableType == BrunoVariableType.OAuth2Credential) {
+        const requestData = {
+            variable: { name: variableName, ...variableNameRange },
+        };
+        const collections = [getCollectionWithOAuth2Configs(fullRequest)];
+
+        return referenceType == VariableReferenceType.Delete
+            ? mapOAuth2TokenIdsToScriptCompletions(requestData, collections)
+            : mapOAuth2VariableNamesToScriptCompletions(
+                  requestData,
+                  collections,
+              );
     }
 
     const allRefs = getAllVariableReferences(fullRequest, variableReference, {

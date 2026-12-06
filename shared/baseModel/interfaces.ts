@@ -1,4 +1,9 @@
-import { BrunoEnvironmentFile, DotEnvKey, VariableScopeSection } from "..";
+import {
+    BrunoEnvironmentFile,
+    DotEnvKey,
+    OAuth2TokenConfig,
+    VariableScopeSection,
+} from "..";
 
 export enum CollectionFormat {
     Bru = "Bru",
@@ -99,6 +104,7 @@ export interface AdditionalCollectionComplexDataProvider<T> {
 
 export interface ParsedFileDataForComplexProvider {
     sections: VariableScopeSection[];
+    oAuth2TokenConfigs: OAuth2TokenConfig[];
 }
 
 export type CollectionData<T> = {
