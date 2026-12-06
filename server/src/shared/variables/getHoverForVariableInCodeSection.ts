@@ -1,6 +1,7 @@
 import { BrunoVariableType, Logger } from "@global_shared";
 import { getHoverForBrunoVariable } from "./getHoverForBrunoVariable";
 import { VariableSectionRequest } from "./interfaces";
+import { getHoverForOAuth2Reference } from "./oAuth2Credentials/getHoverForOAuth2Variable";
 import { getHoverForProcessEnvVariable } from "./processEnvVariables/getHoverForProcessEnvVariable";
 
 export function getHoverForVariableInCodeSection(
@@ -30,6 +31,15 @@ export function getHoverForVariableInCodeSection(
         return getHoverForProcessEnvVariable(
             [{ collection: fullRequest.file.collection }],
             variableReference.variableName,
+            fullRequest.request.filePath,
+        );
+    }
+
+    if (variableReference.variableType == BrunoVariableType.OAuth2Credential) {
+        return getHoverForOAuth2Reference(
+            [{ collection: fullRequest.file.collection }],
+            variableReference.variableName,
+            variableReference.referenceType,
             fullRequest.request.filePath,
         );
     }

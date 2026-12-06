@@ -247,9 +247,10 @@ function getVariableRefsForPreRequestVarsSection(
 
     const relevantRefsForDescendants = descendantItems.flatMap(
         ({ item, additionalData }) => {
-            const refsInRelevantSection = additionalData?.filter(
-                ({ sectionKind }) => sectionsToCheck.includes(sectionKind),
-            );
+            const refsInRelevantSection =
+                additionalData?.variableReferences.filter(({ sectionKind }) =>
+                    sectionsToCheck.includes(sectionKind),
+                );
             return !refsInRelevantSection || refsInRelevantSection.length == 0
                 ? []
                 : refsInRelevantSection.map(({ reference }) => ({

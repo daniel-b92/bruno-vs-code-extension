@@ -10,6 +10,8 @@ import { getMatchingEnvDefinitionsForCollections } from "../shared/getMatchingEn
 import { getMatchingGlobalEnvDefinitionsForCollections } from "../shared/getMatchingGlobalEnvDefinitionsForCollections";
 import { getCollectionsWithProcessEnvFiles } from "../shared/getCollectionsWithProcessEnvFiles";
 import { getStaticCollectionVariableDefinitions } from "../shared/getStaticCollectionVariableDefinitions";
+import { getCollectionsWithOAuth2Configs } from "../shared/getCollectionsWithOAuth2Configs";
+import { getHoverForOAuth2Reference } from "../../shared/variables/oAuth2Credentials/getHoverForOAuth2Variable";
 import { Hover } from "vscode-languageserver";
 import { getHoverForProcessEnvVariable } from "../../shared/variables/processEnvVariables/getHoverForProcessEnvVariable";
 
@@ -27,6 +29,7 @@ export function handleHoverRequest({
             BrunoVariableType.Global,
             BrunoVariableType.Collection,
             BrunoVariableType.ProcessEnv,
+            BrunoVariableType.OAuth2Credential,
         ],
     );
 
@@ -42,6 +45,18 @@ export function handleHoverRequest({
         return getHoverForProcessEnvVariable(
             [{ collection }],
             variableRelatedFunction.variable.name,
+            baseRequest.filePath,
+        );
+    }
+
+    if (
+        variableRelatedFunction.variableType ==
+        BrunoVariableType.OAuth2Credential
+    ) {
+        return getHoverForOAuth2Reference(
+            [{ collection }],
+            variableRelatedFunction.variable.name,
+            variableRelatedFunction.type,
             baseRequest.filePath,
         );
     }
@@ -90,6 +105,7 @@ export async function handleHoverRequestForJsFileInContextRoot({
             BrunoVariableType.Environment,
             BrunoVariableType.Global,
             BrunoVariableType.ProcessEnv,
+            BrunoVariableType.OAuth2Credential,
         ],
     );
 
@@ -105,6 +121,18 @@ export async function handleHoverRequestForJsFileInContextRoot({
         return getHoverForProcessEnvVariable(
             getCollectionsWithProcessEnvFiles(collections),
             variableRelatedFunction.variable.name,
+            baseRequest.filePath,
+        );
+    }
+
+    if (
+        variableRelatedFunction.variableType ==
+        BrunoVariableType.OAuth2Credential
+    ) {
+        return getHoverForOAuth2Reference(
+            getCollectionsWithOAuth2Configs(collections),
+            variableRelatedFunction.variable.name,
+            variableRelatedFunction.type,
             baseRequest.filePath,
         );
     }

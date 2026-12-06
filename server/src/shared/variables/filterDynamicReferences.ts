@@ -34,7 +34,10 @@ function getRelevantReferenceTypes(
 }
 
 function getRelevantVariableTypes(variableTypeInSourceFile: BrunoVariableType) {
+    // The OAuth2 token variables are provided by Bruno, so they never come from other files.
     return variableTypeInSourceFile == BrunoVariableType.Unknown
-        ? Object.values(BrunoVariableType)
+        ? Object.values(BrunoVariableType).filter(
+              (type) => type != BrunoVariableType.OAuth2Credential,
+          )
         : [variableTypeInSourceFile, BrunoVariableType.Unknown];
 }

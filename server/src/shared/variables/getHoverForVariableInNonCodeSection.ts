@@ -1,5 +1,6 @@
 import {
     getProcessEnvKeyFromVariableName,
+    isOAuth2VariableName,
     hasVariableSupport,
     Logger,
     VariableReferenceType,
@@ -8,6 +9,7 @@ import { Hover } from "vscode-languageserver";
 import { getHoverForDynamicBrunoVariable } from "./dynamicBrunoVariables/getHoverForDynamicBrunoVariable";
 import { getHoverForBrunoVariable } from "./getHoverForBrunoVariable";
 import { VariableSectionRequest } from "./interfaces";
+import { getHoverForOAuth2Reference } from "./oAuth2Credentials/getHoverForOAuth2Variable";
 import { getHoverForProcessEnvVariable } from "./processEnvVariables/getHoverForProcessEnvVariable";
 
 export function getHoverForVariableInNonCodeSection(
@@ -46,6 +48,19 @@ export function getHoverForVariableInNonCodeSection(
         return getHoverForProcessEnvVariable(
             [{ collection: fullRequest.file.collection }],
             processEnvKey,
+            fullRequest.request.filePath,
+        );
+    }
+
+    if (
+        variableReference.referenceType == VariableReferenceType.Read &&
+        isOAuth2VariableName(variableReference.variableName)
+    ) {
+        // Unknown IDs get no hover (instead of a hover for an unrelated variable).
+        return getHoverForOAuth2Reference(
+            [{ collection: fullRequest.file.collection }],
+            variableReference.variableName,
+            variableReference.referenceType,
             fullRequest.request.filePath,
         );
     }

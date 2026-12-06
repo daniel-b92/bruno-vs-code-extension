@@ -140,6 +140,44 @@ describe("getAdditionalCollectionData", () => {
         );
     });
 
+    describe("OAuth2 token configs", () => {
+        it("are parsed from the settings file of a Bru directory", async () => {
+            const directory = await createTemporaryDirectory({
+                "collection.bru": `auth:oauth2 {\n  grant_type: implicit\n  credentials_id: abc\n}\n`,
+            });
+
+            const result = await getAdditionalCollectionData(
+                new CollectionDirectory(directory),
+                createTokenConfigProvider(join(directory, "collection.bru")),
+                true,
+                false,
+                CollectionFormat.Bru,
+            );
+
+            expect(result).toMatchObject([
+                { tokenId: "abc", sectionName: "auth:oauth2" },
+            ]);
+        });
+
+        it("are parsed from the settings file of a Yaml directory", async () => {
+            const directory = await createTemporaryDirectory({
+                "folder.yml": `request:\n  auth:\n    type: oauth2\n    flow: implicit\n    tokenConfig:\n      id: abc\n`,
+            });
+
+            const result = await getAdditionalCollectionData(
+                new CollectionDirectory(directory),
+                createTokenConfigProvider(join(directory, "folder.yml")),
+                false,
+                false,
+                CollectionFormat.Yaml,
+            );
+
+            expect(result).toMatchObject([
+                { tokenId: "abc", sectionName: "request.auth" },
+            ]);
+        });
+    });
+
     it("passes the root information to the callback of a simple provider", async () => {
         const item = new CollectionDirectory("/collection");
         const callback =
@@ -184,4 +222,20 @@ function createProvider(
         callbackForOtherItems: () => undefined,
         isAdditionalDataOutdated: () => true,
     };
+}
+
+function createTokenConfigProvider(
+    filePathForParsing: string,
+): AdditionalCollectionComplexDataProvider<
+    ParsedFileDataForComplexProvider["oAuth2TokenConfigs"] | undefined
+> {
+    return {
+        ...createProvider(filePathForParsing),
+        callbacksForItemsRequiringFullParsing: {
+            getFilePathForParsing: () => filePathForParsing,
+            getData: (parsedFile) => parsedFile?.oAuth2TokenConfigs,
+        },
+    } as AdditionalCollectionComplexDataProvider<
+        ParsedFileDataForComplexProvider["oAuth2TokenConfigs"] | undefined
+    >;
 }

@@ -22,6 +22,7 @@ export function getVariableRelatedFunctionForRequest(
         | BrunoVariableType.Global
         | BrunoVariableType.Collection
         | BrunoVariableType.ProcessEnv
+        | BrunoVariableType.OAuth2Credential
     )[],
 ) {
     const found = getFirstParameterForInbuiltFunctionIfStringLiteral({

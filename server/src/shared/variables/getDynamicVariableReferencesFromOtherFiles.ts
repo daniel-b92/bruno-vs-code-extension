@@ -180,7 +180,9 @@ function getReferencesFromDescendantsOfOwnFolder(
         .flatMap(({ item, additionalData }) =>
             filterDynamicReferences(
                 filterOutDuplicateReferences(
-                    (additionalData ?? []).map(({ reference }) => reference),
+                    (additionalData?.variableReferences ?? []).map(
+                        ({ reference }) => reference,
+                    ),
                 ),
                 referenceTypeInSourceFile,
                 variableTypeInSourceFile,
@@ -208,7 +210,9 @@ function getReferencesFromAncestorFolder(
 
     return filterDynamicReferences(
         filterOutDuplicateReferences(
-            folderData.additionalData.map(({ reference }) => reference),
+            folderData.additionalData.variableReferences.map(
+                ({ reference }) => reference,
+            ),
         ),
         referenceTypeInSourceFile,
         variableTypeInSourceFile,
@@ -297,7 +301,9 @@ function getReferencesFromFolderDescendants(
             return prev.concat(
                 filterDynamicReferences(
                     filterOutDuplicateReferences(
-                        additionalData.map(({ reference }) => reference),
+                        additionalData.variableReferences.map(
+                            ({ reference }) => reference,
+                        ),
                     ),
                     referenceTypeInSourceFile,
                     variableTypeInSourceFile,

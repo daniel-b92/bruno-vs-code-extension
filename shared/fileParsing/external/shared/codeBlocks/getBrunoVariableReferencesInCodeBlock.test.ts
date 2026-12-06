@@ -39,6 +39,18 @@ describe("getBrunoVariableReferencesInCodeBlock", () => {
             referenceType: VariableReferenceType.Read,
             scope: undefined,
         },
+        {
+            functionName: "getOauth2CredentialVar",
+            variableType: BrunoVariableType.OAuth2Credential,
+            referenceType: VariableReferenceType.Read,
+            scope: undefined,
+        },
+        {
+            functionName: "resetOauth2Credential",
+            variableType: BrunoVariableType.OAuth2Credential,
+            referenceType: VariableReferenceType.Delete,
+            scope: undefined,
+        },
     ])(
         "recognizes 'bru.$functionName' as a $referenceType of a $variableType variable",
         ({ functionName, variableType, referenceType, scope }) => {

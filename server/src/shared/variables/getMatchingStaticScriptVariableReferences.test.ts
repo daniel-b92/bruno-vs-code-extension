@@ -39,13 +39,17 @@ describe("getMatchingStaticScriptVariableReferences", () => {
 
             collection.addItem({
                 item: new CollectionDirectory(`${rootDirectory}/requests`),
-                additionalData: [
-                    {
-                        reference: createVariableReference(),
-                        sectionKind: VariableScopeSectionKind.PreRequestScript,
-                        sectionName: RequestFileBlockName.PreRequestVars,
-                    },
-                ] as any,
+                additionalData: {
+                    variableReferences: [
+                        {
+                            reference: createVariableReference(),
+                            sectionKind:
+                                VariableScopeSectionKind.PreRequestScript,
+                            sectionName: RequestFileBlockName.PreRequestVars,
+                        },
+                    ],
+                    oAuth2TokenConfigs: [],
+                },
             });
 
             const currentSection: VariableScopeSection = {

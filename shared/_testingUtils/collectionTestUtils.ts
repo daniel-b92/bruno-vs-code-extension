@@ -1,7 +1,7 @@
 import { BrunoWorkspace } from "../baseModel/brunoWorkspace";
 import { Collection } from "../baseModel/collection";
 import { CollectionFormat, CollectionItem } from "../baseModel/interfaces";
-import { getVariableScopeSectionsFromFile } from "../fileParsing/external/shared/getVariableScopeSectionsFromFile";
+import { getParsedFileData } from "../fileParsing/external/shared/getParsedFileData";
 import { getFileExtensionForFormat } from "../fileSystem/util/collectionFormatFileNames";
 import { normalizePath } from "../fileSystem/util/normalizeDirectoryPath";
 import { getItemTypeForParsing } from "../fileSystemCache/internal/getAdditionalCollectionData";
@@ -171,14 +171,14 @@ export function createCollectionWithItems<TProvider>(
 export interface ParsedCollectionFile {
     item: CollectionItem;
     /**
-     * If defined, the variable references of the content are stored as additional data of the item (like it is done for collections that are loaded from disk).
+     * If defined, the variable references and OAuth2 token configs of the content are stored as additional data of the item (like it is done for collections that are loaded from disk).
      * For directories, it is the content of their settings file.
      */
     content?: string;
 }
 
 /**
- * Like `createCollectionWithItems`, but stores the variable references of the file contents as additional data of the items.
+ * Like `createCollectionWithItems`, but stores the variable references and OAuth2 token configs of the file contents as additional data of the items.
  *  * The root directory is always registered by the collection itself, so an entry for it only sets its additional data.
  */
 export function createCollectionWithParsedFiles<TProvider>(
@@ -196,10 +196,10 @@ export function createCollectionWithParsedFiles<TProvider>(
     );
 
     for (const { item, content } of files) {
-        const additionalData =
+        const parsedFile =
             content == undefined
                 ? undefined
-                : getVariableScopeSectionsFromFile(
+                : getParsedFileData(
                       content,
                       // Use the same item type as when loading a collection from disk.
                       getItemTypeForParsing(
@@ -208,13 +208,18 @@ export function createCollectionWithParsedFiles<TProvider>(
                               normalizePath(rootDirectory),
                       ),
                       format,
-                  ).flatMap(({ kind, name, variableReferences }) =>
-                      variableReferences.map((reference) => ({
-                          reference,
-                          sectionKind: kind,
-                          sectionName: name,
-                      })),
                   );
+        const additionalData = parsedFile && {
+            variableReferences: parsedFile.sections.flatMap(
+                ({ kind, name, variableReferences }) =>
+                    variableReferences.map((reference) => ({
+                        reference,
+                        sectionKind: kind,
+                        sectionName: name,
+                    })),
+            ),
+            oAuth2TokenConfigs: parsedFile.oAuth2TokenConfigs,
+        };
         const existingData = collection.getStoredDataForPath(item.getPath());
 
         if (existingData) {

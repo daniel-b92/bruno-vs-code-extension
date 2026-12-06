@@ -10,6 +10,7 @@ import {
     ReadyOnlyCollection,
     LineBreakType,
     VariableScopeSectionKind,
+    OAuth2TokenConfig,
 } from "@global_shared";
 import { CancellationToken } from "vscode-languageserver";
 
@@ -22,10 +23,13 @@ export type TypedCollectionData = CollectionData<AdditionalCollectionData>;
 
 export type AdditionalCollectionData =
     | {
-          reference: BrunoVariableReference;
-          sectionKind: VariableScopeSectionKind;
-          sectionName: string;
-      }[]
+          variableReferences: {
+              reference: BrunoVariableReference;
+              sectionKind: VariableScopeSectionKind;
+              sectionName: string;
+          }[];
+          oAuth2TokenConfigs: OAuth2TokenConfig[];
+      }
     | undefined;
 
 export interface LanguageRequestWithTestEnvironmentInfo {

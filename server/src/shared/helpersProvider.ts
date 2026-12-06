@@ -8,6 +8,7 @@ import {
     BrunoFileType,
     NonBrunoSpecificItemType,
     areVariableReferencesEquivalent,
+    areOAuth2TokenConfigsEquivalent,
     CollectionDirectory,
 } from "@global_shared";
 import { Evt } from "evt";
@@ -55,7 +56,7 @@ export class HelpersProvider {
     }
 }
 
-function getAdditionalCollectionDataProvider(): AdditionalCollectionComplexDataProvider<AdditionalCollectionData> {
+export function getAdditionalCollectionDataProvider(): AdditionalCollectionComplexDataProvider<AdditionalCollectionData> {
     return {
         paramType:
             AdditionalCollectionDataProviderType.WithAdditionalFullParsing,
@@ -65,14 +66,19 @@ function getAdditionalCollectionDataProvider(): AdditionalCollectionComplexDataP
         ],
         callbacksForItemsRequiringFullParsing: {
             getData(parsedData) {
-                return parsedData?.sections.flatMap(
-                    ({ kind, name, variableReferences }) =>
-                        variableReferences.map((reference) => ({
-                            reference,
-                            sectionKind: kind,
-                            sectionName: name,
-                        })),
-                );
+                return parsedData
+                    ? {
+                          variableReferences: parsedData.sections.flatMap(
+                              ({ kind, name, variableReferences }) =>
+                                  variableReferences.map((reference) => ({
+                                      reference,
+                                      sectionKind: kind,
+                                      sectionName: name,
+                                  })),
+                          ),
+                          oAuth2TokenConfigs: parsedData.oAuth2TokenConfigs,
+                      }
+                    : undefined;
             },
             getFilePathForParsing(item) {
                 return item.isFile()
@@ -82,9 +88,19 @@ function getAdditionalCollectionDataProvider(): AdditionalCollectionComplexDataP
         },
         callbackForOtherItems: () => undefined,
         isAdditionalDataOutdated: (oldData, newData) => {
-            return !areVariableReferencesEquivalent(
-                oldData?.map(({ reference }) => reference) ?? [],
-                newData?.map(({ reference }) => reference) ?? [],
+            return (
+                !areVariableReferencesEquivalent(
+                    oldData?.variableReferences.map(
+                        ({ reference }) => reference,
+                    ) ?? [],
+                    newData?.variableReferences.map(
+                        ({ reference }) => reference,
+                    ) ?? [],
+                ) ||
+                !areOAuth2TokenConfigsEquivalent(
+                    oldData?.oAuth2TokenConfigs ?? [],
+                    newData?.oAuth2TokenConfigs ?? [],
+                )
             );
         },
     };

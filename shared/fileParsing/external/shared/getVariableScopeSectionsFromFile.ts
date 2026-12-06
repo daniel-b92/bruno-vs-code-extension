@@ -1,6 +1,5 @@
 import {
     CollectionFormat,
-    getFileContent,
     getVariableScopeSectionsFromBlocks,
     getVariableScopeSectionsFromYamlFile,
     ItemType,
@@ -29,16 +28,4 @@ export function getVariableScopeSectionsFromFile(
         case CollectionFormat.Yaml:
             return getVariableScopeSectionsFromYamlFile(docHelper, itemType);
     }
-}
-
-export async function getVariableScopeSectionsFromFileByPath(
-    path: string,
-    itemType: ItemType,
-    format: CollectionFormat,
-) {
-    const content = await getFileContent(path);
-
-    return content
-        ? getVariableScopeSectionsFromFile(content, itemType, format)
-        : undefined;
 }

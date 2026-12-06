@@ -1,4 +1,9 @@
-import { BrunoVariableType, LineBreakType, Logger } from "@global_shared";
+import {
+    BrunoVariableType,
+    LineBreakType,
+    Logger,
+    VariableReferenceType,
+} from "@global_shared";
 import {
     JsFileInContextRootRequest,
     LanguageFeatureBaseRequest,
@@ -13,6 +18,11 @@ import { getMatchingGlobalEnvDefinitionsForCollections } from "../shared/getMatc
 import { getStaticCollectionVariableDefinitions } from "../shared/getStaticCollectionVariableDefinitions";
 import { getCollectionsWithProcessEnvFiles } from "../shared/getCollectionsWithProcessEnvFiles";
 import { mapProcessEnvKeysToScriptCompletions } from "../../shared/variables/processEnvVariables/mapProcessEnvVariablesToCompletions";
+import { getCollectionsWithOAuth2Configs } from "../shared/getCollectionsWithOAuth2Configs";
+import {
+    mapOAuth2TokenIdsToScriptCompletions,
+    mapOAuth2VariableNamesToScriptCompletions,
+} from "../../shared/variables/oAuth2Credentials/mapOAuth2VariablesToCompletions";
 import { CompletionItem } from "vscode-languageserver";
 
 type VariableRelatedFunction = NonNullable<
@@ -40,6 +50,7 @@ export async function handleCompletionRequest({
             BrunoVariableType.Global,
             BrunoVariableType.Collection,
             BrunoVariableType.ProcessEnv,
+            BrunoVariableType.OAuth2Credential,
         ],
     );
 
@@ -49,6 +60,15 @@ export async function handleCompletionRequest({
 
     if (variableRelatedFunction.variableType == BrunoVariableType.ProcessEnv) {
         return mapProcessEnvKeysToScriptCompletions(variableRelatedFunction, [
+            { collection },
+        ]);
+    }
+
+    if (
+        variableRelatedFunction.variableType ==
+        BrunoVariableType.OAuth2Credential
+    ) {
+        return getCompletionsForOAuth2Credentials(variableRelatedFunction, [
             { collection },
         ]);
     }
@@ -104,6 +124,7 @@ export async function handleCompletionRequestForJsFileInContextRoot({
             BrunoVariableType.Environment,
             BrunoVariableType.Global,
             BrunoVariableType.ProcessEnv,
+            BrunoVariableType.OAuth2Credential,
         ],
     );
 
@@ -115,6 +136,16 @@ export async function handleCompletionRequestForJsFileInContextRoot({
         return mapProcessEnvKeysToScriptCompletions(
             variableRelatedFunction,
             getCollectionsWithProcessEnvFiles(collections),
+        );
+    }
+
+    if (
+        variableRelatedFunction.variableType ==
+        BrunoVariableType.OAuth2Credential
+    ) {
+        return getCompletionsForOAuth2Credentials(
+            variableRelatedFunction,
+            getCollectionsWithOAuth2Configs(collections),
         );
     }
 
@@ -144,6 +175,22 @@ export async function handleCompletionRequestForJsFileInContextRoot({
         undefined,
         logger,
     );
+}
+
+/** For `bru.getOauth2CredentialVar` the full variable names are offered, for `bru.resetOauth2Credential` the plain token IDs. */
+function getCompletionsForOAuth2Credentials(
+    variableRelatedFunction: VariableRelatedFunction,
+    collections: Parameters<typeof mapOAuth2TokenIdsToScriptCompletions>[1],
+) {
+    return variableRelatedFunction.type == VariableReferenceType.Delete
+        ? mapOAuth2TokenIdsToScriptCompletions(
+              variableRelatedFunction,
+              collections,
+          )
+        : mapOAuth2VariableNamesToScriptCompletions(
+              variableRelatedFunction,
+              collections,
+          );
 }
 
 /** Creates exactly one completion item per variable name, regardless of how many environments, collections or Bruno workspaces define it. */
