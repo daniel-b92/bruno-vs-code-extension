@@ -9,6 +9,7 @@ import {
     isEnvironmentFile,
     isPathEqualOrDescendant,
     normalizePath,
+    ProcessEnvFile,
 } from "..";
 
 export class Collection<T> {
@@ -25,6 +26,7 @@ export class Collection<T> {
     }
 
     private testData: CollectionData<T>[] = [];
+    private processEnvFile: ProcessEnvFile | undefined = undefined;
 
     public getRootDirectory() {
         return this.rootFolderItem.getPath();
@@ -107,6 +109,22 @@ export class Collection<T> {
 
     public setAdditionalContextRoots(roots: string[]) {
         this.additionalContextRoots = roots.slice();
+    }
+
+    /** The `.env` file in the collection root directory (`undefined` if it does not exist). */
+    public getProcessEnvFile() {
+        return this.processEnvFile
+            ? {
+                  path: this.processEnvFile.path,
+                  variables: this.processEnvFile.variables.slice(),
+              }
+            : undefined;
+    }
+
+    public setProcessEnvFile(file: ProcessEnvFile | undefined) {
+        this.processEnvFile = file
+            ? { path: file.path, variables: file.variables.slice() }
+            : undefined;
     }
 
     public addItem(data: CollectionData<T>) {

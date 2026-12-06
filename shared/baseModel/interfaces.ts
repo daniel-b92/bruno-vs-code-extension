@@ -1,8 +1,14 @@
-import { BrunoEnvironmentFile, VariableScopeSection } from "..";
+import { BrunoEnvironmentFile, DotEnvKey, VariableScopeSection } from "..";
 
 export enum CollectionFormat {
     Bru = "Bru",
     Yaml = "Yaml",
+}
+
+/** The `.env` file in the collection root directory. Only the keys are stored, never the values. */
+export interface ProcessEnvFile {
+    path: string;
+    variables: DotEnvKey[];
 }
 
 export interface ReadyOnlyCollection<T> {
@@ -19,6 +25,7 @@ export interface ReadyOnlyCollection<T> {
     getEnvironmentInheritanceChain: (environmentName: string) => string[];
     getEnvironmentsExtending: (environmentName: string) => string[];
     getAdditionalContextRoots: () => string[];
+    getProcessEnvFile: () => ProcessEnvFile | undefined;
 }
 
 export interface CollectionItemWithSequence extends CollectionItem {

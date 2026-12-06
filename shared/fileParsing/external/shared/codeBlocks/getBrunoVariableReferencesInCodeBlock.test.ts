@@ -33,6 +33,12 @@ describe("getBrunoVariableReferencesInCodeBlock", () => {
             referenceType: VariableReferenceType.Delete,
             scope: VariableAvailabilityScopes.Global,
         },
+        {
+            functionName: "getProcessEnv",
+            variableType: BrunoVariableType.ProcessEnv,
+            referenceType: VariableReferenceType.Read,
+            scope: undefined,
+        },
     ])(
         "recognizes 'bru.$functionName' as a $referenceType of a $variableType variable",
         ({ functionName, variableType, referenceType, scope }) => {

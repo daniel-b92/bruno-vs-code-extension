@@ -10,6 +10,11 @@ import { handleHoverRequest as handleBruHoverRequest } from "../../bruFiles/hove
 import { handleCompletionRequest as handleYamlCompletionRequest } from "../../yamlFiles/completions/handleCompletionRequest";
 import { handleHoverRequest as handleYamlHoverRequest } from "../../yamlFiles/hover/handleHoverRequest";
 
+export interface RequestOptions {
+    /** If set, the collection has a `.env` file in its root directory with these keys. */
+    processEnvKeys?: string[];
+}
+
 /** Marks the position, at which the language feature is requested. */
 export const CURSOR = "§";
 
@@ -24,8 +29,9 @@ export function requestCompletions(
     format: CollectionFormat,
     source: TestFile,
     otherFiles: TestFile[] = [],
+    options?: RequestOptions,
 ) {
-    const params = getLanguageRequest(format, source, otherFiles);
+    const params = getLanguageRequest(format, source, otherFiles, options);
 
     return format == CollectionFormat.Bru
         ? handleBruCompletionRequest(params)
@@ -37,8 +43,9 @@ export function requestHover(
     format: CollectionFormat,
     source: TestFile,
     otherFiles: TestFile[] = [],
+    options?: RequestOptions,
 ) {
-    const params = getLanguageRequest(format, source, otherFiles);
+    const params = getLanguageRequest(format, source, otherFiles, options);
 
     return format == CollectionFormat.Bru
         ? handleBruHoverRequest(params)
@@ -71,11 +78,14 @@ function getLanguageRequest(
     format: CollectionFormat,
     source: TestFile,
     otherFiles: TestFile[],
+    options?: RequestOptions,
 ) {
     const { collection, itemProvider } =
         createCollectionWithParsedFiles<TypedCollectionItemProvider>(
             [source, ...otherFiles],
             format,
+            undefined,
+            options?.processEnvKeys,
         );
 
     return {

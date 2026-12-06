@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, jest } from "@jest/globals";
-import { writeFile } from "fs/promises";
+import { rm, writeFile } from "fs/promises";
 import { Evt } from "evt";
 import { basename, join } from "path";
 import {
@@ -1058,6 +1058,125 @@ describe("CollectionItemProvider: additional context roots", () => {
             getRootNames(join(workspace, "shared-old", "script.js")),
         ).toEqual(["colC"]);
         expect(getRootNames(join(workspace, "other", "script.js"))).toEqual([]);
+    });
+});
+
+describe("CollectionItemProvider: '.env' file in the collection root", () => {
+    const createTemporaryDirectory = useTemporaryDirectories();
+    const requestContent =
+        "meta {\n  name: request\n  type: http\n  seq: 1\n}\n";
+
+    it("provides the keys of the file after the initial load", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+            "collection/request.bru": requestContent,
+            "collection/.env": "API_URL=http://localhost\nTOKEN=fake\n",
+        });
+        const provider = createProvider(workspace);
+        await provider.refreshCache();
+
+        const processEnvFile = provider
+            .getRegisteredCollections()[0]
+            .getProcessEnvFile();
+
+        expect(normalizePath(processEnvFile?.path ?? "")).toBe(
+            normalizePath(join(workspace, "collection", ".env")),
+        );
+        expect(processEnvFile?.variables.map(({ key }) => key)).toEqual([
+            "API_URL",
+            "TOKEN",
+        ]);
+    });
+
+    it("has no file if there is no '.env' file", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+            "collection/request.bru": requestContent,
+        });
+        const provider = createProvider(workspace);
+        await provider.refreshCache();
+
+        expect(
+            provider.getRegisteredCollections()[0].getProcessEnvFile(),
+        ).toBeUndefined();
+    });
+
+    it("provides the keys of a yaml collection", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
+            "collection/.env": "KEY=fake\n",
+        });
+        const provider = createProvider(workspace);
+        await provider.refreshCache();
+
+        expect(
+            provider
+                .getRegisteredCollections()[0]
+                .getProcessEnvFile()
+                ?.variables.map(({ key }) => key),
+        ).toEqual(["KEY"]);
+    });
+
+    it("updates the keys when the file is created, modified and deleted", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+            "collection/request.bru": requestContent,
+        });
+        const envFilePath = join(workspace, "collection", ".env");
+        const fileChangedEmitter = Evt.create<FileChangedEvent>();
+        const provider = createProvider(workspace, fileChangedEmitter);
+        await provider.refreshCache();
+        const collection = provider.getRegisteredCollections()[0];
+        const getKeys = () =>
+            collection.getProcessEnvFile()?.variables.map(({ key }) => key);
+
+        await writeFile(envFilePath, "FIRST=1\n");
+        fileChangedEmitter.post({
+            path: envFilePath,
+            changeType: FileChangeType.Created,
+        });
+        await waitUntil(() => getKeys()?.join() == "FIRST");
+
+        await writeFile(envFilePath, "FIRST=1\nSECOND=2\n");
+        fileChangedEmitter.post({
+            path: envFilePath,
+            changeType: FileChangeType.Modified,
+        });
+        await waitUntil(() => getKeys()?.join() == "FIRST,SECOND");
+
+        await rm(envFilePath);
+        fileChangedEmitter.post({
+            path: envFilePath,
+            changeType: FileChangeType.Deleted,
+        });
+        await waitUntil(() => getKeys() === undefined);
+    });
+
+    it("ignores other '.env' files", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+            "collection/request.bru": requestContent,
+            "collection/.env.sample": "SAMPLE=1\n",
+            "collection/sub/.env": "NESTED=1\n",
+        });
+        const fileChangedEmitter = Evt.create<FileChangedEvent>();
+        const provider = createProvider(workspace, fileChangedEmitter);
+        await provider.refreshCache();
+        const collection = provider.getRegisteredCollections()[0];
+
+        expect(collection.getProcessEnvFile()).toBeUndefined();
+
+        for (const relativePath of [".env.sample", "sub/.env"]) {
+            fileChangedEmitter.post({
+                path: join(workspace, "collection", relativePath),
+                changeType: FileChangeType.Modified,
+            });
+        }
+        // Gives the provider time to (wrongly) handle the events.
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        expect(collection.getProcessEnvFile()).toBeUndefined();
     });
 });
 

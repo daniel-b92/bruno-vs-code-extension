@@ -58,6 +58,7 @@ export * from "./fileParsing/external/shared/getStoredItemName";
 export * from "./fileParsing/external/shared/sequencePrefix";
 export * from "./fileParsing/external/shared/getCollectionPresets";
 export * from "./fileParsing/external/shared/getCollectionRootFileSections";
+export * from "./fileParsing/external/shared/parseDotEnvKeys";
 
 // file parsing - yaml format
 export * from "./fileParsing/external/yamlFormat/interfaces";
@@ -123,6 +124,7 @@ export * from "./languageUtils/bruFormat/blockInterfaces";
 export * from "./languageUtils/bruFormat/contentInterfaces";
 export * from "./languageUtils/shared/areVariableReferencesEquivalent";
 export * from "./languageUtils/shared/variables/interfaces";
+export * from "./languageUtils/shared/variables/processEnvVariableNames";
 export * from "./languageUtils/bruFormat/commonBlocks/generic/variables/getVariableScopeSectionKindForBlockName";
 export * from "./languageUtils/shared/variables/variableScopeSectionHelpers";
 

@@ -98,5 +98,6 @@ export function getNamesForInbuiltFunctionsWithVariableName() {
         "hasCollectionVar",
         "setCollectionVar",
         "deleteCollectionVar",
+        "getProcessEnv",
     ];
 }

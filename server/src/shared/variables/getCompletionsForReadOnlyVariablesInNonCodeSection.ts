@@ -16,6 +16,10 @@ import {
     mapVariablesToCompletions,
 } from "./mapVariablesToCompletions";
 import { mapDynamicBrunoVariablesToCompletions } from "./dynamicBrunoVariables/mapDynamicBrunoVariablesToCompletions";
+import {
+    isProcessEnvVariableName,
+    mapProcessEnvVariablesToCompletions,
+} from "./processEnvVariables/mapProcessEnvVariablesToCompletions";
 
 export function getCompletionsForReadOnlyVariablesInNonCodeSection(
     fullRequest: VariableSectionRequest,
@@ -74,9 +78,20 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
         quotedValueRange
             ? items.map((item) => ({
                   ...item,
-                  filterText: `{{${item.label}`,
+                  filterText: `{{${item.filterText ?? item.label}`,
               }))
             : items;
+
+    if (isProcessEnvVariableName(variable.name)) {
+        // No other variable can match the prefix, so there is no need to collect them.
+        return withFilterTextForQuotedValue(
+            mapProcessEnvVariablesToCompletions(
+                requestData,
+                fullRequest.file.collection,
+                getTextEditForCompletion,
+            ),
+        );
+    }
 
     const dynamicBrunoVariableCompletions = withFilterTextForQuotedValue(
         mapDynamicBrunoVariablesToCompletions(

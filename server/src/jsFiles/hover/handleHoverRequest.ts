@@ -9,6 +9,8 @@ import { getVariableRelatedFunctionForRequest } from "../shared/getVariableRelat
 import { getMatchingEnvDefinitionsForCollections } from "../shared/getMatchingEnvDefinitionsForCollections";
 import { getStaticCollectionVariableDefinitions } from "../shared/getStaticCollectionVariableDefinitions";
 import { Hover } from "vscode-languageserver";
+import { getCollectionNamesForDisplay } from "../shared/getCollectionNamesForDisplay";
+import { getHoverForProcessEnvVariable } from "../../shared/variables/processEnvVariables/getHoverForProcessEnvVariable";
 
 type VariableRelatedFunction = NonNullable<
     ReturnType<typeof getVariableRelatedFunctionForRequest>
@@ -23,7 +25,11 @@ export function handleHoverRequest({
     // Collection variables are only known for JS files within a collection, since the file can only be required from scripts of that collection.
     const variableRelatedFunction = getVariableRelatedFunctionForRequest(
         baseRequest,
-        [BrunoVariableType.Environment, BrunoVariableType.Collection],
+        [
+            BrunoVariableType.Environment,
+            BrunoVariableType.Collection,
+            BrunoVariableType.ProcessEnv,
+        ],
     );
 
     if (variableRelatedFunction == undefined) {
@@ -32,6 +38,14 @@ export function handleHoverRequest({
     if (baseRequest.token.isCancellationRequested) {
         addLogEntryForCancellation(logger);
         return undefined;
+    }
+
+    if (variableRelatedFunction.variableType == BrunoVariableType.ProcessEnv) {
+        return getHoverForProcessEnvVariable(
+            [{ collection }],
+            variableRelatedFunction.variable.name,
+            baseRequest.filePath,
+        );
     }
 
     return toHover(
@@ -60,7 +74,7 @@ export async function handleHoverRequestForJsFileInContextRoot({
 }: JsFileInContextRootRequest) {
     const variableRelatedFunction = getVariableRelatedFunctionForRequest(
         baseRequest,
-        [BrunoVariableType.Environment],
+        [BrunoVariableType.Environment, BrunoVariableType.ProcessEnv],
     );
 
     if (variableRelatedFunction == undefined) {
@@ -69,6 +83,21 @@ export async function handleHoverRequestForJsFileInContextRoot({
     if (baseRequest.token.isCancellationRequested) {
         addLogEntryForCancellation(logger);
         return undefined;
+    }
+
+    if (variableRelatedFunction.variableType == BrunoVariableType.ProcessEnv) {
+        const collectionNames = getCollectionNamesForDisplay(collections);
+
+        return getHoverForProcessEnvVariable(
+            collections.map(({ collection }) => ({
+                collection,
+                collectionName: collectionNames.get(
+                    collection.getRootDirectory(),
+                ),
+            })),
+            variableRelatedFunction.variable.name,
+            baseRequest.filePath,
+        );
     }
 
     return toHover(

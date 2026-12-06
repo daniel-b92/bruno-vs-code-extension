@@ -1,6 +1,7 @@
-import { Logger } from "@global_shared";
+import { BrunoVariableType, Logger } from "@global_shared";
 import { getHoverForBrunoVariable } from "./getHoverForBrunoVariable";
 import { VariableSectionRequest } from "./interfaces";
+import { getHoverForProcessEnvVariable } from "./processEnvVariables/getHoverForProcessEnvVariable";
 
 export function getHoverForVariableInCodeSection(
     fullRequest: VariableSectionRequest,
@@ -23,6 +24,14 @@ export function getHoverForVariableInCodeSection(
     if (token.isCancellationRequested) {
         addLogEntryForCancellation(logger);
         return undefined;
+    }
+
+    if (variableReference.variableType == BrunoVariableType.ProcessEnv) {
+        return getHoverForProcessEnvVariable(
+            [{ collection: fullRequest.file.collection }],
+            variableReference.variableName,
+            fullRequest.request.filePath,
+        );
     }
 
     return getHoverForBrunoVariable(

@@ -4,6 +4,7 @@
 
 - Add completions, warnings with quick fixes and operator highlighting for assertions in `assert` blocks of `.bru` files, and completions for assertion expressions in Yaml files.
 - Add completions and hovers for variable names in `bru.getCollectionVar`, `bru.setCollectionVar` and related functions (also in JS files within a collection). `bru.getFolderVar` no longer offers the variables of the collection settings.
+- Add completions and hovers for the keys of the `.env` file in the collection root, for `{{process.env.KEY}}` and `bru.getProcessEnv("KEY")` (also in JS files). Changes to the file apply without reloading the window, and values are never shown.
 
 ### Fixes / Maintenance
 

@@ -10,6 +10,8 @@ import { mapVariablesToCompletions } from "../../shared/variables/mapVariablesTo
 import { getVariableRelatedFunctionForRequest } from "../shared/getVariableRelatedFunctionForRequest";
 import { getMatchingEnvDefinitionsForCollections } from "../shared/getMatchingEnvDefinitionsForCollections";
 import { getStaticCollectionVariableDefinitions } from "../shared/getStaticCollectionVariableDefinitions";
+import { getCollectionNamesForDisplay } from "../shared/getCollectionNamesForDisplay";
+import { mapProcessEnvKeysToScriptCompletions } from "../../shared/variables/processEnvVariables/mapProcessEnvVariablesToCompletions";
 import { CompletionItem } from "vscode-languageserver";
 
 type VariableRelatedFunction = NonNullable<
@@ -32,11 +34,21 @@ export async function handleCompletionRequest({
     // Collection variables are only known for JS files within a collection, since the file can only be required from scripts of that collection.
     const variableRelatedFunction = getVariableRelatedFunctionForRequest(
         baseRequest,
-        [BrunoVariableType.Environment, BrunoVariableType.Collection],
+        [
+            BrunoVariableType.Environment,
+            BrunoVariableType.Collection,
+            BrunoVariableType.ProcessEnv,
+        ],
     );
 
     if (variableRelatedFunction == undefined) {
         return undefined;
+    }
+
+    if (variableRelatedFunction.variableType == BrunoVariableType.ProcessEnv) {
+        return mapProcessEnvKeysToScriptCompletions(variableRelatedFunction, [
+            { collection },
+        ]);
     }
 
     return variableRelatedFunction.variableType == BrunoVariableType.Collection
@@ -67,11 +79,25 @@ export async function handleCompletionRequestForJsFileInContextRoot({
 
     const variableRelatedFunction = getVariableRelatedFunctionForRequest(
         baseRequest,
-        [BrunoVariableType.Environment],
+        [BrunoVariableType.Environment, BrunoVariableType.ProcessEnv],
     );
 
     if (variableRelatedFunction == undefined) {
         return undefined;
+    }
+
+    if (variableRelatedFunction.variableType == BrunoVariableType.ProcessEnv) {
+        const collectionNames = getCollectionNamesForDisplay(collections);
+
+        return mapProcessEnvKeysToScriptCompletions(
+            variableRelatedFunction,
+            collections.map(({ collection }) => ({
+                collection,
+                collectionName: collectionNames.get(
+                    collection.getRootDirectory(),
+                ),
+            })),
+        );
     }
 
     return getCompletionsForEnvVariables(

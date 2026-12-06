@@ -21,6 +21,7 @@ import { createCollectionDirectoryInstance } from "./createCollectionDirectoryIn
 import { getFileSystemDataPath } from "./fileSystemDataUtils";
 import { getCollectionItemForFile } from "./getCollectionItem";
 import { dirname } from "path";
+import { readProcessEnvFile } from "./readProcessEnvFile";
 
 export async function registerMissingCollectionsAndTheirItems<T>(
     collectionRegistry: CollectionRegistry<T>,
@@ -226,10 +227,15 @@ async function createCollectionInstance<T>(
         format,
     );
 
-    return new Collection(
+    const collection = new Collection(
         rootFolderItem,
         additionalData,
         additionalContextRoots ?? [],
         format,
     );
+    collection.setProcessEnvFile(
+        await readProcessEnvFile(rootFolderItem.getPath()),
+    );
+
+    return collection;
 }
