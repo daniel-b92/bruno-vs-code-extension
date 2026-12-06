@@ -67,6 +67,7 @@ export * from "./fileParsing/external/yamlFormat/parseCollectionSettingsFile";
 export * from "./fileParsing/external/yamlFormat/parseRequestFile";
 export * from "./fileParsing/external/yamlFormat/parseAppFile";
 export * from "./fileParsing/external/yamlFormat/parseYamlEnvironmentFile";
+export * from "./fileParsing/external/yamlFormat/parseYamlWorkspaceFile";
 export * from "./fileParsing/external/yamlFormat/parseInfoFromYamlFile";
 export * from "./fileParsing/external/yamlFormat/getScriptBlocksFromYamlFile";
 export * from "./fileParsing/external/yamlFormat/getVariableScopeSectionsFromYamlFile";
@@ -94,6 +95,8 @@ export * from "./fileParsing/external/yamlFormat/constants/environmentFileConsta
 // model
 export * from "./baseModel/collection";
 export * from "./baseModel/collectionDirectory";
+export * from "./baseModel/brunoWorkspace";
+export * from "./baseModel/environmentInheritance";
 export * from "./baseModel/interfaces";
 export * from "./fileSystemCache/internal/getAdditionalCollectionData";
 export * from "./baseModel/files/brunoRequestFile";

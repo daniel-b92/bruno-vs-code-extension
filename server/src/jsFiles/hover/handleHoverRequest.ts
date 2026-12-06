@@ -7,14 +7,11 @@ import {
 import { getContentForStaticScriptVarsReferences } from "../../shared/variables/getHoverForBrunoVariable";
 import { getVariableRelatedFunctionForRequest } from "../shared/getVariableRelatedFunctionForRequest";
 import { getMatchingEnvDefinitionsForCollections } from "../shared/getMatchingEnvDefinitionsForCollections";
+import { getMatchingGlobalEnvDefinitionsForCollections } from "../shared/getMatchingGlobalEnvDefinitionsForCollections";
+import { getCollectionsWithProcessEnvFiles } from "../shared/getCollectionsWithProcessEnvFiles";
 import { getStaticCollectionVariableDefinitions } from "../shared/getStaticCollectionVariableDefinitions";
 import { Hover } from "vscode-languageserver";
-import { getCollectionNamesForDisplay } from "../shared/getCollectionNamesForDisplay";
 import { getHoverForProcessEnvVariable } from "../../shared/variables/processEnvVariables/getHoverForProcessEnvVariable";
-
-type VariableRelatedFunction = NonNullable<
-    ReturnType<typeof getVariableRelatedFunctionForRequest>
->;
 
 export function handleHoverRequest({
     baseRequest,
@@ -27,6 +24,7 @@ export function handleHoverRequest({
         baseRequest,
         [
             BrunoVariableType.Environment,
+            BrunoVariableType.Global,
             BrunoVariableType.Collection,
             BrunoVariableType.ProcessEnv,
         ],
@@ -48,6 +46,18 @@ export function handleHoverRequest({
         );
     }
 
+    if (variableRelatedFunction.variableType == BrunoVariableType.Global) {
+        return toHover(
+            getHoverContentForStaticEnvVariables(
+                getMatchingGlobalEnvDefinitionsForCollections(
+                    [{ collection, configuredEnvironmentName }],
+                    variableRelatedFunction.variable.name,
+                ),
+                { isGlobal: true },
+            ),
+        );
+    }
+
     return toHover(
         variableRelatedFunction.variableType == BrunoVariableType.Collection
             ? getContentForStaticScriptVarsReferences(
@@ -58,10 +68,12 @@ export function handleHoverRequest({
                   ),
                   variableRelatedFunction.type,
               )
-            : getContentForEnvVariables(
-                  variableRelatedFunction,
-                  [{ collection, configuredEnvironmentName }],
-                  { showCollectionNames: false },
+            : getHoverContentForStaticEnvVariables(
+                  getMatchingEnvDefinitionsForCollections(
+                      [{ collection, configuredEnvironmentName }],
+                      variableRelatedFunction.variable.name,
+                      false,
+                  ),
               ),
     );
 }
@@ -74,7 +86,11 @@ export async function handleHoverRequestForJsFileInContextRoot({
 }: JsFileInContextRootRequest) {
     const variableRelatedFunction = getVariableRelatedFunctionForRequest(
         baseRequest,
-        [BrunoVariableType.Environment, BrunoVariableType.ProcessEnv],
+        [
+            BrunoVariableType.Environment,
+            BrunoVariableType.Global,
+            BrunoVariableType.ProcessEnv,
+        ],
     );
 
     if (variableRelatedFunction == undefined) {
@@ -86,37 +102,32 @@ export async function handleHoverRequestForJsFileInContextRoot({
     }
 
     if (variableRelatedFunction.variableType == BrunoVariableType.ProcessEnv) {
-        const collectionNames = getCollectionNamesForDisplay(collections);
-
         return getHoverForProcessEnvVariable(
-            collections.map(({ collection }) => ({
-                collection,
-                collectionName: collectionNames.get(
-                    collection.getRootDirectory(),
-                ),
-            })),
+            getCollectionsWithProcessEnvFiles(collections),
             variableRelatedFunction.variable.name,
             baseRequest.filePath,
         );
     }
 
-    return toHover(
-        getContentForEnvVariables(variableRelatedFunction, collections, {
-            showCollectionNames: true,
-        }),
-    );
-}
+    if (variableRelatedFunction.variableType == BrunoVariableType.Global) {
+        return toHover(
+            getHoverContentForStaticEnvVariables(
+                getMatchingGlobalEnvDefinitionsForCollections(
+                    collections,
+                    variableRelatedFunction.variable.name,
+                ),
+                { isGlobal: true },
+            ),
+        );
+    }
 
-function getContentForEnvVariables(
-    { variable }: VariableRelatedFunction,
-    collections: JsFileInContextRootRequest["collections"],
-    { showCollectionNames }: { showCollectionNames: boolean },
-) {
-    return getHoverContentForStaticEnvVariables(
-        getMatchingEnvDefinitionsForCollections(
-            collections,
-            variable.name,
-            showCollectionNames,
+    return toHover(
+        getHoverContentForStaticEnvVariables(
+            getMatchingEnvDefinitionsForCollections(
+                collections,
+                variableRelatedFunction.variable.name,
+                true,
+            ),
         ),
     );
 }

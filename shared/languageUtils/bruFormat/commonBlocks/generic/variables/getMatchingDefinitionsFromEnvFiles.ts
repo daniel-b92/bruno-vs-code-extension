@@ -1,7 +1,11 @@
-import { ReadyOnlyCollection } from "../../../../..";
+import { EnvironmentSource } from "../../../../..";
 
+/**
+ * The source is either a collection or a Bruno workspace (for global environments).
+ * Without a configured environment, no environment is marked as selected or inherited.
+ */
 export function getMatchingDefinitionsFromEnvFiles(
-    collection: ReadyOnlyCollection<unknown>,
+    collection: EnvironmentSource,
     variableNameForFiltering?: string,
     environmentName?: string,
 ) {

@@ -8,6 +8,7 @@ import { mapVariablesToCompletions } from "./mapVariablesToCompletions";
 import { VariableSectionRequest } from "./interfaces";
 import { getAllVariableReferences } from "./getAllVariableReferences";
 import { mapProcessEnvKeysToScriptCompletions } from "./processEnvVariables/mapProcessEnvVariablesToCompletions";
+import { toStaticEnvVariablesForCompletion } from "../environmentVariables/staticEnvVariableCompletionUtils";
 
 export function getCompletionsForVariableInCodeSection(
     fullRequest: VariableSectionRequest,
@@ -57,26 +58,20 @@ function getResultsForVariable(
     }
 
     const {
-        staticReferences: { fromEnvironmentFiles, fromScriptVariableBlocks },
+        staticReferences: {
+            fromEnvironmentFiles,
+            fromGlobalEnvironmentFiles,
+            fromScriptVariableBlocks,
+        },
         dynamicReferences: { withinSameFile, fromOtherFiles },
     } = allRefs;
 
     return mapVariablesToCompletions(
         {
-            staticEnvVariables: fromEnvironmentFiles.map(
-                ({
-                    file,
-                    matchingVariables,
-                    isConfiguredEnv,
-                    inheritedByEnvironmentName,
-                }) => ({
-                    environmentFile: file,
-                    matchingVariableKeys: matchingVariables.map(
-                        ({ key }) => key,
-                    ),
-                    isConfiguredEnv,
-                    inheritedByEnvironmentName,
-                }),
+            staticEnvVariables:
+                toStaticEnvVariablesForCompletion(fromEnvironmentFiles),
+            staticGlobalEnvVariables: toStaticEnvVariablesForCompletion(
+                fromGlobalEnvironmentFiles,
             ),
             staticScriptVariables: fromScriptVariableBlocks,
             dynamicVariables: {

@@ -42,7 +42,11 @@ export function getHoverForBrunoVariable(
     }
 
     const {
-        staticReferences: { fromEnvironmentFiles, fromScriptVariableBlocks },
+        staticReferences: {
+            fromEnvironmentFiles,
+            fromGlobalEnvironmentFiles,
+            fromScriptVariableBlocks,
+        },
         dynamicReferences,
     } = allRefs;
 
@@ -77,14 +81,20 @@ export function getHoverForBrunoVariable(
               variableType,
           );
 
-    const contentForStaticReferences = (
-        getHoverContentForStaticEnvVariables(fromEnvironmentFiles) ?? ""
-    ).concat(
-        getContentForStaticScriptVarsReferences(
-            staticRefsForScriptVariables,
-            referenceType,
-        ) ?? "",
-    );
+    const contentForStaticReferences = [
+        getHoverContentForStaticEnvVariables(fromEnvironmentFiles),
+        getHoverContentForStaticEnvVariables(fromGlobalEnvironmentFiles, {
+            isGlobal: true,
+        }),
+    ]
+        .filter((content) => content !== undefined)
+        .join(getLineBreak().repeat(2))
+        .concat(
+            getContentForStaticScriptVarsReferences(
+                staticRefsForScriptVariables,
+                referenceType,
+            ) ?? "",
+        );
 
     const resultingMarkdownString: MarkupContent | undefined =
         contentForDynamicReferences && contentForStaticReferences

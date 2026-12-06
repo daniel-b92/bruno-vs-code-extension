@@ -1,17 +1,62 @@
 import { parse } from "path";
-import { VariableReferenceType } from "@global_shared";
+import {
+    getMatchingDefinitionsFromEnvFiles,
+    VariableReferenceType,
+} from "@global_shared";
 
-/** The prefix for the description of completion items for persistent environment variables. Write and delete functions are marked with a warning. */
+/** The definitions of environment variables that match a variable, for the environments of a collection or the global environments of a Bruno workspace. */
+export type MatchingEnvDefinitions = ReturnType<
+    typeof getMatchingDefinitionsFromEnvFiles
+>;
+
+/** The variables that are defined in environment files, in the form that is needed for mapping them to completion items. */
+export interface StaticEnvVariablesForCompletion {
+    environmentFile: string;
+    matchingVariableKeys: string[];
+    /** The keys of the variables that are secret. For them, the keys are known, but never the values. */
+    secretVariableKeys?: string[];
+    isConfiguredEnv: boolean;
+    inheritedByEnvironmentName?: string;
+}
+
+export function toStaticEnvVariablesForCompletion(
+    matches: MatchingEnvDefinitions,
+): StaticEnvVariablesForCompletion[] {
+    return matches.map(
+        ({
+            file,
+            matchingVariables,
+            isConfiguredEnv,
+            inheritedByEnvironmentName,
+        }) => ({
+            environmentFile: file,
+            matchingVariableKeys: matchingVariables.map(({ key }) => key),
+            secretVariableKeys: matchingVariables
+                .filter(({ secret }) => secret)
+                .map(({ key }) => key),
+            isConfiguredEnv,
+            inheritedByEnvironmentName,
+        }),
+    );
+}
+
+/**
+ * The prefix for the description of completion items for persistent environment variables. Write and delete functions are marked with a warning.
+ * Global environments are the ones of a Bruno workspace.
+ */
 export function getEnvironmentDescriptionPrefix(
     referenceType: VariableReferenceType,
+    isGlobal = false,
 ) {
+    const name = isGlobal ? "Global env" : "Env";
+
     switch (referenceType) {
         case VariableReferenceType.Write:
-            return "⚠ Env";
+            return `⚠ ${name}`;
         case VariableReferenceType.Delete:
-            return "⚠ Delete Env";
+            return `⚠ Delete ${name}`;
         default:
-            return "Env";
+            return name;
     }
 }
 
@@ -46,6 +91,7 @@ export function getSingleEnvironmentLabel(
 export function getEnvironmentWarning(
     referenceType: VariableReferenceType,
     environmentFiles: string[],
+    isGlobal = false,
 ) {
     if (referenceType == VariableReferenceType.Read) {
         return undefined;
@@ -56,8 +102,10 @@ export function getEnvironmentWarning(
             ? `env '${parse(environmentFiles[0]).name}'`
             : `${environmentFiles.length} environments`;
 
+    const kind = isGlobal ? "global environment" : "environment";
+
     // Only the active environment is affected at runtime, so the environments are only named as the places where the variable is defined.
     return referenceType == VariableReferenceType.Delete
-        ? `WARNING: Will delete the variable in the active environment (defined in ${environments})`
-        : `WARNING: Will overwrite persistent environment variable from ${environments}`;
+        ? `WARNING: Will delete the variable in the active ${kind} (defined in ${environments})`
+        : `WARNING: Will overwrite persistent ${kind} variable from ${environments}`;
 }

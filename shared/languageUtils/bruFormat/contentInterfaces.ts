@@ -16,7 +16,7 @@ export enum BrunoVariableType {
     Collection = "Collection",
     Folder = "Folder",
     Request = "Request",
-    /** A key of the `.env` file in the collection root directory (read-only). */
+    /** A key of the `.env` file in the collection root directory or in the folder of its Bruno workspace (read-only). */
     ProcessEnv = "ProcessEnv",
 }
 

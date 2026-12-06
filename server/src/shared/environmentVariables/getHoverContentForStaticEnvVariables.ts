@@ -10,13 +10,20 @@ export function getHoverContentForStaticEnvVariables(
             keyRange: Range;
             value: string;
             valueRange: Range;
+            /** The value of secret variables is never shown. */
+            secret?: true;
         }[];
         isConfiguredEnv: boolean;
         inheritedByEnvironmentName?: string;
-        /** If set for any match, an additional column for the collection is shown. */
+        /** If set for any match, an additional column for the collection (or the Bruno workspace, for global environments) is shown. */
         collectionName?: string;
     }[],
+    options?: {
+        /** For the global environments of a Bruno workspace. No environment can be configured for them, since all of them are treated equally. */
+        isGlobal?: boolean;
+    },
 ) {
+    const isGlobal = options?.isGlobal ?? false;
     if (matches.length == 0) {
         return undefined;
     }
@@ -24,13 +31,22 @@ export function getHoverContentForStaticEnvVariables(
     const showCollectionColumn = matches.some(
         ({ collectionName }) => collectionName !== undefined,
     );
-    const tableHeader = showCollectionColumn
-        ? `| value | collection | environment | configured |
-| :--------------- | :----------------: | :----------------: | :----------------: | ${getLineBreak()}`
-        : `| value | environment | configured |
-| :--------------- | :----------------: | :----------------: | ${getLineBreak()}`;
+    const scopeColumn = showCollectionColumn
+        ? ` ${isGlobal ? "workspace" : "collection"} |`
+        : "";
+    const scopeColumnSeparator = showCollectionColumn
+        ? " :----------------: |"
+        : "";
+    const configuredColumn = isGlobal ? "" : " configured |";
+    const configuredColumnSeparator = isGlobal ? "" : " :----------------: |";
+    const tableHeader = `| value |${scopeColumn} environment |${configuredColumn}
+| :--------------- |${scopeColumnSeparator} :----------------: |${configuredColumnSeparator} ${getLineBreak()}`;
 
-    return "**Persistent environment variable references:**".concat(
+    return (
+        isGlobal
+            ? "**Global environment variable definitions:**"
+            : "**Persistent environment variable references:**"
+    ).concat(
         getLineBreak(),
         tableHeader,
         matches
@@ -49,8 +65,8 @@ export function getHoverContentForStaticEnvVariables(
 
                     return matchingVariables
                         .map(
-                            ({ value }) =>
-                                `| ${wrapInCodeSpan(value)} | ${showCollectionColumn ? `${wrapInCodeSpan(collectionName ?? "")} | ` : ""}${wrapInCodeSpan(environmentColumnText)} | ${isConfiguredEnv ? "&#x2611;" : "-"} |`,
+                            ({ value, secret }) =>
+                                `| ${secret ? "_secret_" : wrapInCodeSpan(value)} | ${showCollectionColumn ? `${wrapInCodeSpan(collectionName ?? "")} | ` : ""}${wrapInCodeSpan(environmentColumnText)} |${isGlobal ? "" : ` ${isConfiguredEnv ? "&#x2611;" : "-"} |`}`,
                         )
                         .join(getLineBreak());
                 },

@@ -175,7 +175,7 @@ function isInDirectoryOrSubdirectory(path: string, directory: string) {
     return !relativePath.startsWith("..") && !isAbsolute(relativePath);
 }
 
-async function globFilesInWorkspaces(
+export async function globFilesInWorkspaces(
     workspaceFolders: string[],
     fileName: string,
 ) {

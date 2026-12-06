@@ -4,10 +4,13 @@ import {
     Range,
 } from "@global_shared";
 import { CompletionItem, CompletionItemKind } from "vscode-languageserver";
-import { TypedCollection } from "../..";
 import { VariableSpecificRequestData } from "../../interfaces";
 import { GetTextEditForVariableCompletion } from "../mapVariablesToCompletions";
-import { getProcessEnvKeysForCollections } from "./getProcessEnvKeysForCollections";
+import {
+    CollectionWithProcessEnvFiles,
+    getProcessEnvKeysForCollections,
+    ProcessEnvKeySource,
+} from "./getProcessEnvKeysForCollections";
 
 /**
  * Whether the name that was typed in a variable reference (e.g. `{{process.env.AP`) refers to the keys of the `.env` file.
@@ -29,7 +32,7 @@ export function mapProcessEnvVariablesToCompletions(
         variable: { name, start, end },
         documentLineBreak,
     }: Pick<VariableSpecificRequestData, "variable" | "documentLineBreak">,
-    collection: Pick<TypedCollection, "getProcessEnvFile">,
+    collection: CollectionWithProcessEnvFiles["collection"],
     getTextEditForCompletion: GetTextEditForVariableCompletion,
     /** Whether the reference is within a single-quoted string, in which a single quote must not be inserted. */
     isInsideSingleQuotedString = false,
@@ -38,22 +41,24 @@ export function mapProcessEnvVariablesToCompletions(
         return [];
     }
 
-    return getProcessEnvKeysForCollections([{ collection }]).map(({ key }) => ({
-        label: getProcessEnvVariableReferenceText(key),
-        // The bracket notation (for keys with a dot) must still match what was typed with the dot notation.
-        filterText: `${PROCESS_ENV_PREFIX}${key}`,
-        labelDetails: { description: ".env" },
-        kind: CompletionItemKind.Variable,
-        sortText: `p_${key}`,
-        textEdit: getTextEditForCompletion(
-            getProcessEnvVariableReferenceText(
-                key,
-                isInsideSingleQuotedString ? '"' : "'",
+    return getProcessEnvKeysForCollections([{ collection }]).map(
+        ({ key, sources }) => ({
+            label: getProcessEnvVariableReferenceText(key),
+            // The bracket notation (for keys with a dot) must still match what was typed with the dot notation.
+            filterText: `${PROCESS_ENV_PREFIX}${key}`,
+            labelDetails: { description: getSourcesDescription(sources) },
+            kind: CompletionItemKind.Variable,
+            sortText: `p_${key}`,
+            textEdit: getTextEditForCompletion(
+                getProcessEnvVariableReferenceText(
+                    key,
+                    isInsideSingleQuotedString ? '"' : "'",
+                ),
+                new Range(start, end),
+                documentLineBreak,
             ),
-            new Range(start, end),
-            documentLineBreak,
-        ),
-    }));
+        }),
+    );
 }
 
 /**
@@ -62,29 +67,55 @@ export function mapProcessEnvVariablesToCompletions(
  */
 export function mapProcessEnvKeysToScriptCompletions(
     { variable: { start, end } }: Pick<VariableSpecificRequestData, "variable">,
-    collections: {
-        collection: Pick<TypedCollection, "getProcessEnvFile">;
-        collectionName?: string;
-    }[],
+    collections: CollectionWithProcessEnvFiles[],
 ): CompletionItem[] {
     return getProcessEnvKeysForCollections(collections).map(
         ({ key, sources }) => {
-            const collectionNames = sources.flatMap(({ collectionName }) =>
-                collectionName === undefined ? [] : [collectionName],
-            );
-
             return {
                 label: key,
-                labelDetails: {
-                    description:
-                        collectionNames.length == 0
-                            ? ".env"
-                            : `.env (${collectionNames.join(", ")})`,
-                },
+                labelDetails: { description: getSourcesDescription(sources) },
                 kind: CompletionItemKind.Variable,
                 sortText: `p_${key}`,
                 textEdit: { newText: key, range: new Range(start, end) },
             };
         },
     );
+}
+
+/**
+ * `.env` for the file of a collection, `workspace .env` for the file of a Bruno workspace.
+ * If the key is defined in both kinds of files, both are named (together with the names of the collections and Bruno workspaces, if they are known).
+ */
+function getSourcesDescription(sources: ProcessEnvKeySource[]) {
+    const collectionSources = sources.filter(
+        ({ isBrunoWorkspaceFile }) => !isBrunoWorkspaceFile,
+    );
+    const workspaceSources = sources.filter(
+        ({ isBrunoWorkspaceFile }) => isBrunoWorkspaceFile,
+    );
+    const collectionNames = collectionSources.flatMap(({ collectionName }) =>
+        collectionName === undefined ? [] : [collectionName],
+    );
+    const workspaceNames = workspaceSources.flatMap(({ brunoWorkspaceName }) =>
+        brunoWorkspaceName === undefined ? [] : [brunoWorkspaceName],
+    );
+
+    if (collectionSources.length == 0) {
+        return workspaceNames.length == 0
+            ? "workspace .env"
+            : `workspace .env (${workspaceNames.join(", ")})`;
+    }
+
+    if (workspaceSources.length > 0) {
+        return `.env (${[
+            ...(collectionNames.length > 0 ? collectionNames : ["collection"]),
+            ...(workspaceNames.length > 0
+                ? workspaceNames.map((name) => `workspace ${name}`)
+                : ["workspace"]),
+        ].join(", ")})`;
+    }
+
+    return collectionNames.length == 0
+        ? ".env"
+        : `.env (${collectionNames.join(", ")})`;
 }

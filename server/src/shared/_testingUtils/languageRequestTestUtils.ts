@@ -1,5 +1,6 @@
 import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
 import {
+    CollectionOptions,
     createCollectionWithParsedFiles,
     ParsedCollectionFile,
 } from "@global_shared/_testingUtils";
@@ -10,10 +11,8 @@ import { handleHoverRequest as handleBruHoverRequest } from "../../bruFiles/hove
 import { handleCompletionRequest as handleYamlCompletionRequest } from "../../yamlFiles/completions/handleCompletionRequest";
 import { handleHoverRequest as handleYamlHoverRequest } from "../../yamlFiles/hover/handleHoverRequest";
 
-export interface RequestOptions {
-    /** If set, the collection has a `.env` file in its root directory with these keys. */
-    processEnvKeys?: string[];
-}
+/** The options of the collection, e.g. the keys of its `.env` file or the Bruno workspace that lists it. */
+export type RequestOptions = CollectionOptions;
 
 /** Marks the position, at which the language feature is requested. */
 export const CURSOR = "§";
@@ -85,7 +84,7 @@ function getLanguageRequest(
             [source, ...otherFiles],
             format,
             undefined,
-            options?.processEnvKeys,
+            options,
         );
 
     return {

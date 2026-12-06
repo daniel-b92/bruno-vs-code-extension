@@ -37,6 +37,11 @@ export class CollectionWatcher {
         watcher: Watcher;
     }[] = [];
 
+    private brunoWorkspaceWatchers: {
+        rootDirectory: string;
+        watcher: Watcher;
+    }[] = [];
+
     public startWatchingCollection(rootDirectory: string) {
         this.logger?.info(
             `${
@@ -63,66 +68,153 @@ export class CollectionWatcher {
                 depth: 100,
                 recursive: true,
             },
-            async (event, path) => {
-                switch (event as unknown as WatcherTargetEvent) {
-                    case WatcherTargetEvent.ADD:
-                        this.logger?.debug(
-                            `${this.preMessageForLogging} Creation event for file '${path}'.`,
-                        );
+            (event, path) => this.handleWatcherEvent(event, path),
+        );
 
+        this.watchers.push({ rootDirectory, watcher });
+    }
+
+    private async handleWatcherEvent(
+        event: unknown,
+        path: string,
+        /** Paths for which the function returns `false` are not reported. */
+        shouldReport: (path: string) => boolean = () => true,
+    ) {
+        if (!shouldReport(path)) {
+            return;
+        }
+
+        switch (event as WatcherTargetEvent) {
+            case WatcherTargetEvent.ADD:
+                this.logger?.debug(
+                    `${this.preMessageForLogging} Creation event for file '${path}'.`,
+                );
+
+                this.fileChangedEmitter.post({
+                    path,
+                    changeType: FileChangeType.Created,
+                });
+
+                break;
+
+            case WatcherTargetEvent.ADD_DIR:
+                const descendants = await glob(
+                    `${convertToGlobPattern(path)}/**/*`,
+                    { absolute: true },
+                );
+
+                this.logger?.debug(
+                    `${this.preMessageForLogging} Creation event for directory '${path}' with a total of ${descendants.length} descendants.`,
+                );
+
+                // When renaming a directory with descendant items, the file system watcher only sends a notification that a directory has been created.
+                // It shouldn't hurt to additionally send a notification for each descendant item here (even if it may in some cases be sent multiple times, then).
+                [path]
+                    .concat(descendants)
+                    .filter(shouldReport)
+                    .forEach((path) => {
                         this.fileChangedEmitter.post({
                             path,
                             changeType: FileChangeType.Created,
                         });
+                    });
+                break;
 
-                        break;
+            case WatcherTargetEvent.CHANGE:
+                this.logger?.debug(
+                    `${this.preMessageForLogging} Modification event for path '${path}'.`,
+                );
 
-                    case WatcherTargetEvent.ADD_DIR:
-                        const descendants = await glob(
-                            `${convertToGlobPattern(path)}/**/*`,
-                            { absolute: true },
-                        );
+                this.fileChangedEmitter.post({
+                    path,
+                    changeType: FileChangeType.Modified,
+                });
+                break;
 
-                        this.logger?.debug(
-                            `${this.preMessageForLogging} Creation event for directory '${path}' with a total of ${descendants.length} descendants.`,
-                        );
+            case WatcherTargetEvent.UNLINK:
+            case WatcherTargetEvent.UNLINK_DIR:
+                this.logger?.debug(
+                    `${this.preMessageForLogging} Deletion event for path '${path}'.`,
+                );
+                this.fileChangedEmitter.post({
+                    path,
+                    changeType: FileChangeType.Deleted,
+                });
+                break;
+        }
+    }
 
-                        // When renaming a directory with descendant items, the file system watcher only sends a notification that a directory has been created.
-                        // It shouldn't hurt to additionally send a notification for each descendant item here (even if it may in some cases be sent multiple times, then).
-                        [path].concat(descendants).forEach((path) => {
-                            this.fileChangedEmitter.post({
-                                path,
-                                changeType: FileChangeType.Created,
-                            });
-                        });
-                        break;
-
-                    case WatcherTargetEvent.CHANGE:
-                        this.logger?.debug(
-                            `${this.preMessageForLogging} Modification event for path '${path}'.`,
-                        );
-
-                        this.fileChangedEmitter.post({
-                            path,
-                            changeType: FileChangeType.Modified,
-                        });
-                        break;
-
-                    case WatcherTargetEvent.UNLINK:
-                    case WatcherTargetEvent.UNLINK_DIR:
-                        this.logger?.debug(
-                            `${this.preMessageForLogging} Deletion event for path '${path}'.`,
-                        );
-                        this.fileChangedEmitter.post({
-                            path,
-                            changeType: FileChangeType.Deleted,
-                        });
-                        break;
-                }
-            },
+    /**
+     * Watches a Bruno workspace, but only reports the paths for which `isRelevantPath` returns `true`.
+     * The collections within the workspace folder should not be relevant, since they are watched on their own.
+     *
+     * @returns A promise that resolves when the initial scan has finished, i.e. when changes are reliably reported.
+     */
+    public startWatchingBrunoWorkspace(
+        rootDirectory: string,
+        isRelevantPath: (path: string) => boolean,
+    ): Promise<void> {
+        this.logger?.info(
+            `${
+                this.preMessageForLogging
+            } Starting to watch Bruno workspace '${basename(
+                rootDirectory,
+            )}' for changes.`,
         );
 
-        this.watchers.push({ rootDirectory, watcher });
+        if (
+            !this.isWithinWorkspaceFolders(rootDirectory) ||
+            this.brunoWorkspaceWatchers.some(
+                ({ rootDirectory: watched }) =>
+                    normalizePath(watched) == normalizePath(rootDirectory),
+            )
+        ) {
+            return Promise.resolve();
+        }
+
+        const watcher = new Watcher(
+            rootDirectory,
+            {
+                ignoreInitial: true,
+                debounce: 300,
+                // The relevant files are within the root or its `environments` folder (`environments/<name>.yml`).
+                // With a depth of 1, the watcher does not watch the folders within them (e.g. the collections or `node_modules`).
+                // The watcher's `ignore` option is not used, since it stops the events of the `environments` folder.
+                depth: 1,
+                recursive: true,
+            },
+            (event, path) =>
+                this.handleWatcherEvent(event, path, isRelevantPath),
+        );
+
+        this.brunoWorkspaceWatchers.push({ rootDirectory, watcher });
+
+        return new Promise((resolve) => {
+            if (watcher.isReady()) {
+                resolve();
+            } else {
+                watcher.once("ready", () => resolve());
+            }
+        });
+    }
+
+    public stopWatchingBrunoWorkspace(rootDirectory: string) {
+        const index = this.brunoWorkspaceWatchers.findIndex(
+            ({ rootDirectory: watched }) =>
+                normalizePath(watched) == normalizePath(rootDirectory),
+        );
+
+        if (index >= 0) {
+            this.logger?.info(
+                `${
+                    this.preMessageForLogging
+                } Will stop watching Bruno workspace '${basename(
+                    rootDirectory,
+                )}' for changes.`,
+            );
+
+            this.brunoWorkspaceWatchers.splice(index, 1)[0].watcher.close();
+        }
     }
 
     public stopWatchingCollection(path: string) {
@@ -152,7 +244,9 @@ export class CollectionWatcher {
     public dispose() {
         this.fileChangeEmitterContext.done();
 
-        for (const { watcher } of this.watchers.splice(0)) {
+        for (const { watcher } of this.watchers
+            .splice(0)
+            .concat(this.brunoWorkspaceWatchers.splice(0))) {
             watcher.close();
         }
 
