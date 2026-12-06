@@ -1,11 +1,11 @@
 import {
     convertToGlobPattern,
-    getBrunoWorkspacePathKind,
     FileChangedEvent,
     FileChangeType,
     Logger,
     normalizePath,
 } from "..";
+import { getBrunoWorkspacePathKind } from "../fileSystemCache/internal/brunoWorkspaces/brunoWorkspacePaths";
 import { basename } from "path";
 import { glob } from "glob";
 import { Evt } from "evt";
@@ -148,8 +148,10 @@ export class CollectionWatcher {
     /**
      * Watches only the files of a Bruno workspace that are relevant for the extension (see `getBrunoWorkspacePathKind`).
      * The collections within the workspace folder are not reported, since they are watched on their own.
+     *
+     * @returns A promise that resolves when the initial scan has finished, i.e. when changes are reliably reported.
      */
-    public startWatchingBrunoWorkspace(rootDirectory: string) {
+    public startWatchingBrunoWorkspace(rootDirectory: string): Promise<void> {
         this.logger?.info(
             `${
                 this.preMessageForLogging
@@ -165,7 +167,7 @@ export class CollectionWatcher {
                     normalizePath(watched) == normalizePath(rootDirectory),
             )
         ) {
-            return;
+            return Promise.resolve();
         }
 
         const watcher = new Watcher(
@@ -173,9 +175,10 @@ export class CollectionWatcher {
             {
                 ignoreInitial: true,
                 debounce: 300,
-                // The relevant files are at most two levels below the root (`environments/<name>.yml`).
+                // The relevant files are within the root or its `environments` folder (`environments/<name>.yml`).
+                // With a depth of 1, the watcher does not watch the folders within them (e.g. the collections or `node_modules`).
                 // The watcher's `ignore` option is not used, since it stops the events of the `environments` folder.
-                depth: 2,
+                depth: 1,
                 recursive: true,
             },
             (event, path) =>
@@ -191,6 +194,14 @@ export class CollectionWatcher {
         );
 
         this.brunoWorkspaceWatchers.push({ rootDirectory, watcher });
+
+        return new Promise((resolve) => {
+            if (watcher.isReady()) {
+                resolve();
+            } else {
+                watcher.once("ready", () => resolve());
+            }
+        });
     }
 
     public stopWatchingBrunoWorkspace(rootDirectory: string) {

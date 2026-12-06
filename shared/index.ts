@@ -33,8 +33,6 @@ export * from "./fileSystemCache/external/getDistinctTagsForCollection";
 export * from "./fileSystemCache/external/getPathsToIgnoreForCollections";
 export * from "./fileSystemCache/external/getExistingTags";
 export * from "./fileSystemCache/external/interfaces";
-export * from "./fileSystemCache/internal/brunoWorkspaces/resolveBrunoWorkspaceCollectionPaths";
-export * from "./fileSystemCache/internal/brunoWorkspaces/brunoWorkspacePaths";
 
 // file parsing - bru format
 export * from "./fileParsing/external/bruFormat/parseBruFile";

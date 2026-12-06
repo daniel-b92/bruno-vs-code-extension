@@ -11,8 +11,7 @@ import { getVariableRelatedFunctionForRequest } from "../shared/getVariableRelat
 import { getMatchingEnvDefinitionsForCollections } from "../shared/getMatchingEnvDefinitionsForCollections";
 import { getMatchingGlobalEnvDefinitionsForCollections } from "../shared/getMatchingGlobalEnvDefinitionsForCollections";
 import { getStaticCollectionVariableDefinitions } from "../shared/getStaticCollectionVariableDefinitions";
-import { getCollectionNamesForDisplay } from "../shared/getCollectionNamesForDisplay";
-import { hasMultipleBrunoWorkspaces } from "../shared/hasMultipleBrunoWorkspaces";
+import { getCollectionsWithProcessEnvFiles } from "../shared/getCollectionsWithProcessEnvFiles";
 import { mapProcessEnvKeysToScriptCompletions } from "../../shared/variables/processEnvVariables/mapProcessEnvVariablesToCompletions";
 import { CompletionItem } from "vscode-languageserver";
 
@@ -55,10 +54,15 @@ export async function handleCompletionRequest({
     }
 
     if (variableRelatedFunction.variableType == BrunoVariableType.Global) {
-        return getCompletionsForGlobalEnvVariables(
+        return getCompletionsForStaticEnvVariables(
             baseRequest,
             variableRelatedFunction,
-            [{ collection, configuredEnvironmentName }],
+            () =>
+                getMatchingGlobalEnvDefinitionsForCollections(
+                    [{ collection, configuredEnvironmentName }],
+                    undefined,
+                ),
+            { isGlobal: true },
             logger,
         );
     }
@@ -69,11 +73,16 @@ export async function handleCompletionRequest({
               collection,
               variableRelatedFunction,
           )
-        : getCompletionsForEnvVariables(
+        : getCompletionsForStaticEnvVariables(
               baseRequest,
               variableRelatedFunction,
-              [{ collection, configuredEnvironmentName }],
-              { showCollectionNames: false },
+              () =>
+                  getMatchingEnvDefinitionsForCollections(
+                      [{ collection, configuredEnvironmentName }],
+                      undefined,
+                      false,
+                  ),
+              undefined,
               logger,
           );
 }
@@ -103,49 +112,51 @@ export async function handleCompletionRequestForJsFileInContextRoot({
     }
 
     if (variableRelatedFunction.variableType == BrunoVariableType.ProcessEnv) {
-        const collectionNames = getCollectionNamesForDisplay(collections);
-
         return mapProcessEnvKeysToScriptCompletions(
             variableRelatedFunction,
-            collections.map(({ collection }) => ({
-                collection,
-                collectionName: collectionNames.get(
-                    collection.getRootDirectory(),
-                ),
-            })),
+            getCollectionsWithProcessEnvFiles(collections),
         );
     }
 
     if (variableRelatedFunction.variableType == BrunoVariableType.Global) {
-        return getCompletionsForGlobalEnvVariables(
+        return getCompletionsForStaticEnvVariables(
             baseRequest,
             variableRelatedFunction,
-            collections,
+            () =>
+                getMatchingGlobalEnvDefinitionsForCollections(
+                    collections,
+                    undefined,
+                ),
+            { isGlobal: true },
             logger,
         );
     }
 
-    return getCompletionsForEnvVariables(
+    return getCompletionsForStaticEnvVariables(
         baseRequest,
         variableRelatedFunction,
-        collections,
-        { showCollectionNames: true },
+        () =>
+            getMatchingEnvDefinitionsForCollections(
+                collections,
+                undefined,
+                true,
+            ),
+        undefined,
         logger,
     );
 }
 
-/** Creates exactly one completion item per variable name, regardless of how many global environments or Bruno workspaces define it. */
-function getCompletionsForGlobalEnvVariables(
+/** Creates exactly one completion item per variable name, regardless of how many environments, collections or Bruno workspaces define it. */
+function getCompletionsForStaticEnvVariables(
     { token }: LanguageFeatureBaseRequest,
     { type }: VariableRelatedFunction,
-    collections: JsFileInContextRootRequest["collections"],
+    getMatches: () => Parameters<
+        typeof mapStaticEnvVariablesFromMultipleCollectionsToCompletions
+    >[1],
+    options?: { isGlobal: true },
     logger?: Logger,
 ): CompletionItem[] {
-    const matches = getMatchingGlobalEnvDefinitionsForCollections(
-        collections,
-        undefined,
-        hasMultipleBrunoWorkspaces(collections),
-    );
+    const matches = getMatches();
 
     if (token.isCancellationRequested) {
         addLogEntryForCancellation(logger);
@@ -155,32 +166,7 @@ function getCompletionsForGlobalEnvVariables(
     return mapStaticEnvVariablesFromMultipleCollectionsToCompletions(
         type,
         matches,
-        { isGlobal: true },
-    );
-}
-
-/** Creates exactly one completion item per variable name, regardless of how many environments or collections define it. */
-function getCompletionsForEnvVariables(
-    { token }: LanguageFeatureBaseRequest,
-    { type }: VariableRelatedFunction,
-    collections: JsFileInContextRootRequest["collections"],
-    { showCollectionNames }: { showCollectionNames: boolean },
-    logger?: Logger,
-): CompletionItem[] | undefined {
-    const matches = getMatchingEnvDefinitionsForCollections(
-        collections,
-        undefined,
-        showCollectionNames,
-    );
-
-    if (token.isCancellationRequested) {
-        addLogEntryForCancellation(logger);
-        return [];
-    }
-
-    return mapStaticEnvVariablesFromMultipleCollectionsToCompletions(
-        type,
-        matches,
+        options,
     );
 }
 

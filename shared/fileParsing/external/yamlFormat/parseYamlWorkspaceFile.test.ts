@@ -29,9 +29,20 @@ collections:
     it.each([
         ["a different type", "info:\n  name: x\n  type: collection\n"],
         ["no type", "info:\n  name: x\n"],
+        ["no name", "info:\n  type: workspace\n"],
+        ["an empty name", 'info:\n  name: " "\n  type: workspace\n'],
         ["no info", "collections:\n  - path: a\n"],
         ["an empty file", ""],
         ["invalid yaml", "info: [\n  type: workspace"],
+        [
+            "duplicate keys",
+            "info:\n  type: workspace\ninfo:\n  type: workspace\n",
+        ],
+        ["an alias without an anchor", "info: *missing\n"],
+        [
+            "multiple documents",
+            "info:\n  type: workspace\n---\ninfo:\n  type: workspace\n",
+        ],
     ])("should return undefined for %s", (_, content) => {
         expect(parseYamlWorkspaceFile(content)).toBeUndefined();
     });
@@ -44,6 +55,7 @@ collections:
 
     it("should skip collections without a string path", () => {
         const result = parseYamlWorkspaceFile(`info:
+  name: x
   type: workspace
 collections:
   - name: no-path
@@ -54,13 +66,12 @@ collections:
 `);
 
         expect(result?.collectionPaths).toEqual(["valid"]);
-        expect(result?.name).toBeUndefined();
     });
 
     it("should ignore collections that are not a list", () => {
         expect(
             parseYamlWorkspaceFile(
-                "info:\n  type: workspace\ncollections: nope\n",
+                "info:\n  name: x\n  type: workspace\ncollections: nope\n",
             )?.collectionPaths,
         ).toEqual([]);
     });

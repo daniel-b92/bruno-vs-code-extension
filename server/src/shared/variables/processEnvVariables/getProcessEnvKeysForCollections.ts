@@ -5,6 +5,7 @@ export interface ProcessEnvKeySource {
     /** Whether the file is in the folder of a Bruno workspace (instead of the root directory of a collection). */
     isBrunoWorkspaceFile: boolean;
     collectionName?: string;
+    /** Only set for files of Bruno workspaces and only if the name of the workspace is relevant for the user. */
     brunoWorkspaceName?: string;
 }
 
@@ -20,6 +21,8 @@ export type CollectionWithProcessEnvFiles = {
         "getProcessEnvFile" | "getBrunoWorkspace"
     >;
     collectionName?: string;
+    /** The name that is shown for the `.env` file of the Bruno workspace of the collection (if any). */
+    brunoWorkspaceName?: string;
 };
 
 /**
@@ -56,12 +59,10 @@ export function getProcessEnvKeysForCollections(
         });
     }
 
-    for (const { collection } of collections) {
-        const brunoWorkspace = collection.getBrunoWorkspace();
-
-        addSources(brunoWorkspace?.getProcessEnvFile(), {
+    for (const { collection, brunoWorkspaceName } of collections) {
+        addSources(collection.getBrunoWorkspace()?.getProcessEnvFile(), {
             isBrunoWorkspaceFile: true,
-            brunoWorkspaceName: brunoWorkspace?.getName(),
+            brunoWorkspaceName,
         });
     }
 

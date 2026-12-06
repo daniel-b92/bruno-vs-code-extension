@@ -5,6 +5,7 @@ import { wrapInCodeSpan } from "../../markdown/wrapInCodeSpan";
 import {
     CollectionWithProcessEnvFiles,
     getProcessEnvKeysForCollections,
+    ProcessEnvKeySource,
 } from "./getProcessEnvKeysForCollections";
 
 /**
@@ -12,10 +13,7 @@ import {
  * The value is never part of the hover, since `.env` files usually contain secrets.
  */
 export function getHoverForProcessEnvVariable(
-    collections: (CollectionWithProcessEnvFiles & {
-        /** If set, the name is shown for each `.env` file of the collection. */
-        collectionName?: string;
-    })[],
+    collections: (CollectionWithProcessEnvFiles & {})[],
     key: string,
     sourceFilePath: string,
 ): Hover | undefined {
@@ -28,8 +26,8 @@ export function getHoverForProcessEnvVariable(
     }
 
     const files = match.sources.map(
-        ({ envFilePath, collectionName, brunoWorkspaceName }) =>
-            `[${wrapInCodeSpan(relative(dirname(sourceFilePath), envFilePath))}](${pathToFileURL(envFilePath).href})${getSourceLabel(collectionName, brunoWorkspaceName)}`,
+        (source) =>
+            `[${wrapInCodeSpan(relative(dirname(sourceFilePath), source.envFilePath))}](${pathToFileURL(source.envFilePath).href})${getSourceLabel(source)}`,
     );
 
     return {
@@ -43,12 +41,15 @@ export function getHoverForProcessEnvVariable(
     };
 }
 
-function getSourceLabel(
-    collectionName: string | undefined,
-    brunoWorkspaceName: string | undefined,
-) {
-    if (brunoWorkspaceName !== undefined) {
-        return ` (workspace ${wrapInCodeSpan(brunoWorkspaceName)})`;
+function getSourceLabel({
+    isBrunoWorkspaceFile,
+    collectionName,
+    brunoWorkspaceName,
+}: ProcessEnvKeySource) {
+    if (isBrunoWorkspaceFile) {
+        return brunoWorkspaceName === undefined
+            ? " (workspace)"
+            : ` (workspace ${wrapInCodeSpan(brunoWorkspaceName)})`;
     }
 
     return collectionName === undefined

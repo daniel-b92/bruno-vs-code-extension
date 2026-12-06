@@ -304,7 +304,9 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
             expect(text.indexOf("file:///collection/.env")).toBeLessThan(
                 text.indexOf("file:///workspace/.env"),
             );
-            expect(text).toContain("workspace `My workspace`");
+            // The name of the workspace is not relevant for a single collection.
+            expect(text).toContain("(workspace)");
+            expect(text).not.toContain("My workspace");
         });
 
         it("shows the workspace '.env' file in the hover of 'bru.getProcessEnv'", () => {

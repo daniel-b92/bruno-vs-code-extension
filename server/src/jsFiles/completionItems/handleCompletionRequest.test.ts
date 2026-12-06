@@ -207,6 +207,35 @@ describe("handleCompletionRequest for JS files", () => {
         ]);
     });
 
+    it("names the Bruno workspaces of '.env' files if the collections of a shared context root do not belong to the same one", async () => {
+        const result = await handleCompletionRequestForJsFileInContextRoot({
+            baseRequest: getRequestWithCursorInFirstString(
+                'bru.getProcessEnv("")',
+            ),
+            collections: ["First", "Second"].map((name, index) => ({
+                collection: createCollectionWithEnvironments(
+                    [],
+                    CollectionFormat.Bru,
+                    `/ws/col${index}`,
+                    {
+                        brunoWorkspace: createBrunoWorkspace({
+                            rootDirectory: `/${name}`,
+                            name,
+                            processEnvKeys: ["KEY"],
+                        }),
+                    },
+                ),
+            })),
+        });
+
+        expect(
+            result?.map(({ label, labelDetails }) => [
+                label,
+                labelDetails?.description,
+            ]),
+        ).toEqual([["KEY", "workspace .env (First, Second)"]]);
+    });
+
     it("returns undefined if the cursor is not within an env variable function", async () => {
         const result = await handleCompletionRequestForJsFileInContextRoot({
             baseRequest: getBaseRequest("const a = 1;", new Position(0, 3)),

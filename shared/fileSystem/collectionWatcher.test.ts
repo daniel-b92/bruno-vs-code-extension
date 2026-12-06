@@ -29,10 +29,9 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         disposables.push(watcher);
         watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
 
-        watcher.startWatchingBrunoWorkspace(folder);
-        // Gives the watcher time to finish its initial scan.
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await watcher.startWatchingBrunoWorkspace(folder);
 
+        // The irrelevant files are changed first, so their events (if reported wrongly) arrive no later than the ones of the relevant files.
         await writeFile(join(folder, "collections/a/request.bru"), "meta {}\n");
         await writeFile(join(folder, "collections/a/.env"), "A=2\n");
         await writeFile(
@@ -56,9 +55,6 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
                 reportedPaths.some((path) => normalizePath(path) == expected),
             ),
         );
-        // Gives events that would be reported wrongly time to arrive.
-        await new Promise((resolve) => setTimeout(resolve, 600));
-
         expect(
             [
                 ...new Set(reportedPaths.map((path) => normalizePath(path))),
@@ -77,8 +73,7 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         disposables.push(watcher);
         watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
 
-        watcher.startWatchingBrunoWorkspace(folder);
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await watcher.startWatchingBrunoWorkspace(folder);
 
         await mkdir(join(folder, "environments"));
         await writeFile(join(folder, "environments/dev.yml"), "name: dev\n");
@@ -92,7 +87,9 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
     it("does not report anything after the watcher was stopped", async () => {
         const folder = await createTemporaryDirectory({
             "workspace.yml": "info:\n  type: workspace\n",
+            "other/workspace.yml": "info:\n  type: workspace\n",
         });
+        const stoppedFolder = join(folder, "other");
         const reportedPaths: string[] = [];
         const watcher = new CollectionWatcher(Evt.create<FileChangedEvent>(), [
             folder,
@@ -100,13 +97,19 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         disposables.push(watcher);
         watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
 
-        watcher.startWatchingBrunoWorkspace(folder);
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        watcher.stopWatchingBrunoWorkspace(folder);
+        await Promise.all([
+            watcher.startWatchingBrunoWorkspace(folder),
+            watcher.startWatchingBrunoWorkspace(stoppedFolder),
+        ]);
+        watcher.stopWatchingBrunoWorkspace(stoppedFolder);
 
+        // The change in the watched folder is the signal that events of the stopped one would have arrived as well.
+        await writeFile(join(stoppedFolder, ".env"), "KEY=1\n");
         await writeFile(join(folder, ".env"), "KEY=1\n");
-        await new Promise((resolve) => setTimeout(resolve, 800));
+        await waitUntil(() => reportedPaths.length > 0);
 
-        expect(reportedPaths).toEqual([]);
+        expect(reportedPaths.map((path) => normalizePath(path))).toEqual([
+            normalizePath(join(folder, ".env")),
+        ]);
     });
 });

@@ -84,23 +84,35 @@ export function mapProcessEnvKeysToScriptCompletions(
 
 /**
  * `.env` for the file of a collection, `workspace .env` for the file of a Bruno workspace.
- * If the key is defined in both kinds of files, both are named (together with the collection names, if there are any).
+ * If the key is defined in both kinds of files, both are named (together with the names of the collections and Bruno workspaces, if they are known).
  */
 function getSourcesDescription(sources: ProcessEnvKeySource[]) {
     const collectionSources = sources.filter(
         ({ isBrunoWorkspaceFile }) => !isBrunoWorkspaceFile,
     );
-    const hasWorkspaceSource = collectionSources.length < sources.length;
+    const workspaceSources = sources.filter(
+        ({ isBrunoWorkspaceFile }) => isBrunoWorkspaceFile,
+    );
     const collectionNames = collectionSources.flatMap(({ collectionName }) =>
         collectionName === undefined ? [] : [collectionName],
     );
+    const workspaceNames = workspaceSources.flatMap(({ brunoWorkspaceName }) =>
+        brunoWorkspaceName === undefined ? [] : [brunoWorkspaceName],
+    );
 
     if (collectionSources.length == 0) {
-        return "workspace .env";
+        return workspaceNames.length == 0
+            ? "workspace .env"
+            : `workspace .env (${workspaceNames.join(", ")})`;
     }
 
-    if (hasWorkspaceSource) {
-        return `.env (${(collectionNames.length > 0 ? collectionNames : ["collection"]).concat("workspace").join(", ")})`;
+    if (workspaceSources.length > 0) {
+        return `.env (${[
+            ...(collectionNames.length > 0 ? collectionNames : ["collection"]),
+            ...(workspaceNames.length > 0
+                ? workspaceNames.map((name) => `workspace ${name}`)
+                : ["workspace"]),
+        ].join(", ")})`;
     }
 
     return collectionNames.length == 0

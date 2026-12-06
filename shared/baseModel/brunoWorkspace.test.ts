@@ -35,7 +35,6 @@ describe("BrunoWorkspace", () => {
             "b",
             "c",
         ]);
-        expect(workspace.getEnvironmentsExtending("c")).toEqual(["b"]);
     });
 
     it("replaces and removes environments by their path", () => {

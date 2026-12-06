@@ -31,7 +31,6 @@ describe("getProcessEnvKeysForCollections", () => {
                     {
                         envFilePath: "/workspace/.env",
                         isBrunoWorkspaceFile: true,
-                        brunoWorkspaceName: "My workspace",
                     },
                 ],
             },
@@ -41,9 +40,27 @@ describe("getProcessEnvKeysForCollections", () => {
                     {
                         envFilePath: "/workspace/.env",
                         isBrunoWorkspaceFile: true,
-                        brunoWorkspaceName: "My workspace",
                     },
                 ],
+            },
+        ]);
+    });
+
+    it("passes the name of the Bruno workspace to the sources of its file", () => {
+        const result = getProcessEnvKeysForCollections([
+            {
+                collection: getCollection("/ws/a", [], {
+                    processEnvKeys: ["W"],
+                }),
+                brunoWorkspaceName: "My workspace",
+            },
+        ]);
+
+        expect(result[0].sources).toEqual([
+            {
+                envFilePath: "/workspace/.env",
+                isBrunoWorkspaceFile: true,
+                brunoWorkspaceName: "My workspace",
             },
         ]);
     });

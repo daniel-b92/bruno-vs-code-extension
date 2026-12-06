@@ -3,17 +3,18 @@ import {
     normalizePath,
 } from "@global_shared";
 import { JsFileInContextRootRequest } from "../../shared";
+import { getBrunoWorkspaceNamesForDisplay } from "./getBrunoWorkspaceNamesForDisplay";
 
 /**
  * Returns the definitions of global environment variables for the Bruno workspaces of all given collections, sorted by workspace.
  * A workspace is only used once, even if multiple collections belong to it.
- * If `showWorkspaceNames` is set, the matches are assigned to the name of their workspace (in the field for the collection name of the matches).
+ * If the names of the workspaces are relevant (see `getBrunoWorkspaceNamesForDisplay`), the matches are assigned to them (in the field for the collection name of the matches).
  */
 export function getMatchingGlobalEnvDefinitionsForCollections(
     collections: JsFileInContextRootRequest["collections"],
     variableNameForFiltering: string | undefined,
-    showWorkspaceNames: boolean,
 ) {
+    const workspaceNames = getBrunoWorkspaceNamesForDisplay(collections);
     const brunoWorkspaces = new Map(
         collections.flatMap(({ collection }) => {
             const workspace = collection.getBrunoWorkspace();
@@ -24,9 +25,9 @@ export function getMatchingGlobalEnvDefinitionsForCollections(
         }),
     );
 
-    return [...brunoWorkspaces.values()]
-        .map((workspace) => ({
-            workspaceName: showWorkspaceNames ? workspace.getName() : undefined,
+    return [...brunoWorkspaces]
+        .map(([key, workspace]) => ({
+            workspaceName: workspaceNames.get(key),
             matches: getMatchingDefinitionsFromEnvFiles(
                 workspace,
                 variableNameForFiltering,

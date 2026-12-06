@@ -27,7 +27,6 @@ import {
     BrunoWorkspace,
     getFileContent,
     parseYamlWorkspaceFile,
-    resolveBrunoWorkspaceCollectionPaths,
 } from "../..";
 import { basename, dirname, join } from "path";
 import { isModifiedItemOutdated } from "../internal/isModifiedItemOutdated";
@@ -40,6 +39,7 @@ import {
 } from "../internal/readProcessEnvFile";
 import { BrunoWorkspaceRegistry } from "../internal/brunoWorkspaces/brunoWorkspaceRegistry";
 import { BrunoWorkspacePathKind } from "../internal/brunoWorkspaces/brunoWorkspacePaths";
+import { resolveBrunoWorkspaceCollectionPaths } from "../internal/brunoWorkspaces/resolveBrunoWorkspaceCollectionPaths";
 import { assignBrunoWorkspacesToCollections } from "../internal/brunoWorkspaces/assignBrunoWorkspacesToCollections";
 import { createGlobalEnvironmentFileInstance } from "../internal/yamlFormat/createYamlCollectionItems";
 import { LatestReadTracker } from "../internal/latestReadTracker";
@@ -169,7 +169,9 @@ export class CollectionItemProvider<T> {
     private hasInitialCacheLoadFinished = false;
     private notificationBatch: NotificationData<T>[] = [];
     private notificationSendEventTimer: NodeJS.Timeout | undefined = undefined;
-    private fileReadTracker = new LatestReadTracker();
+    // Separate trackers, since the `.env` file of a collection and of a Bruno workspace can be the same file.
+    private collectionFileReadTracker = new LatestReadTracker();
+    private brunoWorkspaceFileReadTracker = new LatestReadTracker();
     private readonly commonPreMessageForLogging = "[CollectionItemProvider]";
 
     public subscribeToUpdates(callback: (e: NotificationData<T>[]) => void) {
@@ -797,7 +799,7 @@ export class CollectionItemProvider<T> {
     }
 
     private async updateProcessEnvFile(collection: Collection<T>) {
-        await this.fileReadTracker.readLatest(
+        await this.collectionFileReadTracker.readLatest(
             join(collection.getRootDirectory(), PROCESS_ENV_FILE_NAME),
             () => readProcessEnvFile(collection.getRootDirectory()),
             (file) => collection.setProcessEnvFile(file),
@@ -836,7 +838,7 @@ export class CollectionItemProvider<T> {
                 break;
 
             case BrunoWorkspacePathKind.ProcessEnvFile:
-                await this.fileReadTracker.readLatest(
+                await this.brunoWorkspaceFileReadTracker.readLatest(
                     path,
                     () => readProcessEnvFile(workspace.getRootDirectory()),
                     (file) => workspace.setProcessEnvFile(file),
@@ -845,6 +847,7 @@ export class CollectionItemProvider<T> {
 
             case BrunoWorkspacePathKind.EnvironmentsFolder:
                 if (isDeletion) {
+                    this.brunoWorkspaceFileReadTracker.invalidateFilesIn(path);
                     workspace.clearEnvironments();
                 }
                 // Environments in a created folder are reported separately.
@@ -852,12 +855,17 @@ export class CollectionItemProvider<T> {
 
             case BrunoWorkspacePathKind.GlobalEnvironmentFile:
                 if (isDeletion) {
+                    this.brunoWorkspaceFileReadTracker.invalidate(path);
                     workspace.removeEnvironment(path);
                 } else {
-                    await this.fileReadTracker.readLatest(
+                    await this.brunoWorkspaceFileReadTracker.readLatest(
                         path,
                         () => createGlobalEnvironmentFileInstance(path),
-                        (file) => workspace.setEnvironment(file),
+                        (file) =>
+                            // The file does not exist anymore (e.g. it was deleted while the event was handled).
+                            file
+                                ? workspace.setEnvironment(file)
+                                : workspace.removeEnvironment(path),
                     );
                 }
                 break;
@@ -868,7 +876,7 @@ export class CollectionItemProvider<T> {
         workspace: BrunoWorkspace,
         workspaceFilePath: string,
     ) {
-        await this.fileReadTracker.readLatest(
+        await this.brunoWorkspaceFileReadTracker.readLatest(
             workspaceFilePath,
             async () => {
                 const content = await getFileContent(workspaceFilePath);
@@ -880,6 +888,9 @@ export class CollectionItemProvider<T> {
             (parsed) => {
                 // An unreadable or invalid file (e.g. in the middle of an edit) keeps the last known state.
                 if (!parsed) {
+                    this.logger?.debug(
+                        `${this.commonPreMessageForLogging} Ignoring the change of '${workspaceFilePath}', since it is unreadable or not valid. Keeping the last known state of the Bruno workspace.`,
+                    );
                     return;
                 }
 

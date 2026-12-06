@@ -1,6 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
 import { resolve } from "path";
-import { normalizePath } from "../../..";
 import { resolveBrunoWorkspaceCollectionPaths } from "./resolveBrunoWorkspaceCollectionPaths";
 
 describe("resolveBrunoWorkspaceCollectionPaths", () => {
@@ -17,10 +16,22 @@ describe("resolveBrunoWorkspaceCollectionPaths", () => {
                 absolute,
             ]),
         ).toEqual([
-            normalizePath(resolve(root, "collections/a")),
-            normalizePath(resolve(root, "collections/b")),
-            normalizePath(resolve("/other/legacy")),
-            normalizePath(absolute),
+            resolve(root, "collections/a"),
+            resolve(root, "collections/b"),
+            resolve("/other/legacy"),
+            absolute,
+        ]);
+    });
+
+    it("should trim the paths and accept backslashes as separators", () => {
+        expect(
+            resolveBrunoWorkspaceCollectionPaths(root, [
+                " collections\\a ",
+                "..\\other\\b",
+            ]),
+        ).toEqual([
+            resolve(root, "collections/a"),
+            resolve(root, "../other/b"),
         ]);
     });
 });

@@ -189,7 +189,7 @@ describe("handleHoverRequest for JS files: global environment variables", () => 
                 },
             ],
         });
-        const getText = async (...workspaces: (typeof other)[]) =>
+        const getText = async (...workspaces: (typeof other | undefined)[]) =>
             getHoverText(
                 await handleHoverRequestForJsFileInContextRoot({
                     baseRequest: getBaseRequest(
@@ -215,6 +215,60 @@ describe("handleHoverRequest for JS files: global environment variables", () => 
         expect(multiple).toContain("`Other`");
         expect(multiple).toContain("`My workspace`");
     });
+
+    it("shows the name of the workspace in a shared context root if only some of the collections belong to one", async () => {
+        const result = await handleHoverRequestForJsFileInContextRoot({
+            baseRequest: getBaseRequest('bru.getGlobalEnvVar("globalToken")'),
+            collections: [brunoWorkspace, undefined].map(
+                (workspace, index) => ({
+                    collection: createCollectionWithEnvironments(
+                        [],
+                        CollectionFormat.Bru,
+                        `/ws/col${index}`,
+                        { brunoWorkspace: workspace },
+                    ),
+                }),
+            ),
+        });
+
+        const text = getHoverText(result);
+        expect(text).toContain("| value | workspace | environment |");
+        expect(text).toContain("`My workspace`");
+    });
+
+    it("tells workspaces with the same name apart in a shared context root", async () => {
+        const sameName = (rootDirectory: string, value: string) =>
+            createBrunoWorkspace({
+                rootDirectory,
+                name: "Same name",
+                globalEnvironments: [
+                    {
+                        name: "dev",
+                        variables: [{ key: "globalToken", value }],
+                    },
+                ],
+            });
+
+        const result = await handleHoverRequestForJsFileInContextRoot({
+            baseRequest: getBaseRequest('bru.getGlobalEnvVar("globalToken")'),
+            collections: [
+                sameName("/a/ws", "a-value"),
+                sameName("/b/ws", "b-value"),
+            ].map((workspace, index) => ({
+                collection: createCollectionWithEnvironments(
+                    [],
+                    CollectionFormat.Bru,
+                    `/ws/col${index}`,
+                    { brunoWorkspace: workspace },
+                ),
+            })),
+        });
+
+        const text = getHoverText(result);
+        expect(text).toContain("`/a/ws`");
+        expect(text).toContain("`/b/ws`");
+        expect(text).not.toContain("Same name");
+    });
 });
 
 describe("handleHoverRequest for JS files: bru.getProcessEnv", () => {
@@ -228,6 +282,39 @@ describe("handleHoverRequest for JS files: bru.getProcessEnv", () => {
         expect(getHoverText(result)).toContain("`TOKEN`");
         expect(getHoverText(result)).toContain("file:///ws/colA/.env");
         expect(getHoverText(result)).not.toContain("collection `");
+    });
+
+    it("names the Bruno workspace of a '.env' file only if the collections of a shared context root do not belong to the same one", async () => {
+        const getText = async (...workspaces: (string | undefined)[]) =>
+            getHoverText(
+                await handleHoverRequestForJsFileInContextRoot({
+                    baseRequest: getBaseRequest('bru.getProcessEnv("TOKEN")'),
+                    collections: workspaces.map((name, index) => ({
+                        collection: createCollectionWithEnvironments(
+                            [],
+                            CollectionFormat.Bru,
+                            `/ws/col${index}`,
+                            {
+                                brunoWorkspace: name
+                                    ? createBrunoWorkspace({
+                                          rootDirectory: `/${name}`,
+                                          name,
+                                          processEnvKeys: ["TOKEN"],
+                                      })
+                                    : undefined,
+                            },
+                        ),
+                    })),
+                }),
+            );
+
+        const same = await getText("Workspace");
+        const different = await getText("First", "Second", undefined);
+
+        expect(same).toContain("(workspace)");
+        expect(same).not.toContain("Workspace`");
+        expect(different).toContain("(workspace `First`)");
+        expect(different).toContain("(workspace `Second`)");
     });
 
     it("shows no hover for an unknown key", () => {

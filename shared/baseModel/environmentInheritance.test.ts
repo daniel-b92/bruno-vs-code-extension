@@ -5,13 +5,6 @@ import {
     getEnvironmentsExtending,
 } from "./environmentInheritance";
 
-function env(environmentName: string, extendsName?: string) {
-    return {
-        environmentName,
-        item: { getExtends: () => extendsName },
-    } as EnvironmentWithExtends;
-}
-
 describe("environment inheritance", () => {
     describe("getEnvironmentInheritanceChain", () => {
         it("should return the parents, nearest first", () => {
@@ -58,3 +51,10 @@ describe("environment inheritance", () => {
         });
     });
 });
+
+function env(environmentName: string, extendsName?: string) {
+    return {
+        environmentName,
+        item: { getExtends: () => extendsName },
+    } as EnvironmentWithExtends;
+}

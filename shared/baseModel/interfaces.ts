@@ -25,7 +25,6 @@ export interface ReadonlyBrunoWorkspace {
         environmentName: string;
     }[];
     getEnvironmentInheritanceChain: (environmentName: string) => string[];
-    getEnvironmentsExtending: (environmentName: string) => string[];
     /** The `.env` file in the workspace folder. */
     getProcessEnvFile: () => ProcessEnvFile | undefined;
 }

@@ -1224,43 +1224,6 @@ variables:
     disabled: true
 `;
 
-    /** The VS Code workspace folder contains the Bruno workspace (`ws`), a collection outside of it (`outside/b`) and one that is not listed (`unlisted`). */
-    async function createFolder(files: Record<string, string> = {}) {
-        return await createTemporaryDirectory({
-            "ws/workspace.yml": workspaceFileContent(
-                "collections/a",
-                "../outside/b",
-            ),
-            "ws/collections/a/bruno.json": "{}",
-            "ws/collections/a/request.bru": requestContent,
-            "outside/b/opencollection.yml":
-                "opencollection: 1.0.0\ninfo:\n  name: b\n",
-            "unlisted/bruno.json": "{}",
-            "unlisted/request.bru": requestContent,
-            ...files,
-        });
-    }
-
-    function getCollection(
-        provider: CollectionItemProvider<undefined>,
-        name: string,
-    ) {
-        return provider
-            .getRegisteredCollections()
-            .find(
-                (collection) => basename(collection.getRootDirectory()) == name,
-            )!;
-    }
-
-    function getWorkspaceName(
-        provider: CollectionItemProvider<undefined>,
-        collectionName: string,
-    ) {
-        return getCollection(provider, collectionName)
-            .getBrunoWorkspace()
-            ?.getName();
-    }
-
     it("links the collections that are listed in the 'workspace.yml', also those outside of the workspace folder", async () => {
         const folder = await createFolder();
         const provider = createProvider(folder);
@@ -1413,6 +1376,50 @@ variables:
         );
     });
 
+    it("does not add an empty environment if an event arrives for a global environment file that does not exist anymore", async () => {
+        const folder = await createFolder({
+            "ws/environments/dev.yml": devEnvironmentContent,
+        });
+        const environmentPath = join(folder, "ws", "environments", "dev.yml");
+        const fileChangedEmitter = Evt.create<FileChangedEvent>();
+        const provider = createProvider(folder, fileChangedEmitter);
+        await provider.refreshCache();
+        const workspace = getCollection(provider, "a").getBrunoWorkspace()!;
+        expect(workspace.getEnvironments()).toHaveLength(1);
+
+        await rm(environmentPath);
+        fileChangedEmitter.post({
+            path: environmentPath,
+            changeType: FileChangeType.Modified,
+        });
+
+        await waitUntil(() => workspace.getEnvironments().length == 0);
+    });
+
+    it("updates both '.env' files if the Bruno workspace folder is also a collection root", async () => {
+        const folder = await createFolder({
+            "unlisted/workspace.yml": workspaceFileContent("."),
+        });
+        const envFilePath = join(folder, "unlisted", ".env");
+        const fileChangedEmitter = Evt.create<FileChangedEvent>();
+        const provider = createProvider(folder, fileChangedEmitter);
+        await provider.refreshCache();
+        const collection = getCollection(provider, "unlisted");
+        const workspace = collection.getBrunoWorkspace()!;
+
+        await writeFile(envFilePath, "SHARED_KEY=1\n");
+        fileChangedEmitter.post({
+            path: envFilePath,
+            changeType: FileChangeType.Created,
+        });
+
+        await waitUntil(
+            () =>
+                collection.getProcessEnvFile()?.variables.length == 1 &&
+                workspace.getProcessEnvFile()?.variables.length == 1,
+        );
+    });
+
     it("updates the keys of the workspace '.env' file when it is created, modified and deleted", async () => {
         const folder = await createFolder();
         const envFilePath = join(folder, "ws", ".env");
@@ -1483,8 +1490,13 @@ variables:
     it("keeps the last known state while the 'workspace.yml' is invalid", async () => {
         const folder = await createFolder();
         const workspaceFilePath = join(folder, "ws", "workspace.yml");
+        const debugMessages: string[] = [];
         const fileChangedEmitter = Evt.create<FileChangedEvent>();
-        const provider = createProvider(folder, fileChangedEmitter);
+        const provider = createProvider(folder, fileChangedEmitter, {
+            logger: createLogger({
+                debug: (message) => debugMessages.push(message),
+            }),
+        });
         await provider.refreshCache();
 
         await writeFile(workspaceFilePath, "info: [");
@@ -1492,21 +1504,15 @@ variables:
             path: workspaceFilePath,
             changeType: FileChangeType.Modified,
         });
-        // Events are handled in order, so the sentinel shows that the invalid file was handled.
-        const envFilePath = join(folder, "ws", ".env");
-        await writeFile(envFilePath, "KEY=1\n");
-        fileChangedEmitter.post({
-            path: envFilePath,
-            changeType: FileChangeType.Created,
-        });
-        await waitUntil(
-            () =>
-                getCollection(provider, "a")
-                    .getBrunoWorkspace()
-                    ?.getProcessEnvFile() !== undefined,
-        );
 
+        // The provider logs that it ignores the invalid file only after it has finished handling the change.
+        await waitUntil(() =>
+            debugMessages.some((message) =>
+                message.includes("Keeping the last known state"),
+            ),
+        );
         expect(getWorkspaceName(provider, "a")).toBe("Test workspace");
+        expect(getWorkspaceName(provider, "b")).toBe("Test workspace");
     });
 
     it("removes the links when the 'workspace.yml' is deleted", async () => {
@@ -1584,14 +1590,7 @@ variables:
         });
         const warnings: string[] = [];
         const provider = createProvider(folder, undefined, {
-            logger: {
-                trace: () => {},
-                debug: () => {},
-                info: () => {},
-                warn: (message) => warnings.push(message),
-                error: () => {},
-                dispose: () => {},
-            },
+            logger: createLogger({ warn: (message) => warnings.push(message) }),
         });
 
         await provider.refreshCache();
@@ -1603,6 +1602,43 @@ variables:
             ),
         ).toBe(true);
     });
+
+    /** The VS Code workspace folder contains the Bruno workspace (`ws`), a collection outside of it (`outside/b`) and one that is not listed (`unlisted`). */
+    async function createFolder(files: Record<string, string> = {}) {
+        return await createTemporaryDirectory({
+            "ws/workspace.yml": workspaceFileContent(
+                "collections/a",
+                "../outside/b",
+            ),
+            "ws/collections/a/bruno.json": "{}",
+            "ws/collections/a/request.bru": requestContent,
+            "outside/b/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: b\n",
+            "unlisted/bruno.json": "{}",
+            "unlisted/request.bru": requestContent,
+            ...files,
+        });
+    }
+
+    function getCollection(
+        provider: CollectionItemProvider<undefined>,
+        name: string,
+    ) {
+        return provider
+            .getRegisteredCollections()
+            .find(
+                (collection) => basename(collection.getRootDirectory()) == name,
+            )!;
+    }
+
+    function getWorkspaceName(
+        provider: CollectionItemProvider<undefined>,
+        collectionName: string,
+    ) {
+        return getCollection(provider, collectionName)
+            .getBrunoWorkspace()
+            ?.getName();
+    }
 });
 
 function createProvider(
@@ -1685,18 +1721,13 @@ function createProviderWithLoadCounter(
     },
 ) {
     let numberOfLoads = 0;
-    const logger: Logger = {
-        trace: () => {},
-        debug: () => {},
+    const logger = createLogger({
         info: (message) => {
             if (message.includes("Cache refresh duration")) {
                 numberOfLoads++;
             }
         },
-        warn: () => {},
-        error: () => {},
-        dispose: () => {},
-    };
+    });
 
     return {
         provider: createProvider(workspace, undefined, { ...options, logger }),
@@ -1733,4 +1764,18 @@ function getCollectionsByName(
 
         return collection as unknown as Collection<undefined>;
     });
+}
+
+function createLogger(
+    handlers: Partial<Pick<Logger, "debug" | "info" | "warn">>,
+): Logger {
+    return {
+        trace: () => {},
+        debug: () => {},
+        info: () => {},
+        warn: () => {},
+        error: () => {},
+        dispose: () => {},
+        ...handlers,
+    };
 }

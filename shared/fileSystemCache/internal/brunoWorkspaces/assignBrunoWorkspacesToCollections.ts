@@ -21,9 +21,7 @@ export function assignBrunoWorkspacesToCollections<T>(
     for (const collection of collections) {
         const collectionRoot = normalizePath(collection.getRootDirectory());
         const matching = sortedWorkspaces.filter((workspace) =>
-            workspace
-                .getCollectionRootDirectories()
-                .some((root) => normalizePath(root) == collectionRoot),
+            workspace.getCollectionRootDirectories().includes(collectionRoot),
         );
 
         if (matching.length > 1) {

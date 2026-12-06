@@ -3,7 +3,6 @@ import {
     BrunoEnvironmentFile,
     CollectionFormat,
     getEnvironmentInheritanceChain,
-    getEnvironmentsExtending,
     getFileExtensionForFormat,
     normalizePath,
     ProcessEnvFile,
@@ -18,9 +17,12 @@ export class BrunoWorkspace implements ReadonlyBrunoWorkspace {
     constructor(
         private readonly rootDirectory: string,
         private name?: string,
-        private collectionRootDirectories: string[] = [],
-    ) {}
+        collectionRootDirectories: string[] = [],
+    ) {
+        this.setCollectionRootDirectories(collectionRootDirectories);
+    }
 
+    private collectionRootDirectories: string[] = [];
     private globalEnvironments = new Map<string, BrunoEnvironmentFile>();
     private processEnvFile: ProcessEnvFile | undefined = undefined;
 
@@ -56,13 +58,6 @@ export class BrunoWorkspace implements ReadonlyBrunoWorkspace {
 
     public getEnvironmentInheritanceChain(environmentName: string) {
         return getEnvironmentInheritanceChain(
-            this.getEnvironments(),
-            environmentName,
-        );
-    }
-
-    public getEnvironmentsExtending(environmentName: string) {
-        return getEnvironmentsExtending(
             this.getEnvironments(),
             environmentName,
         );

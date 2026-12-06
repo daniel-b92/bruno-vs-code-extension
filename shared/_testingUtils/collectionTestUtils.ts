@@ -18,12 +18,12 @@ export interface CollectionOptions {
 
 export interface BrunoWorkspaceOptions {
     rootDirectory?: string;
-    /** Without a name, the name of the root directory is used (as for a `workspace.yml` without `info.name`). */
+    /** Without a name, the name of the root directory is used. */
     name?: string;
     globalEnvironments?: {
         name: string;
         extends?: string;
-        /** Secret variables never have a value, even if it is passed. */
+        /** The value is kept even for secret variables (although the real files never provide one), so that tests can check that it is never shown. */
         variables?: { key: string; value?: string; secret?: boolean }[];
     }[];
     /** If set, the workspace has a `.env` file in its root directory with these keys. */
@@ -59,7 +59,7 @@ export function createBrunoWorkspace({
                 `${rootDirectory}/environments/${name}.yml`,
                 (variables ?? []).map(({ key, value, secret }) => ({
                     key,
-                    value: secret ? "" : (value ?? ""),
+                    value: value ?? "",
                     keyRange: getDummyRange(),
                     valueRange: getDummyRange(),
                     ...(secret ? { secret: true as const } : {}),

@@ -4,8 +4,8 @@ import {
     BrunoWorkspace,
     CollectionFormat,
     getFileExtensionForFormat,
-    resolveBrunoWorkspaceCollectionPaths,
 } from "../../..";
+import { resolveBrunoWorkspaceCollectionPaths } from "./resolveBrunoWorkspaceCollectionPaths";
 import { createGlobalEnvironmentFileInstance } from "../yamlFormat/createYamlCollectionItems";
 import { readProcessEnvFile } from "../readProcessEnvFile";
 import { FoundBrunoWorkspace } from "./findBrunoWorkspaces";
@@ -40,11 +40,13 @@ export async function loadBrunoWorkspace({
                 getFileExtensionForFormat(CollectionFormat.Yaml),
             )
         ) {
-            workspace.setEnvironment(
-                await createGlobalEnvironmentFileInstance(
-                    join(environmentsFolder, entry.name),
-                ),
+            const file = await createGlobalEnvironmentFileInstance(
+                join(environmentsFolder, entry.name),
             );
+
+            if (file) {
+                workspace.setEnvironment(file);
+            }
         }
     }
 

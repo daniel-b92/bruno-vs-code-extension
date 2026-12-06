@@ -83,12 +83,14 @@ export async function createYamlEnvironmentFileInstance(path: string) {
 /**
  * Creates an environment file for a global environment (`<workspace>/environments/<name>.yml` of a Bruno workspace).
  * Unlike for collection environments, secret variables are kept by name, but their values are never stored (even if the file contains one).
+ *
+ * @returns `undefined` if the file cannot be read (e.g. because it does not exist anymore).
  */
 export async function createGlobalEnvironmentFileInstance(path: string) {
     const content = await getFileContent(path);
 
     if (content === undefined) {
-        return new BrunoEnvironmentFile(path, []);
+        return undefined;
     }
 
     const properties = parseYamlEnvironmentFile(new TextDocumentHelper(content))
