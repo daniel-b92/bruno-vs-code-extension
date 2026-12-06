@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { BrunoRequestFile, CollectionFormat } from "@global_shared";
+import { CollectionFormat } from "@global_shared";
 import {
     createBrunoWorkspace,
     getHoverText,
@@ -10,7 +10,7 @@ import {
     requestCompletions,
     requestHover,
     requestWithScript,
-    toTestFile,
+    requestWithUrl,
 } from "../_testingUtils/languageRequestTestUtils";
 
 const brunoWorkspace = createBrunoWorkspace({
@@ -339,15 +339,3 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
         });
     },
 );
-
-function requestWithUrl(format: CollectionFormat, url: string) {
-    return format == CollectionFormat.Bru
-        ? toTestFile({
-              item: new BrunoRequestFile("/collection/request.bru"),
-              content: `get {\n  url: ${url}\n}\n`,
-          })
-        : toTestFile({
-              item: new BrunoRequestFile("/collection/request.yml"),
-              content: `http:\n  method: GET\n  url: ${url}\n`,
-          });
-}

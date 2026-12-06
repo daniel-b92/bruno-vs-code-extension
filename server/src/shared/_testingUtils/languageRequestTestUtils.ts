@@ -96,6 +96,33 @@ export function requestWithScript(format: CollectionFormat, code: string) {
           });
 }
 
+/** Creates a request file with the given URL. */
+export function requestWithUrl(format: CollectionFormat, url: string) {
+    return format == CollectionFormat.Bru
+        ? toTestFile({
+              item: new BrunoRequestFile("/collection/request.bru"),
+              content: `get {\n  url: ${url}\n}\n`,
+          })
+        : toTestFile({
+              item: new BrunoRequestFile("/collection/request.yml"),
+              content: `http:\n  method: GET\n  url: ${url}\n`,
+          });
+}
+
+/** Creates the base request for a language feature request in a JS file. */
+export function getJsBaseRequest(
+    text: string,
+    position: Position,
+    filePath = "/ws/shared/script.js",
+) {
+    return {
+        filePath,
+        documentHelper: new TextDocumentHelper(text),
+        position,
+        token: CancellationToken.None,
+    };
+}
+
 function getLanguageRequest(
     format: CollectionFormat,
     source: TestFile,

@@ -3,17 +3,18 @@ import {
     BrunoRequestFile,
     CollectionDirectory,
     CollectionFormat,
+    getCollectionSettingsFileName,
+    getFileExtensionForFormat,
+    getFolderSettingsFileName,
     OAUTH2_TOKEN_FIELDS,
     Position,
     Range,
-    TextDocumentHelper,
 } from "@global_shared";
 import {
     createCollectionWithParsedFiles,
     getDocumentation,
     getHoverText,
 } from "@global_shared/_testingUtils";
-import { CancellationToken } from "vscode-languageserver";
 import { TypedCollectionItemProvider } from "../..";
 import {
     handleCompletionRequest as handleJsCompletionRequest,
@@ -28,7 +29,9 @@ import {
     requestCompletions,
     requestHover,
     TestFile,
+    getJsBaseRequest,
     requestWithScript,
+    requestWithUrl,
     toTestFile,
 } from "../../_testingUtils/languageRequestTestUtils";
 
@@ -222,13 +225,13 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
                         ...otherFiles,
                         {
                             item: new BrunoRequestFile(
-                                `/collection/a${getRequestExtension(format)}`,
+                                `/collection/a${getFileExtensionForFormat(format)}`,
                             ),
                             content: requestWithOAuth2(format, "shared"),
                         },
                         {
                             item: new BrunoRequestFile(
-                                `/collection/b${getRequestExtension(format)}`,
+                                `/collection/b${getFileExtensionForFormat(format)}`,
                             ),
                             content: requestWithOAuth2(format, "shared"),
                         },
@@ -236,8 +239,8 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
                 );
 
                 const text = getHoverText(result);
-                expect(text).toContain(`a${getRequestExtension(format)}`);
-                expect(text).toContain(`b${getRequestExtension(format)}`);
+                expect(text).toContain(`a${getFileExtensionForFormat(format)}`);
+                expect(text).toContain(`b${getFileExtensionForFormat(format)}`);
                 expect(text).toContain("token URLs match");
             });
 
@@ -370,7 +373,7 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
                 [
                     {
                         item: new BrunoRequestFile(
-                            `/collection/other${getRequestExtension(format)}`,
+                            `/collection/other${getFileExtensionForFormat(format)}`,
                         ),
                         content: requestWithScript(
                             format,
@@ -382,6 +385,43 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
 
             expect(result?.map(({ label }) => label) ?? []).toEqual([]);
         });
+
+        it.each([
+            "{{$oauth2.some-id.access_token}}",
+            "{{$guid}}",
+            "{{process.env.KEY}}",
+        ])(
+            "does not offer %s from the URL of another file as a variable to set",
+            async (reference) => {
+                const result = await requestCompletions(
+                    format,
+                    {
+                        ...requestWithScript(
+                            format,
+                            `bru.setVar("${CURSOR}", "x");`,
+                        ),
+                        item: new BrunoRequestFile(
+                            `/collection/request${getFileExtensionForFormat(format)}`,
+                            1,
+                        ),
+                    },
+                    [
+                        {
+                            item: new BrunoRequestFile(
+                                `/collection/other${getFileExtensionForFormat(format)}`,
+                                2,
+                            ),
+                            content: requestWithUrl(
+                                format,
+                                `https://x.com/${reference}`,
+                            ).content,
+                        },
+                    ],
+                );
+
+                expect(result?.map(({ label }) => label) ?? []).toEqual([]);
+            },
+        );
     },
 );
 
@@ -530,7 +570,10 @@ describe("OAuth2 token variables in JS files", () => {
                 );
 
             const result = await handleJsCompletionRequest({
-                baseRequest: getJsBaseRequest(text),
+                baseRequest: getJsBaseRequest(
+                    text,
+                    new Position(0, text.length - 2),
+                ),
                 collection,
                 itemProvider: {} as TypedCollectionItemProvider,
             });
@@ -559,7 +602,10 @@ describe("OAuth2 token variables in JS files", () => {
             ).collection;
 
         const result = await handleCompletionRequestForJsFileInContextRoot({
-            baseRequest: getJsBaseRequest('bru.resetOauth2Credential("")'),
+            baseRequest: getJsBaseRequest(
+                'bru.resetOauth2Credential("")',
+                new Position(0, 27),
+            ),
             collections: [
                 { collection: collectionA },
                 { collection: collectionB },
@@ -652,13 +698,11 @@ describe("OAuth2 token variables in JS files", () => {
 
 /** Configs at collection, folder and request level with the IDs `collection-token`, `folder-token` and `request-token`. */
 function getFilesWithOAuth2Configs(format: CollectionFormat): TestFile[] {
-    const isBru = format == CollectionFormat.Bru;
-
     return [
         {
             item: new CollectionDirectory(
                 "/collection",
-                `/collection/${isBru ? "collection.bru" : "opencollection.yml"}`,
+                `/collection/${getCollectionSettingsFileName(format)}`,
             ),
             content: settingsWithOAuth2(format, "collection-token"),
         },
@@ -672,19 +716,11 @@ function getFilesWithOAuth2Configs(format: CollectionFormat): TestFile[] {
         },
         {
             item: new BrunoRequestFile(
-                `/collection/lib/other${getRequestExtension(format)}`,
+                `/collection/lib/other${getFileExtensionForFormat(format)}`,
             ),
             content: requestWithOAuth2(format, "request-token"),
         },
     ];
-}
-
-function getFolderSettingsFileName(format: CollectionFormat) {
-    return format == CollectionFormat.Bru ? "folder.bru" : "folder.yml";
-}
-
-function getRequestExtension(format: CollectionFormat) {
-    return format == CollectionFormat.Bru ? ".bru" : ".yml";
 }
 
 /** The (zero-based) line of the token ID in the settings files of `getFilesWithOAuth2Configs`, plus one. */
@@ -723,34 +759,10 @@ function requestWithUrlAndOAuth2(
     return {
         ...toTestFile({
             item: new BrunoRequestFile(
-                `/collection/request${getRequestExtension(format)}`,
+                `/collection/request${getFileExtensionForFormat(format)}`,
             ),
             content: withContent(tokenId),
         }),
         cachedContent: withContent(savedTokenId).replace(CURSOR, ""),
-    };
-}
-
-function requestWithUrl(format: CollectionFormat, url: string) {
-    return format == CollectionFormat.Bru
-        ? toTestFile({
-              item: new BrunoRequestFile("/collection/request.bru"),
-              content: `get {\n  url: ${url}\n}\n`,
-          })
-        : toTestFile({
-              item: new BrunoRequestFile("/collection/request.yml"),
-              content: `http:\n  method: GET\n  url: ${url}\n`,
-          });
-}
-
-function getJsBaseRequest(
-    text: string,
-    position = new Position(0, text.length - 2),
-) {
-    return {
-        filePath: "/ws/shared/script.js",
-        documentHelper: new TextDocumentHelper(text),
-        position,
-        token: CancellationToken.None,
     };
 }

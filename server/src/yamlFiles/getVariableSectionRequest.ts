@@ -4,6 +4,7 @@ import {
     getVariableScopeSectionsFromYamlFile,
     Logger,
     ParsedYamlDocument,
+    parseYamlDocument,
 } from "@global_shared";
 import { LanguageFeatureBaseRequest, TypedCollection } from "../shared";
 import { VariableSectionRequest } from "../shared/variables/interfaces";
@@ -19,10 +20,12 @@ export function getVariableSectionRequest(
     logger?: Logger,
     parsedDocument?: ParsedYamlDocument,
 ): VariableSectionRequest | undefined {
+    const parsed =
+        parsedDocument ?? parseYamlDocument(request.documentHelper.getText());
     const allSections = getVariableScopeSectionsFromYamlFile(
         request.documentHelper,
         fileType,
-        parsedDocument,
+        parsed,
     );
     const sectionContainingPosition = allSections.find(({ range }) =>
         range.contains(request.position),
@@ -38,7 +41,7 @@ export function getVariableSectionRequest(
                   oAuth2TokenConfigs: getOAuth2TokenConfigsFromYamlFile(
                       request.documentHelper,
                       fileType,
-                      parsedDocument,
+                      parsed,
                   ),
               },
               logger,

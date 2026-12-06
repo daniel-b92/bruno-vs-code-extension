@@ -1,12 +1,12 @@
 import { describe, it, expect } from "@jest/globals";
-import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
+import { CollectionFormat, Position } from "@global_shared";
 import {
     createBrunoWorkspace,
     createCollectionWithEnvironments,
     createCollectionWithTenantAndFolderVariables,
     getDocumentation,
 } from "@global_shared/_testingUtils";
-import { CancellationToken } from "vscode-languageserver";
+import { getJsBaseRequest } from "../../shared/_testingUtils/languageRequestTestUtils";
 import {
     handleCompletionRequest,
     handleCompletionRequestForJsFileInContextRoot,
@@ -414,10 +414,5 @@ function getBaseRequest(
     position = new Position(0, 15),
     filePath = "/ws/shared/script.js",
 ) {
-    return {
-        filePath,
-        documentHelper: new TextDocumentHelper(text),
-        position,
-        token: CancellationToken.None,
-    };
+    return getJsBaseRequest(text, position, filePath);
 }

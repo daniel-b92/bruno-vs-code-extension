@@ -1,9 +1,12 @@
 import {
     BrunoVariableReference,
     BrunoVariableType,
+    isOAuth2VariableName,
     VariableReferenceType,
 } from "@global_shared";
+import { getDynamicBrunoVariableByName } from "./dynamicBrunoVariables/dynamicBrunoVariables";
 import { isDynamicVariableReference } from "./isDynamicVariableReference";
+import { isProcessEnvVariableName } from "./processEnvVariables/mapProcessEnvVariablesToCompletions";
 
 export function filterDynamicReferences(
     allDynamicReferences: BrunoVariableReference[],
@@ -18,8 +21,9 @@ export function filterDynamicReferences(
     );
 
     return allDynamicReferences.filter(
-        ({ referenceType, variableType, scope }) =>
+        ({ referenceType, variableType, scope, variableName }) =>
             isDynamicVariableReference(scope) &&
+            !isProvidedByBruno(variableName) &&
             relevantReferenceTypes.includes(referenceType) &&
             relevantVariableTypes.includes(variableType),
     );
@@ -40,4 +44,13 @@ function getRelevantVariableTypes(variableTypeInSourceFile: BrunoVariableType) {
               (type) => type != BrunoVariableType.OAuth2Credential,
           )
         : [variableTypeInSourceFile, BrunoVariableType.Unknown];
+}
+
+/** These variables are provided by Bruno, so they are never set by the user's scripts. */
+function isProvidedByBruno(variableName: string) {
+    return (
+        isOAuth2VariableName(variableName) ||
+        isProcessEnvVariableName(variableName) ||
+        getDynamicBrunoVariableByName(variableName) !== undefined
+    );
 }

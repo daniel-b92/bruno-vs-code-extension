@@ -1,17 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import {
-    BrunoRequestFile,
-    CollectionFormat,
-    Position,
-    Range,
-} from "@global_shared";
+import { CollectionFormat, Position, Range } from "@global_shared";
 import { getHoverText } from "@global_shared/_testingUtils";
 import {
     CURSOR,
     requestCompletions,
     requestHover,
     requestWithScript,
-    toTestFile,
+    requestWithUrl,
 } from "../../_testingUtils/languageRequestTestUtils";
 
 const processEnvKeys = ["API_URL", "API_TOKEN", "my-key", "a.b"];
@@ -328,15 +323,3 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
         });
     },
 );
-
-function requestWithUrl(format: CollectionFormat, url: string) {
-    return format == CollectionFormat.Bru
-        ? toTestFile({
-              item: new BrunoRequestFile("/collection/request.bru"),
-              content: `get {\n  url: ${url}\n}\n`,
-          })
-        : toTestFile({
-              item: new BrunoRequestFile("/collection/request.yml"),
-              content: `http:\n  method: GET\n  url: ${url}\n`,
-          });
-}

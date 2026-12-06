@@ -10,6 +10,7 @@ import {
     CollectionWithOAuth2Configs,
     getOAuth2TokenIdsForCollections,
     OAuth2TokenDefinition,
+    OAuth2TokenIdWithDefinitions,
 } from "./getOAuth2TokenIdsForCollections";
 
 /**
@@ -20,24 +21,11 @@ export function getHoverForOAuth2Variable(
     tokenId: string,
     sourceFilePath: string,
 ): Hover | undefined {
-    const match = getOAuth2TokenIdsForCollections(collections).find(
-        ({ tokenId: existingId }) => existingId == tokenId,
+    return getHoverForToken(
+        getOAuth2TokenIdsForCollections(collections),
+        tokenId,
+        sourceFilePath,
     );
-
-    if (!match) {
-        return undefined;
-    }
-
-    return {
-        contents: {
-            kind: "markdown",
-            value: getMarkdownForDefinitions(
-                tokenId,
-                match.definitions,
-                sourceFilePath,
-            ),
-        },
-    };
 }
 
 /**
@@ -50,19 +38,41 @@ export function getHoverForOAuth2Reference(
     referenceType: VariableReferenceType,
     sourceFilePath: string,
 ): Hover | undefined {
+    const tokens = getOAuth2TokenIdsForCollections(collections);
     const tokenId =
         referenceType == VariableReferenceType.Delete
             ? name
             : getOAuth2TokenIdFromVariableName(
                   name,
-                  getOAuth2TokenIdsForCollections(collections).map(
-                      ({ tokenId }) => tokenId,
-                  ),
+                  tokens.map(({ tokenId }) => tokenId),
               );
 
     return tokenId === undefined
         ? undefined
-        : getHoverForOAuth2Variable(collections, tokenId, sourceFilePath);
+        : getHoverForToken(tokens, tokenId, sourceFilePath);
+}
+
+function getHoverForToken(
+    tokens: OAuth2TokenIdWithDefinitions[],
+    tokenId: string,
+    sourceFilePath: string,
+): Hover | undefined {
+    const match = tokens.find(
+        ({ tokenId: existingId }) => existingId == tokenId,
+    );
+
+    return match
+        ? {
+              contents: {
+                  kind: "markdown",
+                  value: getMarkdownForDefinitions(
+                      tokenId,
+                      match.definitions,
+                      sourceFilePath,
+                  ),
+              },
+          }
+        : undefined;
 }
 
 /** Also used for the documentation of completion items. */

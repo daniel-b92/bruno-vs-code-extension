@@ -18,6 +18,7 @@
 - Fix an issue that caused the highlighting of a `body:json` block to leak into the following blocks if a variable reference is directly followed by a closing brace (e.g. `{"a": {{token}}}`).
 - Fix an issue that caused the wrong items to be marked as failed after running a folder or collection (e.g. a passing folder `user` next to a failing folder `users`).
 - Fix an issue that caused a test run to break if the JSON report of the Bruno CLI does not contain any results.
+- Fix an issue that caused read-only variables like `{{$guid}}` or `{{process.env.KEY}}` used in other files to be suggested as variable names in `bru.setVar("` and similar functions.
 
 ## [2.3.0] (2026-11-28)
 

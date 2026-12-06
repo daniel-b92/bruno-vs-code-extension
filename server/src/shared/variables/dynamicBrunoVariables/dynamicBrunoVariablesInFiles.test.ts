@@ -1,16 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import {
-    BrunoRequestFile,
-    CollectionFormat,
-    Position,
-    Range,
-} from "@global_shared";
+import { CollectionFormat, Position, Range } from "@global_shared";
 import { getHoverText } from "@global_shared/_testingUtils";
 import {
     CURSOR,
     requestCompletions,
     requestHover,
-    toTestFile,
+    requestWithUrl,
 } from "../../_testingUtils/languageRequestTestUtils";
 
 describe.each([[CollectionFormat.Bru], [CollectionFormat.Yaml]])(
@@ -114,15 +109,3 @@ describe("dynamic Bruno variables in yaml files", () => {
         });
     });
 });
-
-function requestWithUrl(format: CollectionFormat, url: string) {
-    return format == CollectionFormat.Bru
-        ? toTestFile({
-              item: new BrunoRequestFile("/collection/request.bru"),
-              content: `get {\n  url: ${url}\n}\n`,
-          })
-        : toTestFile({
-              item: new BrunoRequestFile("/collection/request.yml"),
-              content: `http:\n  method: GET\n  url: ${url}\n`,
-          });
-}
