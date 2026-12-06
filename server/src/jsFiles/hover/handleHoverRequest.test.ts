@@ -115,6 +115,59 @@ describe("handleHoverRequest for JS files", () => {
     );
 });
 
+describe("handleHoverRequest for JS files: bru.getProcessEnv", () => {
+    it("shows the '.env' file of the collection, but no value", () => {
+        const result = handleHoverRequest({
+            baseRequest: getBaseRequest('bru.getProcessEnv("TOKEN")'),
+            collection: getCollectionWithProcessEnv("/ws/colA", ["TOKEN"]),
+            itemProvider: {} as TypedCollectionItemProvider,
+        });
+
+        expect(getHoverText(result)).toContain("`TOKEN`");
+        expect(getHoverText(result)).toContain("file:///ws/colA/.env");
+        expect(getHoverText(result)).not.toContain("collection `");
+    });
+
+    it("shows no hover for an unknown key", () => {
+        const result = handleHoverRequest({
+            baseRequest: getBaseRequest('bru.getProcessEnv("TOKEN")'),
+            collection: getCollectionWithProcessEnv("/ws/colA", ["OTHER"]),
+            itemProvider: {} as TypedCollectionItemProvider,
+        });
+
+        expect(result).toBeUndefined();
+    });
+
+    it("shows the '.env' files of all collections that define the key within a shared context root", async () => {
+        const result = await handleHoverRequestForJsFileInContextRoot({
+            baseRequest: getBaseRequest('bru.getProcessEnv("TOKEN")'),
+            collections: [
+                {
+                    collection: getCollectionWithProcessEnv("/ws/colA", [
+                        "TOKEN",
+                    ]),
+                },
+                {
+                    collection: getCollectionWithProcessEnv("/ws/colB", [
+                        "TOKEN",
+                    ]),
+                },
+                {
+                    collection: getCollectionWithProcessEnv("/ws/colC", [
+                        "OTHER",
+                    ]),
+                },
+            ],
+        });
+
+        const text = getHoverText(result);
+        expect(text).toContain("file:///ws/colA/.env");
+        expect(text).toContain("file:///ws/colB/.env");
+        expect(text).not.toContain("colC");
+        expect(text).toContain("collection `colA`");
+    });
+});
+
 function getCollection(rootDirectory: string, value: string) {
     return createCollectionWithEnvironments(
         [{ name: "dev", variables: [{ key: "token", value }] }],
@@ -133,4 +186,13 @@ function getBaseRequest(
         position: new Position(0, text.indexOf('"') + 2),
         token: CancellationToken.None,
     };
+}
+
+function getCollectionWithProcessEnv(rootDirectory: string, keys: string[]) {
+    return createCollectionWithEnvironments(
+        [],
+        CollectionFormat.Bru,
+        rootDirectory,
+        keys,
+    );
 }

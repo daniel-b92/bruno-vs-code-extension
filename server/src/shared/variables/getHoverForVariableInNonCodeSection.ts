@@ -1,4 +1,5 @@
 import {
+    getProcessEnvKeyFromVariableName,
     hasVariableSupport,
     Logger,
     VariableReferenceType,
@@ -7,6 +8,7 @@ import { Hover } from "vscode-languageserver";
 import { getHoverForDynamicBrunoVariable } from "./dynamicBrunoVariables/getHoverForDynamicBrunoVariable";
 import { getHoverForBrunoVariable } from "./getHoverForBrunoVariable";
 import { VariableSectionRequest } from "./interfaces";
+import { getHoverForProcessEnvVariable } from "./processEnvVariables/getHoverForProcessEnvVariable";
 
 export function getHoverForVariableInNonCodeSection(
     fullRequest: VariableSectionRequest,
@@ -33,6 +35,19 @@ export function getHoverForVariableInNonCodeSection(
     if (token.isCancellationRequested) {
         addLogEntryForCancellation(logger);
         return undefined;
+    }
+
+    const processEnvKey =
+        variableReference.referenceType == VariableReferenceType.Read
+            ? getProcessEnvKeyFromVariableName(variableReference.variableName)
+            : undefined;
+    if (processEnvKey !== undefined) {
+        // Keys that are not defined in the `.env` file get no hover (instead of a hover for an unrelated variable).
+        return getHoverForProcessEnvVariable(
+            [{ collection: fullRequest.file.collection }],
+            processEnvKey,
+            fullRequest.request.filePath,
+        );
     }
 
     // Unknown names (e.g. typos) fall through to the regular variable hover.

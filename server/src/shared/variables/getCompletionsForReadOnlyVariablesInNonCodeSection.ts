@@ -16,6 +16,10 @@ import {
     mapVariablesToCompletions,
 } from "./mapVariablesToCompletions";
 import { mapDynamicBrunoVariablesToCompletions } from "./dynamicBrunoVariables/mapDynamicBrunoVariablesToCompletions";
+import {
+    isProcessEnvVariableName,
+    mapProcessEnvVariablesToCompletions,
+} from "./processEnvVariables/mapProcessEnvVariablesToCompletions";
 
 export function getCompletionsForReadOnlyVariablesInNonCodeSection(
     fullRequest: VariableSectionRequest,
@@ -25,6 +29,8 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
      * Determines whether the given range (the opening braces up to the end of the variable) is the start of a plain scalar and needs to be quoted.
      */
     isQuotingRequired: (rangeOfVariable: Range) => boolean,
+    /** Determines whether the position is within a single-quoted string (only Yaml has them), in which a single quote must not be inserted. */
+    isInsideSingleQuotedString: (position: Position) => boolean,
 ) {
     const { request, logger } = fullRequest;
     const { documentHelper, position } = request;
@@ -74,9 +80,21 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
         quotedValueRange
             ? items.map((item) => ({
                   ...item,
-                  filterText: `{{${item.label}`,
+                  filterText: `{{${item.filterText ?? item.label}`,
               }))
             : items;
+
+    if (isProcessEnvVariableName(variable.name)) {
+        // No other variable can match the prefix, so there is no need to collect them.
+        return withFilterTextForQuotedValue(
+            mapProcessEnvVariablesToCompletions(
+                requestData,
+                fullRequest.file.collection,
+                getTextEditForCompletion,
+                isInsideSingleQuotedString(variable.start),
+            ),
+        );
+    }
 
     const dynamicBrunoVariableCompletions = withFilterTextForQuotedValue(
         mapDynamicBrunoVariablesToCompletions(

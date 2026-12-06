@@ -29,6 +29,10 @@ import { isModifiedItemOutdated } from "../internal/isModifiedItemOutdated";
 import { compareNotificationsForBatch } from "../internal/compareNotificationsForBatch";
 import { mergeNotificationsForSameItem } from "../internal/mergeNotificationsForSameItem";
 import { Evt } from "evt";
+import {
+    PROCESS_ENV_FILE_NAME,
+    readProcessEnvFile,
+} from "../internal/readProcessEnvFile";
 
 export class CollectionItemProvider<T> {
     constructor(
@@ -57,6 +61,12 @@ export class CollectionItemProvider<T> {
 
                 if (!registeredCollection) {
                     return;
+                }
+
+                if (this.isProcessEnvFilePath(registeredCollection, path)) {
+                    // The `.env` file is also registered as a regular item below (e.g. for the collection explorer).
+                    // Its keys are not part of the item, so changes need to be handled separately.
+                    await this.updateProcessEnvFile(registeredCollection);
                 }
 
                 if (
@@ -142,6 +152,7 @@ export class CollectionItemProvider<T> {
     private hasInitialCacheLoadFinished = false;
     private notificationBatch: NotificationData<T>[] = [];
     private notificationSendEventTimer: NodeJS.Timeout | undefined = undefined;
+    private processEnvFileReadCounters = new WeakMap<Collection<T>, number>();
     private readonly commonPreMessageForLogging = "[CollectionItemProvider]";
 
     public subscribeToUpdates(callback: (e: NotificationData<T>[]) => void) {
@@ -744,6 +755,26 @@ export class CollectionItemProvider<T> {
                     normalizePath(collection.getRootDirectory()),
                 ),
             );
+    }
+
+    private isProcessEnvFilePath(collection: Collection<T>, path: string) {
+        return (
+            basename(path) == PROCESS_ENV_FILE_NAME &&
+            collection.isRootDirectory(dirname(path))
+        );
+    }
+
+    private async updateProcessEnvFile(collection: Collection<T>) {
+        // Reads can finish in a different order than they were started. Only the latest one may be applied.
+        const readId =
+            (this.processEnvFileReadCounters.get(collection) ?? 0) + 1;
+        this.processEnvFileReadCounters.set(collection, readId);
+
+        const file = await readProcessEnvFile(collection.getRootDirectory());
+
+        if (this.processEnvFileReadCounters.get(collection) == readId) {
+            collection.setProcessEnvFile(file);
+        }
     }
 
     private shouldPathBeIgnored(path: string) {

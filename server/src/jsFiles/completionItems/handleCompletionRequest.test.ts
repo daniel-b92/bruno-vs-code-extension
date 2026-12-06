@@ -127,6 +127,54 @@ describe("handleCompletionRequest for JS files", () => {
         expect(result).toBeUndefined();
     });
 
+    it("returns the keys of the '.env' file for 'bru.getProcessEnv' within a collection", async () => {
+        const result = await handleCompletionRequest({
+            baseRequest: getRequestWithCursorInFirstString(
+                'bru.getProcessEnv("")',
+            ),
+            collection: createCollectionWithEnvironments(
+                [],
+                CollectionFormat.Bru,
+                "/ws/colA",
+                ["API_URL", "TOKEN"],
+            ),
+            itemProvider: {} as TypedCollectionItemProvider,
+        });
+
+        expect(result?.map(({ label }) => label)).toEqual(["API_URL", "TOKEN"]);
+        expect(result?.[0].labelDetails?.description).toBe(".env");
+    });
+
+    it("merges the keys of the '.env' files of all collections for 'bru.getProcessEnv' within a shared context root", async () => {
+        const result = await handleCompletionRequestForJsFileInContextRoot({
+            baseRequest: getRequestWithCursorInFirstString(
+                'bru.getProcessEnv("")',
+            ),
+            collections: [
+                {
+                    collection: createCollectionWithEnvironments(
+                        [],
+                        CollectionFormat.Bru,
+                        "/ws/colB",
+                        ["SHARED", "ONLY_B"],
+                    ),
+                },
+                {
+                    collection: createCollectionWithEnvironments(
+                        [],
+                        CollectionFormat.Bru,
+                        "/ws/colA",
+                        ["SHARED"],
+                    ),
+                },
+            ],
+        });
+
+        expect(result?.map(({ label }) => label)).toEqual(["SHARED", "ONLY_B"]);
+        expect(result?.[0].labelDetails?.description).toBe(".env (colB, colA)");
+        expect(result?.[1].labelDetails?.description).toBe(".env (colB)");
+    });
+
     it("returns undefined if the cursor is not within an env variable function", async () => {
         const result = await handleCompletionRequestForJsFileInContextRoot({
             baseRequest: getBaseRequest("const a = 1;", new Position(0, 3)),

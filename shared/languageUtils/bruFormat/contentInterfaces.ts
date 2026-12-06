@@ -16,6 +16,8 @@ export enum BrunoVariableType {
     Collection = "Collection",
     Folder = "Folder",
     Request = "Request",
+    /** A key of the `.env` file in the collection root directory (read-only). */
+    ProcessEnv = "ProcessEnv",
 }
 
 export enum VariableReferenceType {
@@ -64,4 +66,5 @@ export enum InbuiltFunctionName {
     HasCollectionVar = "hasCollectionVar",
     SetCollectionVar = "setCollectionVar",
     DeleteCollectionVar = "deleteCollectionVar",
+    GetProcessEnv = "getProcessEnv",
 }

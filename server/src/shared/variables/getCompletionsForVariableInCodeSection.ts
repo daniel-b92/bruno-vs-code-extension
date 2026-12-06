@@ -1,8 +1,13 @@
-import { BrunoVariableReference, LineBreakType } from "@global_shared";
+import {
+    BrunoVariableReference,
+    BrunoVariableType,
+    LineBreakType,
+} from "@global_shared";
 import { CompletionItem } from "vscode-languageserver";
 import { mapVariablesToCompletions } from "./mapVariablesToCompletions";
 import { VariableSectionRequest } from "./interfaces";
 import { getAllVariableReferences } from "./getAllVariableReferences";
+import { mapProcessEnvKeysToScriptCompletions } from "./processEnvVariables/mapProcessEnvVariablesToCompletions";
 
 export function getCompletionsForVariableInCodeSection(
     fullRequest: VariableSectionRequest,
@@ -35,6 +40,14 @@ function getResultsForVariable(
 ) {
     const { referenceType, variableType, variableName, variableNameRange } =
         variableReference;
+
+    if (variableType == BrunoVariableType.ProcessEnv) {
+        return mapProcessEnvKeysToScriptCompletions(
+            { variable: { name: variableName, ...variableNameRange } },
+            [{ collection: fullRequest.file.collection }],
+        );
+    }
+
     const allRefs = getAllVariableReferences(fullRequest, variableReference, {
         configuredEnvironment,
     });

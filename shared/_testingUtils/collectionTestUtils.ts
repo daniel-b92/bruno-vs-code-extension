@@ -16,6 +16,8 @@ export function createCollectionWithEnvironments(
     }[],
     format: CollectionFormat,
     rootDirectory = "/collection",
+    /** If set, the collection has a `.env` file in its root directory with these keys. */
+    processEnvKeys?: string[],
 ) {
     // Tests can store arbitrary additional data in the items.
     const collection = new Collection<any>(
@@ -24,6 +26,16 @@ export function createCollectionWithEnvironments(
         [],
         format,
     );
+
+    if (processEnvKeys) {
+        collection.setProcessEnvFile({
+            path: `${rootDirectory}/.env`,
+            variables: processEnvKeys.map((key) => ({
+                key,
+                keyRange: getDummyRange(),
+            })),
+        });
+    }
 
     for (const { name, extends: extendsName, variables } of environments) {
         collection.addItem({
@@ -69,11 +81,13 @@ export function createCollectionWithItems<TProvider>(
     format: CollectionFormat,
     environmentNames: string[] = [],
     rootDirectory?: string,
+    processEnvKeys?: string[],
 ) {
     const collection = createCollectionWithEnvironments(
         environmentNames.map((name) => ({ name })),
         format,
         rootDirectory,
+        processEnvKeys,
     );
     items.forEach((item) =>
         collection.addItem({ item, additionalData: undefined }),
@@ -106,12 +120,14 @@ export function createCollectionWithParsedFiles<TProvider>(
     files: ParsedCollectionFile[],
     format: CollectionFormat,
     rootDirectory = "/collection",
+    processEnvKeys?: string[],
 ) {
     const { collection, itemProvider } = createCollectionWithItems<TProvider>(
         [],
         format,
         [],
         rootDirectory,
+        processEnvKeys,
     );
 
     for (const { item, content } of files) {

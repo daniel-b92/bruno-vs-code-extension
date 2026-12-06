@@ -18,7 +18,9 @@ export function getVariableRelatedFunctionForRequest(
         position,
     }: Pick<LanguageFeatureBaseRequest, "documentHelper" | "position">,
     variableTypes: (
-        BrunoVariableType.Environment | BrunoVariableType.Collection
+        | BrunoVariableType.Environment
+        | BrunoVariableType.Collection
+        | BrunoVariableType.ProcessEnv
     )[],
 ) {
     const found = getFirstParameterForInbuiltFunctionIfStringLiteral({

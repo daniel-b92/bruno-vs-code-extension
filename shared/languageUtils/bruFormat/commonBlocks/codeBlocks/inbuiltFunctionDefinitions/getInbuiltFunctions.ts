@@ -173,5 +173,13 @@ export function getInbuiltFunctions(): {
             variableType: BrunoVariableType.Collection,
             scope: VariableAvailabilityScopes.Collection,
         },
+        [InbuiltFunctionName.GetProcessEnv]: {
+            identifier: {
+                baseIdentifier: InbuiltFunctionBaseIdentifierEnum.Bru,
+                functionName: InbuiltFunctionName.GetProcessEnv,
+            },
+            referenceType: VariableReferenceType.Read,
+            variableType: BrunoVariableType.ProcessEnv,
+        },
     };
 }
