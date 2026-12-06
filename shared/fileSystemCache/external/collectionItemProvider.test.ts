@@ -1160,23 +1160,47 @@ describe("CollectionItemProvider: '.env' file in the collection root", () => {
             "collection/.env.sample": "SAMPLE=1\n",
             "collection/sub/.env": "NESTED=1\n",
         });
+        const collectionDirectory = join(workspace, "collection");
         const fileChangedEmitter = Evt.create<FileChangedEvent>();
         const provider = createProvider(workspace, fileChangedEmitter);
         await provider.refreshCache();
         const collection = provider.getRegisteredCollections()[0];
+        const getKeys = () =>
+            collection.getProcessEnvFile()?.variables.map(({ key }) => key);
 
-        expect(collection.getProcessEnvFile()).toBeUndefined();
+        expect(getKeys()).toBeUndefined();
 
+        // If events of other files were (wrongly) handled like events of the root '.env' file, they would read it.
+        await writeFile(join(collectionDirectory, ".env"), "ROOT=1\n");
         for (const relativePath of [".env.sample", "sub/.env"]) {
             fileChangedEmitter.post({
-                path: join(workspace, "collection", relativePath),
+                path: join(collectionDirectory, relativePath),
                 changeType: FileChangeType.Modified,
             });
         }
-        // Gives the provider time to (wrongly) handle the events.
-        await new Promise((resolve) => setTimeout(resolve, 100));
+        // The events are handled in order, so the item notification for the following creation shows that the events before it were handled.
+        const notifiedPaths: string[] = [];
+        provider.subscribeToUpdates((notifications) =>
+            notifications.forEach(({ data: { item } }) =>
+                notifiedPaths.push(item.getPath()),
+            ),
+        );
+        const sentinelPath = join(collectionDirectory, "sentinel.bru");
+        await writeFile(sentinelPath, requestContent);
+        fileChangedEmitter.post({
+            path: sentinelPath,
+            changeType: FileChangeType.Created,
+        });
+        await waitUntil(() => notifiedPaths.length > 0);
 
-        expect(collection.getProcessEnvFile()).toBeUndefined();
+        expect(getKeys()).toBeUndefined();
+
+        // The same file is read when its own event is handled.
+        fileChangedEmitter.post({
+            path: join(collectionDirectory, ".env"),
+            changeType: FileChangeType.Created,
+        });
+        await waitUntil(() => getKeys()?.join() == "ROOT");
     });
 });
 

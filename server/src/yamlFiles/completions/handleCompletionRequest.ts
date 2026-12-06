@@ -8,6 +8,7 @@ import {
     hasVariableSupport,
     isCodeSection,
     isScriptVarsSection,
+    isInsideSingleQuotedYamlScalar,
     isStartOfYamlPlainScalar,
     Logger,
     RequestFileRuntimeProperty,
@@ -86,6 +87,11 @@ export async function handleCompletionRequest({
                         isStartOfYamlPlainScalar(
                             documentHelper,
                             rangeOfVariable,
+                        ),
+                    (position) =>
+                        isInsideSingleQuotedYamlScalar(
+                            documentHelper,
+                            position,
                         ),
                 );
 

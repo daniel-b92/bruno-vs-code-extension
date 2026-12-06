@@ -29,6 +29,8 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
      * Determines whether the given range (the opening braces up to the end of the variable) is the start of a plain scalar and needs to be quoted.
      */
     isQuotingRequired: (rangeOfVariable: Range) => boolean,
+    /** Determines whether the position is within a single-quoted string (only Yaml has them), in which a single quote must not be inserted. */
+    isInsideSingleQuotedString: (position: Position) => boolean,
 ) {
     const { request, logger } = fullRequest;
     const { documentHelper, position } = request;
@@ -89,6 +91,7 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
                 requestData,
                 fullRequest.file.collection,
                 getTextEditForCompletion,
+                isInsideSingleQuotedString(variable.start),
             ),
         );
     }

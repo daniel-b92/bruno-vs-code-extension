@@ -48,13 +48,24 @@ describe("getProcessEnvVariableReferenceText", () => {
         );
     });
 
+    it("uses the given quote for the bracket notation", () => {
+        expect(getProcessEnvVariableReferenceText("a.b", '"')).toBe(
+            'process.env["a.b"]',
+        );
+        expect(getProcessEnvVariableReferenceText("A", '"')).toBe(
+            "process.env.A",
+        );
+    });
+
     it("creates text that resolves to the same key", () => {
-        for (const key of ["A", "a.b", "my-key", "x.y.z"]) {
-            expect(
-                getProcessEnvKeyFromVariableName(
-                    getProcessEnvVariableReferenceText(key),
-                ),
-            ).toBe(key);
+        for (const quote of ["'", '"'] as const) {
+            for (const key of ["A", "a.b", "my-key", "x.y.z"]) {
+                expect(
+                    getProcessEnvKeyFromVariableName(
+                        getProcessEnvVariableReferenceText(key, quote),
+                    ),
+                ).toBe(key);
+            }
         }
     });
 });

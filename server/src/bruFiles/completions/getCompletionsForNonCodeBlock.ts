@@ -76,6 +76,7 @@ export async function getCompletionsForNonCodeBlock(
                     configuredEnvironment,
                     // Quoting is only relevant for Yaml.
                     () => false,
+                    () => false,
                 ),
     );
 }

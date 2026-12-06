@@ -214,6 +214,28 @@ describe("process env variables in yaml files", () => {
         });
     });
 
+    it.each([
+        [`'{{process.env.a${CURSOR}'`, `process.env["a.b"]}}`],
+        [`'{{process.env.a${CURSOR}`, `process.env["a.b"]}}`],
+        [`"{{process.env.a${CURSOR}"`, `process.env['a.b']}}`],
+        [`{{process.env.a${CURSOR}`, `"{{process.env['a.b']}}"`],
+    ])(
+        "uses a quote for the bracket notation that does not end the string in %s",
+        async (value, expectedNewText) => {
+            const result = await requestCompletions(
+                CollectionFormat.Yaml,
+                requestWithUrl(CollectionFormat.Yaml, value),
+                [],
+                { processEnvKeys },
+            );
+
+            expect(
+                result?.find(({ label }) => label == "process.env['a.b']")
+                    ?.textEdit?.newText,
+            ).toBe(expectedNewText);
+        },
+    );
+
     it("keeps the dot notation in the filter text for keys with a dot in a quoted value", async () => {
         const result = await requestCompletions(
             CollectionFormat.Yaml,

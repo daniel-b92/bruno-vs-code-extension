@@ -31,6 +31,8 @@ export function mapProcessEnvVariablesToCompletions(
     }: Pick<VariableSpecificRequestData, "variable" | "documentLineBreak">,
     collection: Pick<TypedCollection, "getProcessEnvFile">,
     getTextEditForCompletion: GetTextEditForVariableCompletion,
+    /** Whether the reference is within a single-quoted string, in which a single quote must not be inserted. */
+    isInsideSingleQuotedString = false,
 ): CompletionItem[] {
     if (!isProcessEnvVariableName(name)) {
         return [];
@@ -44,7 +46,10 @@ export function mapProcessEnvVariablesToCompletions(
         kind: CompletionItemKind.Variable,
         sortText: `p_${key}`,
         textEdit: getTextEditForCompletion(
-            getProcessEnvVariableReferenceText(key),
+            getProcessEnvVariableReferenceText(
+                key,
+                isInsideSingleQuotedString ? '"' : "'",
+            ),
             new Range(start, end),
             documentLineBreak,
         ),

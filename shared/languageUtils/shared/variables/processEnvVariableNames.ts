@@ -18,9 +18,17 @@ export function getProcessEnvKeyFromVariableName(name: string) {
     return BRACKET_NOTATION_PATTERN.exec(name)?.[2];
 }
 
-/** Returns the text that references the given key of the `.env` file in a variable reference (without the surrounding `{{` and `}}`). */
-export function getProcessEnvVariableReferenceText(key: string) {
+/**
+ * Returns the text that references the given key of the `.env` file in a variable reference (without the surrounding `{{` and `}}`).
+ *
+ * @param quote the quote character for the bracket notation (used for keys with a dot). It must not end the string that surrounds the reference,
+ * e.g. a double quote within a single-quoted Yaml string.
+ */
+export function getProcessEnvVariableReferenceText(
+    key: string,
+    quote: "'" | '"' = "'",
+) {
     return key.includes(".")
-        ? `process.env['${key}']`
+        ? `process.env[${quote}${key}${quote}]`
         : `${PROCESS_ENV_PREFIX}${key}`;
 }
