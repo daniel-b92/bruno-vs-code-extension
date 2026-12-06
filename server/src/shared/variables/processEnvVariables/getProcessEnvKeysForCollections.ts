@@ -1,3 +1,4 @@
+import { normalizePath } from "@global_shared";
 import { TypedCollection } from "../..";
 
 export interface ProcessEnvKeySource {
@@ -43,7 +44,10 @@ export function getProcessEnvKeysForCollections(
             // A Bruno workspace is shared by all of its collections.
             if (
                 !entry.sources.some(
-                    ({ envFilePath }) => envFilePath == envFile!.path,
+                    ({ envFilePath }) =>
+                        // The paths of collections and Bruno workspaces can differ in the case of the drive letter on Windows.
+                        normalizePath(envFilePath, false) ==
+                        normalizePath(envFile!.path, false),
                 )
             ) {
                 entry.sources.push({ ...source, envFilePath: envFile!.path });

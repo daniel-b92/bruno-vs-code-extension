@@ -13,7 +13,7 @@ import {
  * The value is never part of the hover, since `.env` files usually contain secrets.
  */
 export function getHoverForProcessEnvVariable(
-    collections: (CollectionWithProcessEnvFiles & {})[],
+    collections: CollectionWithProcessEnvFiles[],
     key: string,
     sourceFilePath: string,
 ): Hover | undefined {

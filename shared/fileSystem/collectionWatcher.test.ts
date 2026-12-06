@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { CollectionWatcher, FileChangedEvent, normalizePath } from "..";
 import { useTemporaryDirectories, waitUntil } from "../_testingUtils";
+import { getBrunoWorkspacePathKind } from "../fileSystemCache/internal/brunoWorkspaces/brunoWorkspacePaths";
 
 const disposables: { dispose: () => void }[] = [];
 
@@ -29,7 +30,10 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         disposables.push(watcher);
         watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
 
-        await watcher.startWatchingBrunoWorkspace(folder);
+        await watcher.startWatchingBrunoWorkspace(
+            folder,
+            isRelevantPathFor(folder),
+        );
 
         // The irrelevant files are changed first, so their events (if reported wrongly) arrive no later than the ones of the relevant files.
         await writeFile(join(folder, "collections/a/request.bru"), "meta {}\n");
@@ -73,7 +77,10 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         disposables.push(watcher);
         watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
 
-        await watcher.startWatchingBrunoWorkspace(folder);
+        await watcher.startWatchingBrunoWorkspace(
+            folder,
+            isRelevantPathFor(folder),
+        );
 
         await mkdir(join(folder, "environments"));
         await writeFile(join(folder, "environments/dev.yml"), "name: dev\n");
@@ -98,8 +105,14 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
 
         await Promise.all([
-            watcher.startWatchingBrunoWorkspace(folder),
-            watcher.startWatchingBrunoWorkspace(stoppedFolder),
+            watcher.startWatchingBrunoWorkspace(
+                folder,
+                isRelevantPathFor(folder),
+            ),
+            watcher.startWatchingBrunoWorkspace(
+                stoppedFolder,
+                isRelevantPathFor(stoppedFolder),
+            ),
         ]);
         watcher.stopWatchingBrunoWorkspace(stoppedFolder);
 
@@ -113,3 +126,8 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         ]);
     });
 });
+
+function isRelevantPathFor(workspaceRoot: string) {
+    return (path: string) =>
+        getBrunoWorkspacePathKind(workspaceRoot, path) !== undefined;
+}

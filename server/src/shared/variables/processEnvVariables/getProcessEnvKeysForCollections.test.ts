@@ -80,6 +80,20 @@ describe("getProcessEnvKeysForCollections", () => {
         ]);
     });
 
+    it("lists the same file once, if the paths only differ in the case of the drive letter (Windows)", () => {
+        const workspace = createBrunoWorkspace({
+            rootDirectory: "c:\\ws",
+            processEnvKeys: ["K"],
+        });
+
+        const [{ sources }] = getProcessEnvKeysForCollections([
+            { collection: getCollection("C:\\ws", ["K"], workspace) },
+        ]);
+
+        expect(sources).toHaveLength(1);
+        expect(sources[0].isBrunoWorkspaceFile).toBe(false);
+    });
+
     it("returns nothing for collections without any '.env' file", () => {
         expect(
             getProcessEnvKeysForCollections([

@@ -29,8 +29,12 @@ export class BrunoWorkspaceRegistry {
             return;
         }
 
+        const rootDirectory = workspace.getRootDirectory();
+
         this.collectionWatcher.startWatchingBrunoWorkspace(
-            workspace.getRootDirectory(),
+            rootDirectory,
+            (path) =>
+                getBrunoWorkspacePathKind(rootDirectory, path) !== undefined,
         );
         this.brunoWorkspaces.push(workspace);
     }

@@ -5,7 +5,6 @@ import {
     Logger,
     normalizePath,
 } from "..";
-import { getBrunoWorkspacePathKind } from "../fileSystemCache/internal/brunoWorkspaces/brunoWorkspacePaths";
 import { basename } from "path";
 import { glob } from "glob";
 import { Evt } from "evt";
@@ -146,12 +145,15 @@ export class CollectionWatcher {
     }
 
     /**
-     * Watches only the files of a Bruno workspace that are relevant for the extension (see `getBrunoWorkspacePathKind`).
-     * The collections within the workspace folder are not reported, since they are watched on their own.
+     * Watches a Bruno workspace, but only reports the paths for which `isRelevantPath` returns `true`.
+     * The collections within the workspace folder should not be relevant, since they are watched on their own.
      *
      * @returns A promise that resolves when the initial scan has finished, i.e. when changes are reliably reported.
      */
-    public startWatchingBrunoWorkspace(rootDirectory: string): Promise<void> {
+    public startWatchingBrunoWorkspace(
+        rootDirectory: string,
+        isRelevantPath: (path: string) => boolean,
+    ): Promise<void> {
         this.logger?.info(
             `${
                 this.preMessageForLogging
@@ -182,15 +184,7 @@ export class CollectionWatcher {
                 recursive: true,
             },
             (event, path) =>
-                this.handleWatcherEvent(
-                    event,
-                    path,
-                    (reportedPath) =>
-                        getBrunoWorkspacePathKind(
-                            rootDirectory,
-                            reportedPath,
-                        ) !== undefined,
-                ),
+                this.handleWatcherEvent(event, path, isRelevantPath),
         );
 
         this.brunoWorkspaceWatchers.push({ rootDirectory, watcher });
