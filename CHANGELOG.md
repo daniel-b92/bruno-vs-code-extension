@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Features
+
+- Show `.bru` blocks in the Outline, breadcrumbs, and Go to Symbol in Editor.
+
 ## [2.4.0] (2026-12-06)
 
 ### Features

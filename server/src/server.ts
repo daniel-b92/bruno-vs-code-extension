@@ -45,6 +45,7 @@ import { handleCompletionRequest as handleCompletionRequestForYamlFile } from ".
 import { Disposable } from "vscode-languageserver/node";
 import { BrunoLangDiagnosticsProvider } from "./bruFiles/diagnostics/brunoLangDiagnosticsProvider";
 import { handleHoverRequest as handleHoverRequestForBruFile } from "./bruFiles/hover/handleHoverRequest";
+import { handleDocumentSymbolRequest } from "./bruFiles/documentSymbols/handleDocumentSymbolRequest";
 import { handleHoverRequest as handleHoverRequestForYamlFile } from "./yamlFiles/hover/handleHoverRequest";
 import { extname } from "path";
 import { readFile } from "fs/promises";
@@ -100,6 +101,7 @@ disposables.push(
                     workspaceDiagnostics: false,
                 },
                 hoverProvider: true,
+                documentSymbolProvider: true,
                 codeActionProvider: {
                     codeActionKinds: [CodeActionKind.QuickFix],
                 },
@@ -347,6 +349,29 @@ connection.onHover(async ({ textDocument: { uri }, position }, token) => {
             return handleHoverRequestForJsFile(params);
     }
 });
+
+disposables.push(
+    connection.onDocumentSymbol(async ({ textDocument: { uri } }) => {
+        const { filePath, type } = getFilePathAndType(uri);
+        if (type != FileTypeByExtension.Bru) {
+            return [];
+        }
+
+        await ensureCacheIsLoaded(filePath);
+        const document = documents.get(uri);
+        const collection = helpersProvider
+            ?.getItemProvider()
+            .getAncestorCollectionForPath(filePath);
+
+        return document && collection
+            ? handleDocumentSymbolRequest(
+                  new TextDocumentHelper(document.getText()),
+                  filePath,
+                  collection,
+              )
+            : [];
+    }),
+);
 
 async function getRequestForJsFileInContextRoot(
     itemProvider: TypedCollectionItemProvider,
