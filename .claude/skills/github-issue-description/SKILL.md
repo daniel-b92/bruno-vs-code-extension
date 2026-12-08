@@ -20,7 +20,7 @@ Collect what is known from the user's message and the conversation so far. Then 
     - If the literal request is done but related work in the same spirit remains, or only part of it is implemented, or the premise is out of date, narrow or reframe the issue to what is actually missing. Say so briefly (one or two sentences) before the code blocks.
     - For a bug, check whether it is already fixed (in the code and under `## [Unreleased]` in `CHANGELOG.md`) and whether the behavior is actually intended. If it is intended, say why, and offer an enhancement issue instead.
 - **Describe today's behavior and the scope accurately.** For most issues this doesn't need a full implementation plan (that belongs in the optional details file). The exception is sweep-type tasks ("remove all places where…", "migrate every…"): there, the list of affected places _is_ the scope, so search thoroughly up front.
-- **Look at what the change touches.** Check which existing features the new behavior sits next to or interacts with (e.g. the actions the collection explorer offers for other items, or how a similar completion works for another function). You need this to propose scope options in step 2 and to describe today's behavior correctly.
+- **Look at what the change touches.** Check which existing features the new behavior sits next to or interacts with (e.g. the actions the collection explorer offers for other items, or how a similar completion works for another function). You need this to propose scope options and ways of splitting the request in step 2, and to describe today's behavior correctly.
 - **For a bug, find out where it comes from**, as far as that is possible without much effort: which feature and which code path are affected, and under which conditions it occurs (e.g. only in one collection format or one block type). This keeps the steps to reproduce minimal and correct. You don't need to confirm the exact cause for the issue itself.
 
 Decide which kind of issue it is:
@@ -45,7 +45,7 @@ Ask about:
     - the wording and severity of a diagnostic
     - when a completion is triggered
 - **Scope**: which parts of the request and which related features are included, and which are left for a separate issue. Propose candidates you found in step 1, such as existing actions or features the new behavior could also support, and let the user pick. Only put something under "Out of scope" when the user decided to exclude it.
-- **Splitting into several issues**, when the request consists of parts that could each be implemented and released on their own. Propose a split, with a title per issue, as one option and a single issue as another. If one part only makes sense after another, say so in the options.
+- **Splitting into several issues**, when you found a sensible split (see "Considering splits" below). Offer the split, with a title per issue and the label for new contributors you would recommend for each part, as one option and a single issue as another. If two splits are both sensible, offer both. If one part only makes sense after another, say so in the options.
 - **Edge cases where the answer is a matter of preference rather than correctness.** For example, is a missing folder hidden or shown with a warning? Is an item shared by several collections shown once or once per collection?
 
 Don't ask about:
@@ -63,6 +63,22 @@ How to ask:
 - One call takes up to 4 questions. Ask the decisions that shape the issue most first. If more decisions that matter remain, ask a second round after the answers come in. Small points can go under "Open questions" (for a bug, under "Additional context") with an assumption.
 - Make each question understandable on its own, since the dialog may hide your earlier text. Name the feature and, if needed, what you found in the code.
 - If there is nothing to decide, skip this step and draft directly. Examples are a bug with clear expected behavior, or a request where the user already specified everything.
+
+#### Considering splits
+
+Unless the request is already small, think about several ways to split it before asking, not only the first one that comes to mind. Common cuts are:
+
+- by language feature, e.g. the completion first, and the diagnostic or the hover for the same thing in a later issue
+- by item type or context, e.g. requests first, folders and collections later
+- by collection format, if the two formats need clearly different code (not if shared code handles both anyway)
+- a preparatory refactoring or test-infrastructure task, with the feature on top of it in a second issue
+- the core behavior first, optional extensions later (e.g. a quick fix for a new diagnostic)
+
+Keep a split only if each part is worth merging and releasing on its own: it doesn't leave users with half-finished behavior, and it isn't so small that a separate issue and pull request cost more than they are worth. If no split meets this, don't propose one.
+
+Prefer splits that produce issues for new contributors. If a split yields at least one issue that qualifies for `good first issue` or `good second issue` (see "Recommending a label for new contributors" in step 4), recommend it over a single issue and over splits that yield none, and the more qualifying issues it yields, the better. Say in the option's description which parts would get which label. If the single issue already qualifies for `good first issue`, there is no need to split for this reason.
+
+Only issues that change code, or at least tests, count as suitable for new contributors. A part that only documents or investigates something (e.g. "Document the supported variables" or "Find out why the cache isn't updated") doesn't make a split preferable, even if a newcomer could do it.
 
 ### 3. Draft the issue
 
@@ -97,34 +113,53 @@ Show the title and the body in two separate code blocks, so each can be copied w
 - The title in a plain code block (one line).
 - The body in a code block fenced with four backticks (` ````markdown `), because the body itself may contain code blocks with three backticks, which would otherwise end the outer block early. This is about your chat reply; don't save the issue body to a file (a formatter may rewrite the fences there).
 
-After the code blocks, add one line saying which template to choose under "New issue" on GitHub ("Bug report", "Feature or enhancement" or "Technical task"), since the template sets the labels, and that the prefilled body should be replaced with the copied one. Add a second line with your recommendation on the `good first issue` label (see below). Apart from that, a possible short note on a reframed premise before the blocks (see step 1) and the additions described below for split issues and revisions, don't add commentary between or inside the blocks: anything inside them ends up in the issue.
+After the code blocks, add one line saying which template to choose under "New issue" on GitHub ("Bug report", "Feature or enhancement" or "Technical task"), since the template sets the labels, and that the prefilled body should be replaced with the copied one. Add a second line with your recommendation on the labels for new contributors (see below). Apart from that, a possible short note on a reframed premise before the blocks (see step 1) and the additions described below for split issues and revisions, don't add commentary between or inside the blocks: anything inside them ends up in the issue.
 
-#### Recommending the `good first issue` label
+#### Recommending a label for new contributors
 
-The templates don't set this label, so the user adds it by hand. For every issue you draft, recommend in one line whether to add it, with the main reason in a few words, e.g. "`good first issue`: yes, a single option in an existing dialog, following the pattern of the existing ones" or "`good first issue`: no, depends on the issue '<title>' and touches the drag-and-drop logic".
+There are two labels for issues that suit new contributors:
 
-Recommend it only if all of these hold:
+- `good first issue`: for someone making their first contribution to this repository.
+- `good second issue`: for a contributor who has finished one or two small issues here. They know the setup, the project structure, the checks and the test helpers, but not yet the deeper internals.
 
-- The scope is small and clearly defined: one feature area and a handful of files.
+The templates set neither label, so the user adds it by hand. For every issue you draft, recommend in one line which of the two labels to add, if any, with the main reason in a few words. Recommend at most one: check `good first issue` first, and if you recommend `good second issue`, say briefly why it is not a first issue. Examples:
+
+- "Label: `good first issue`, a single option in an existing dialog, following the pattern of the existing ones."
+- "Label: `good second issue`, a completion and a diagnostic for the same function, each following existing ones; too many files for a first issue."
+- "Label: none, depends on the issue '<title>' and changes the drag-and-drop logic."
+
+Both labels require all of these:
+
+- The issue changes code, or at least tests. An issue that only documents or investigates something never gets either label, however easy it is.
 - No design decision is left open. Open questions only cover details whose assumption is fine either way.
 - The issue doesn't depend on another issue that isn't done yet.
-- Similar code already exists that shows the pattern to follow (e.g. a comparable diagnostic, completion or command), and the change can be covered by unit tests.
-- It doesn't require a deep understanding of cross-cutting internals, such as the collection cache and its syncing with the file system, sequence normalization, the drag-and-drop logic of the collection explorer, or how test runs are orchestrated.
 - It doesn't add dependencies, use restricted modules or APIs, change files checked by the security checks (see "Security checks" in `CONTRIBUTING.md`), or introduce a webview.
 
-If an issue doesn't qualify, but a small, self-contained part of it would, you may say so in the same line (e.g. "no, but adding the `--insecure` flag alone would be one"). Recommend the label sparingly: a newcomer who gets stuck on a mislabeled issue is worse off than one who finds no labeled issue.
+`good first issue` additionally requires:
+
+- The scope is small and clearly defined: one feature area and a handful of files.
+- Similar code already exists that shows the pattern to follow (e.g. a comparable diagnostic, completion or command), and the change can be covered by unit or handler-level tests.
+- It doesn't require an understanding of cross-cutting internals, such as the collection cache and its syncing with the file system, sequence normalization, the drag-and-drop logic of the collection explorer, or how test runs are orchestrated.
+
+`good second issue` allows more, but still requires:
+
+- The scope is clearly defined. It may span more files, two related feature areas (e.g. a completion and a diagnostic for the same thing) or both `client` and `server`.
+- Existing code shows at least part of the pattern. The contributor may need to add a new helper, extend a shared utility or write tests at another level (e.g. file system or grammar tests), but not design a new mechanism.
+- It may use the cross-cutting internals listed above through their existing interfaces (e.g. read items from the collection cache), but doesn't change how they work.
+
+If an issue doesn't qualify, but a small, self-contained part of it would, and the user chose not to split it off in step 2, you may say so in the same line (e.g. "none, but adding the `--insecure` flag alone would be a good first issue"). Recommend the labels sparingly: a newcomer who gets stuck on a mislabeled issue is worse off than one who finds no labeled issue.
 
 Writing an issue changes no code, so the `CHANGELOG.md` rule from `CLAUDE.md` doesn't apply to this reply.
 
 If the user chose to split the request into several issues:
 
-- Show the title and body of each issue as described above, one issue after the other, with a short heading per issue outside the code blocks. Put an issue that others depend on first.
+- Show the title and body of each issue as described above, one issue after the other, with a short heading per issue outside the code blocks and the label recommendation for each issue after its blocks. Put an issue that others depend on first.
 - The issue numbers aren't known yet. Where one issue depends on another, refer to the other by its title in the body. For a part that was split off, use the "Out of scope" section if the template has one ("Covered by the issue '<title>'"). For a prerequisite, say so in the "Motivation" section ("Depends on the issue '<title>'"), or under "Additional context" for a bug. Tell the user they can replace the title with the issue number after creating the issues.
 - Each issue must be understandable on its own, without the others.
 
 When the user asks for changes to the draft:
 
-- Show the complete title and body again, not only the changed section, so they can still be copied with one click. Before the blocks, say in one line what changed. After them, repeat the `good first issue` recommendation, updated if the change affects it.
+- Show the complete title and body again, not only the changed section, so they can still be copied with one click. Before the blocks, say in one line what changed. After them, repeat the label recommendation, updated if the change affects it.
 - A change request often shows that you made a decision on your own. If so, check whether other parts of the draft rest on similar decisions the user wasn't asked about, and ask about them (as in step 2) before redrafting.
 
 ### 5. Offer the implementation-details file
@@ -234,4 +269,4 @@ This works in `.bru` files and in `yaml` collections.
 
 Choose the "Feature or enhancement" template on GitHub and replace its prefilled body with the one above.
 
-`good first issue`: yes, a single hover provider following the existing hovers, with no open design decisions.
+Label: `good first issue`, a single hover provider following the existing hovers, with no open design decisions.
