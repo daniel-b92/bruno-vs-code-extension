@@ -137,7 +137,11 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
     }
 
     const {
-        staticReferences: { fromEnvironmentFiles, fromGlobalEnvironmentFiles },
+        staticReferences: {
+            fromEnvironmentFiles,
+            fromGlobalEnvironmentFiles,
+            fromScriptVariableBlocks,
+        },
         dynamicReferences: { withinSameFile, fromOtherFiles },
     } = allRefs;
 
@@ -148,6 +152,7 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
             staticGlobalEnvVariables: toStaticEnvVariablesForCompletion(
                 fromGlobalEnvironmentFiles,
             ),
+            staticScriptVariables: fromScriptVariableBlocks,
             dynamicVariables: {
                 fromSameFile: withinSameFile,
                 fromOtherFiles,

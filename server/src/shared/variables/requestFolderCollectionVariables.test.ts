@@ -1,0 +1,400 @@
+import { describe, expect, it } from "@jest/globals";
+import {
+    BrunoCollectionSettingsFile,
+    BrunoEnvironmentFile,
+    BrunoFolderSettingsFile,
+    BrunoRequestFile,
+    CollectionDirectory,
+    CollectionFormat,
+    Position,
+    Range,
+} from "@global_shared";
+import {
+    createBrunoWorkspace,
+    getHoverText,
+} from "@global_shared/_testingUtils";
+import {
+    CURSOR,
+    requestCompletions,
+    requestHover,
+    RequestOptions,
+    TestFile,
+    toTestFile,
+} from "../_testingUtils/languageRequestTestUtils";
+
+type Variables = (string | { disabled: string })[];
+
+describe.each([
+    [CollectionFormat.Bru, "bru", "collection.bru", "folder.bru"],
+    [CollectionFormat.Yaml, "yml", "opencollection.yml", "folder.yml"],
+])(
+    "request, folder and collection variables in {{...}} of %s collections",
+    (format, extension, collectionFileName, folderFileName) => {
+        const outerPath = "/collection/outer";
+        const innerPath = "/collection/outer/inner";
+        const requestPath = `${innerPath}/request.${extension}`;
+        const [requestVarsSection, settingsVarsSection] =
+            format == CollectionFormat.Bru
+                ? ["vars:pre-request", "vars:pre-request"]
+                : ["runtime.variables", "request.variables"];
+
+        const ancestors = () => [
+            directory("/collection", collectionFileName, [
+                "fromCollection",
+                "shared",
+                { disabled: "disabledInCollection" },
+            ]),
+            directory(outerPath, folderFileName, [
+                "fromOuter",
+                "inFolders",
+                "shared",
+            ]),
+            directory(innerPath, folderFileName, [
+                "fromInner",
+                "inFolders",
+                { disabled: "fromOuter" },
+            ]),
+        ];
+
+        describe("completions", () => {
+            it("offers the variables of the request, its folders and the collection with their level", async () => {
+                const result = await completionsInUrl(
+                    ["fromRequest", { disabled: "disabledInRequest" }],
+                    ancestors(),
+                );
+
+                expect(getDescriptions(result)).toEqual({
+                    fromRequest: "request variable",
+                    fromInner: `folder variable · ../${folderFileName}`,
+                    inFolders: `folder variable · ../${folderFileName}`,
+                    // The disabled variable of the nearer folder does not hide it.
+                    fromOuter: `folder variable · ../../${folderFileName}`,
+                    shared: `folder variable · ../../${folderFileName}`,
+                    fromCollection: `collection variable · ../../../${collectionFileName}`,
+                });
+            });
+
+            it("offers a single item per name, which lists the overridden definitions", async () => {
+                const result = await completionsInUrl(["shared"], ancestors());
+
+                const items = result?.filter(({ label }) => label == "shared");
+                expect(items).toHaveLength(1);
+                expect(items?.[0].labelDetails?.description).toBe(
+                    "request variable",
+                );
+                expect(items?.[0].detail).toBe(
+                    `Overrides the folder variable in ../../${folderFileName} and the collection variable in ../../../${collectionFileName}.`,
+                );
+            });
+
+            it.each([
+                [
+                    "header",
+                    `get {\n  url: x\n}\n\nheaders {\n  a: {{${CURSOR}\n}\n`,
+                    `http:\n  method: GET\n  url: x\n  headers:\n    - name: a\n      value: "{{${CURSOR}"\n`,
+                ],
+                [
+                    "body",
+                    `body:json {\n  {"a": "{{${CURSOR}"}\n}\n`,
+                    `http:\n  method: GET\n  url: x\n  body:\n    type: json\n    data: |\n      {"a": "{{${CURSOR}"}\n`,
+                ],
+            ])("offers them in a %s", async (_, bruContent, yamlContent) => {
+                const result = await requestCompletions(
+                    format,
+                    toTestFile({
+                        item: new BrunoRequestFile(requestPath),
+                        content:
+                            format == CollectionFormat.Bru
+                                ? bruContent
+                                : yamlContent,
+                    }),
+                    ancestors(),
+                );
+
+                expect(Object.keys(getDescriptions(result))).toContain(
+                    "fromCollection",
+                );
+            });
+
+            it("only offers the variables of a folder settings file and its ancestors", async () => {
+                const result = await requestCompletions(
+                    format,
+                    settingsFile(
+                        new BrunoFolderSettingsFile(
+                            `${outerPath}/${folderFileName}`,
+                        ),
+                        ["unsaved"],
+                    ),
+                    [...ancestors(), request(requestPath, ["fromRequest"])],
+                );
+
+                expect(getDescriptions(result)).toEqual({
+                    // The content of the open document is used instead of the cached one.
+                    unsaved: "folder variable",
+                    fromCollection: `collection variable · ../../${collectionFileName}`,
+                    shared: `collection variable · ../../${collectionFileName}`,
+                });
+            });
+
+            it("only offers the own variables in the collection settings file", async () => {
+                const result = await requestCompletions(
+                    format,
+                    settingsFile(
+                        new BrunoCollectionSettingsFile(
+                            `/collection/${collectionFileName}`,
+                        ),
+                        ["own"],
+                    ),
+                    ancestors(),
+                );
+
+                expect(getDescriptions(result)).toEqual({
+                    own: "collection variable",
+                });
+            });
+
+            async function completionsInUrl(
+                requestVariables: Variables,
+                otherFiles: TestFile[],
+            ) {
+                return requestCompletions(
+                    format,
+                    request(requestPath, requestVariables, `{{${CURSOR}`),
+                    otherFiles,
+                );
+            }
+
+            /** Only considers the variables, not e.g. the dynamic Bruno variables. */
+            function getDescriptions(
+                result: Awaited<ReturnType<typeof requestCompletions>>,
+            ) {
+                return Object.fromEntries(
+                    (result ?? [])
+                        .filter(({ labelDetails }) =>
+                            labelDetails?.description?.includes("variable"),
+                        )
+                        .filter(({ label }) => !label.startsWith("$"))
+                        .map(({ label, labelDetails }) => [
+                            label,
+                            labelDetails?.description,
+                        ]),
+                );
+            }
+        });
+
+        describe("hovers", () => {
+            const brunoWorkspace = createBrunoWorkspace({
+                globalEnvironments: [
+                    {
+                        name: "global",
+                        variables: [{ key: "name", value: "from-global" }],
+                    },
+                ],
+            });
+            const devEnvironment = () => environment("dev", ["name"]);
+            const collection = () =>
+                directory("/collection", collectionFileName, ["name"]);
+            const folder = () => directory(innerPath, folderFileName, ["name"]);
+
+            it("lists all definitions and marks the request variable as used", () => {
+                const text = hover(
+                    ["name"],
+                    [
+                        collection(),
+                        directory(outerPath, folderFileName, ["name"]),
+                        folder(),
+                        devEnvironment(),
+                    ],
+                    { configuredEnvironmentName: "dev", brunoWorkspace },
+                );
+
+                expect(text).toContain(
+                    [
+                        `| \`.\` | request | \`${requestVarsSection}\` | &#x2611; |`,
+                        `| \`../${folderFileName}\` | folder | \`${settingsVarsSection}\` | overridden |`,
+                        `| \`../../${folderFileName}\` | folder | \`${settingsVarsSection}\` | overridden |`,
+                        `| \`../../../${collectionFileName}\` | collection | \`${settingsVarsSection}\` | overridden |`,
+                    ].join("\n"),
+                );
+                expect(
+                    text.match(/_Overridden by the request variable/g),
+                ).toHaveLength(2);
+            });
+
+            it("shows that a folder variable overrides the environment variable", () => {
+                const text = hover([], [folder(), devEnvironment()], {
+                    configuredEnvironmentName: "dev",
+                });
+
+                expect(text).toContain("| folder |");
+                expect(text).toContain("&#x2611; |");
+                expect(text).toContain(
+                    `_Overridden by the folder variable in \`../${folderFileName}\`._`,
+                );
+            });
+
+            it("shows that an environment variable overrides collection and global variables", () => {
+                const text = hover([], [collection(), devEnvironment()], {
+                    configuredEnvironmentName: "dev",
+                    brunoWorkspace,
+                });
+
+                expect(text).toContain(
+                    "_Bruno uses the definition of the environment `dev`._",
+                );
+                expect(text).toContain(
+                    "_Overridden by the variable of the environment `dev`._",
+                );
+                expect(text).toContain("| overridden |");
+            });
+
+            it("shows that a collection variable overrides the global variable", () => {
+                const text = hover([], [collection()], { brunoWorkspace });
+
+                expect(text).toContain(
+                    `_Overridden by the collection variable in \`../../../${collectionFileName}\`._`,
+                );
+                expect(text).toContain("| &#x2611; |");
+            });
+
+            it("marks nothing without configured environment if the result depends on it", () => {
+                const text = hover([], [collection(), devEnvironment()]);
+
+                expect(text).toContain(
+                    "_Depends on the selected environment._",
+                );
+                expect(text).not.toContain("| &#x2611; |");
+                expect(text).not.toContain("overridden |");
+            });
+
+            it("adds no notes if there are only environment variables", () => {
+                const text = hover([], [devEnvironment()]);
+
+                expect(text).not.toContain("Depends on");
+                expect(text).not.toContain("Request / folder / collection");
+            });
+
+            it("mentions that runtime variables can override the definition", () => {
+                const text = hover(
+                    ["name"],
+                    [
+                        // The order of the requests can only be determined if their folders are known.
+                        directory(outerPath, folderFileName, []),
+                        directory(innerPath, folderFileName, []),
+                        toTestFile({
+                            item: new BrunoRequestFile(
+                                `${innerPath}/other.${extension}`,
+                                1,
+                            ),
+                            content: scriptContent('bru.setVar("name", "x");'),
+                        }),
+                    ],
+                );
+
+                expect(text).toContain("Dynamic references");
+                expect(text).toContain("_May be overridden at runtime");
+            });
+
+            function hover(
+                requestVariables: Variables,
+                otherFiles: TestFile[],
+                options?: RequestOptions,
+            ) {
+                return getHoverText(
+                    requestHover(
+                        format,
+                        request(
+                            requestPath,
+                            requestVariables,
+                            `{{na${CURSOR}me}}`,
+                        ),
+                        otherFiles,
+                        options,
+                    ),
+                );
+            }
+        });
+
+        function variablesContent(variables: Variables) {
+            const entries = variables.map((variable) =>
+                typeof variable == "string"
+                    ? { name: variable, disabled: false }
+                    : { name: variable.disabled, disabled: true },
+            );
+
+            if (entries.length == 0) {
+                return "";
+            }
+
+            return format == CollectionFormat.Bru
+                ? `vars:pre-request {\n${entries.map(({ name, disabled }) => `  ${disabled ? "~" : ""}${name}: value\n`).join("")}}\n`
+                : `  variables:\n${entries.map(({ name, disabled }) => `    - name: ${name}\n      value: value\n${disabled ? "      disabled: true\n" : ""}`).join("")}`;
+        }
+
+        function settingsContent(variables: Variables, url?: string) {
+            if (format == CollectionFormat.Bru) {
+                return `${url ? `headers {\n  a: ${url}\n}\n` : ""}${variablesContent(variables)}`;
+            }
+
+            return `request:\n${url ? `  headers:\n    - name: a\n      value: "${url}"\n` : ""}${variablesContent(variables)}`;
+        }
+
+        /** The additional data of folder and collection settings are stored in the directory. */
+        function directory(
+            path: string,
+            settingsFileName: string,
+            variables: Variables,
+        ): TestFile {
+            return {
+                item: new CollectionDirectory(
+                    path,
+                    `${path}/${settingsFileName}`,
+                ),
+                content: settingsContent(variables),
+            };
+        }
+
+        function settingsFile(
+            item: BrunoFolderSettingsFile | BrunoCollectionSettingsFile,
+            variables: Variables,
+        ) {
+            return toTestFile({
+                item,
+                content: settingsContent(variables, `{{${CURSOR}`),
+            });
+        }
+
+        function request(path: string, variables: Variables, url = "x") {
+            return toTestFile({
+                item: new BrunoRequestFile(path, 2),
+                content:
+                    format == CollectionFormat.Bru
+                        ? `get {\n  url: ${url}\n}\n${variablesContent(variables)}`
+                        : `http:\n  method: GET\n  url: "${url}"\nruntime:\n${variablesContent(variables)}`,
+            });
+        }
+
+        function scriptContent(code: string) {
+            return format == CollectionFormat.Bru
+                ? `script:pre-request {\n  ${code}\n}\n`
+                : `runtime:\n  scripts:\n    - type: before-request\n      code: |\n        ${code}\n`;
+        }
+
+        function environment(name: string, keys: string[]): TestFile {
+            const range = new Range(new Position(0, 0), new Position(0, 0));
+
+            return {
+                item: new BrunoEnvironmentFile(
+                    `/collection/environments/${name}.${extension}`,
+                    keys.map((key) => ({
+                        key,
+                        value: `from-${name}`,
+                        keyRange: range,
+                        valueRange: range,
+                    })),
+                ),
+                content: "",
+            };
+        }
+    },
+);

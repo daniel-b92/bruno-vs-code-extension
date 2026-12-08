@@ -1,0 +1,121 @@
+import { parse } from "path";
+import { getHoverContentForStaticEnvVariables } from "../environmentVariables/getHoverContentForStaticEnvVariables";
+import { wrapInCodeSpan } from "../markdown/wrapInCodeSpan";
+import {
+    determineUsedStaticDefinition,
+    UsedStaticDefinition,
+} from "./determineUsedStaticDefinition";
+import {
+    EquivalentVariableReferencesFromOtherFiles,
+    StaticScriptVariableReference,
+} from "./interfaces";
+import {
+    describeStaticScriptVariable,
+    getStaticScriptVariableLevel,
+    sortByPrecedence,
+} from "./staticScriptVariablePrecedence";
+
+type EnvironmentMatches = Parameters<
+    typeof getHoverContentForStaticEnvVariables
+>[0];
+
+/**
+ * The content for all persisted definitions of a variable that is read by name (e.g. via `{{name}}`),
+ * which shows the definition that Bruno uses.
+ */
+export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
+    scriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[];
+    environmentMatches: EnvironmentMatches;
+    globalEnvironmentMatches: EnvironmentMatches;
+    environmentChain: string[] | undefined;
+}) {
+    const { scriptVariables, environmentMatches, globalEnvironmentMatches } =
+        definitions;
+    const used = determineUsedStaticDefinition(definitions);
+    const hasScriptVariables = scriptVariables.length > 0;
+
+    // Without competing definitions, there is nothing to explain for the environments.
+    const noteForDependency =
+        used?.level == "dependsOnEnvironment" &&
+        (hasScriptVariables || globalEnvironmentMatches.length > 0)
+            ? "_Depends on the selected environment._"
+            : undefined;
+
+    return [
+        getHoverContentForStaticEnvVariables(environmentMatches),
+        environmentMatches.length > 0
+            ? getNoteForEnvironments(used, hasScriptVariables)
+            : undefined,
+        getHoverContentForStaticEnvVariables(globalEnvironmentMatches, {
+            isGlobal: true,
+        }),
+        globalEnvironmentMatches.length > 0
+            ? getNoteForOverride(used, ["global", "dependsOnEnvironment"])
+            : undefined,
+        getTableForScriptVariables(scriptVariables, used),
+        noteForDependency,
+    ]
+        .filter((content) => content !== undefined)
+        .join("\n\n");
+}
+
+function getNoteForEnvironments(
+    used: UsedStaticDefinition | undefined,
+    hasScriptVariables: boolean,
+) {
+    if (used?.level == "environment") {
+        return hasScriptVariables
+            ? `_Bruno uses the definition of the environment ${wrapInCodeSpan(parse(used.file).name)}._`
+            : undefined;
+    }
+
+    // Collection and global variables never override environment variables.
+    return getNoteForOverride(used, [
+        "collection",
+        "global",
+        "dependsOnEnvironment",
+    ]);
+}
+
+function getNoteForOverride(
+    used: UsedStaticDefinition | undefined,
+    levelsWithoutOverride: UsedStaticDefinition["level"][],
+) {
+    if (!used || levelsWithoutOverride.includes(used.level)) {
+        return undefined;
+    }
+
+    if (used.level == "environment") {
+        return `_Overridden by the variable of the environment ${wrapInCodeSpan(parse(used.file).name)}._`;
+    }
+
+    return "definition" in used
+        ? `_Overridden by ${describeStaticScriptVariable(used.definition, wrapInCodeSpan)}._`
+        : undefined;
+}
+
+function getTableForScriptVariables(
+    scriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
+    used: UsedStaticDefinition | undefined,
+) {
+    if (scriptVariables.length == 0) {
+        return undefined;
+    }
+
+    const getTextForUsedColumn = (definition: StaticScriptVariableReference) =>
+        used?.level == "dependsOnEnvironment"
+            ? "-"
+            : used && "definition" in used && used.definition == definition
+              ? "&#x2611;"
+              : "overridden";
+
+    return [
+        "**Request / folder / collection variables:**",
+        "| file | level | section | used |",
+        "| :--------------- | :----------------: | :----------------: | :----------------: |",
+        ...sortByPrecedence(scriptVariables).map(
+            (definition) =>
+                `| ${wrapInCodeSpan(definition.definingFile)} | ${getStaticScriptVariableLevel(definition)} | ${wrapInCodeSpan(definition.sectionName)} | ${getTextForUsedColumn(definition)} |`,
+        ),
+    ].join("\n");
+}

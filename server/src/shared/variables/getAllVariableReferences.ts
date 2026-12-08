@@ -120,13 +120,15 @@ export function getAllVariableReferences(
         BrunoVariableType.Collection,
         BrunoVariableType.Folder,
         BrunoVariableType.Request,
+        BrunoVariableType.Unknown,
     ].includes(variableType)
         ? getMatchingStaticScriptVariableReferences(
               fullRequest,
               variableType as
                   | BrunoVariableType.Collection
                   | BrunoVariableType.Folder
-                  | BrunoVariableType.Request,
+                  | BrunoVariableType.Request
+                  | BrunoVariableType.Unknown,
           )
         : [];
 

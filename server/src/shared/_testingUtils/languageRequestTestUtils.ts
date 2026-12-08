@@ -16,8 +16,10 @@ import { handleHoverRequest as handleBruHoverRequest } from "../../bruFiles/hove
 import { handleCompletionRequest as handleYamlCompletionRequest } from "../../yamlFiles/completions/handleCompletionRequest";
 import { handleHoverRequest as handleYamlHoverRequest } from "../../yamlFiles/hover/handleHoverRequest";
 
-/** The options of the collection, e.g. the keys of its `.env` file or the Bruno workspace that lists it. */
-export type RequestOptions = CollectionOptions;
+/** The options of the collection, e.g. the keys of its `.env` file or the Bruno workspace that lists it, and of the request. */
+export type RequestOptions = CollectionOptions & {
+    configuredEnvironmentName?: string;
+};
 
 /** Marks the position, at which the language feature is requested. */
 export const CURSOR = "§";
@@ -149,5 +151,6 @@ function getLanguageRequest(
         },
         collection,
         itemProvider,
+        configuredEnvironmentName: options?.configuredEnvironmentName,
     };
 }

@@ -14,6 +14,7 @@ import {
 } from "./interfaces";
 import { includesMultipleDistinctVariableTypes } from "./includesMultipleDistinctVariableTypes";
 import { getAllVariableReferences } from "./getAllVariableReferences";
+import { getHoverContentForStaticDefinitionsOfReadByName } from "./getHoverContentForStaticDefinitionsOfReadByName";
 
 export function getHoverForBrunoVariable(
     fullRequest: VariableSectionRequest,
@@ -81,20 +82,60 @@ export function getHoverForBrunoVariable(
               variableType,
           );
 
-    const contentForStaticReferences = [
-        getHoverContentForStaticEnvVariables(fromEnvironmentFiles),
-        getHoverContentForStaticEnvVariables(fromGlobalEnvironmentFiles, {
-            isGlobal: true,
-        }),
-    ]
-        .filter((content) => content !== undefined)
-        .join(getLineBreak().repeat(2))
-        .concat(
-            getContentForStaticScriptVarsReferences(
-                staticRefsForScriptVariables,
-                referenceType,
-            ) ?? "",
+    const isReadByName =
+        variableType == BrunoVariableType.Unknown &&
+        referenceType == VariableReferenceType.Read;
+    const contentForStaticReferences = isReadByName
+        ? getHoverContentForStaticDefinitionsOfReadByName({
+              scriptVariables: staticRefsForScriptVariables,
+              environmentMatches: fromEnvironmentFiles,
+              globalEnvironmentMatches: fromGlobalEnvironmentFiles,
+              environmentChain: configuredEnvironmentName
+                  ? [
+                        configuredEnvironmentName,
+                        ...fullRequest.file.collection.getEnvironmentInheritanceChain(
+                            configuredEnvironmentName,
+                        ),
+                    ]
+                  : undefined,
+          })
+        : [
+              getHoverContentForStaticEnvVariables(fromEnvironmentFiles),
+              getHoverContentForStaticEnvVariables(fromGlobalEnvironmentFiles, {
+                  isGlobal: true,
+              }),
+          ]
+              .filter((content) => content !== undefined)
+              .join(getLineBreak().repeat(2))
+              .concat(
+                  getContentForStaticScriptVarsReferences(
+                      staticRefsForScriptVariables,
+                      referenceType,
+                  ) ?? "",
+              );
+
+    // Runtime variables have a higher precedence than all persisted definitions.
+    const isMaybeOverriddenAtRuntime =
+        isReadByName &&
+        [
+            ...dynamicRefsWithinSameFile.map(
+                ({ variableReference }) => variableReference,
+            ),
+            ...dynamicRefsFromOtherFiles.flatMap(
+                ({ mostRelevantReference, otherMatchingReferences }) =>
+                    [mostRelevantReference, ...otherMatchingReferences].map(
+                        ({ reference }) => reference,
+                    ),
+            ),
+        ].some(
+            (reference) =>
+                reference.referenceType == VariableReferenceType.Write &&
+                reference.variableType == BrunoVariableType.Runtime,
         );
+    const noteForRuntimeOverride =
+        isMaybeOverriddenAtRuntime && contentForStaticReferences
+            ? `${getLineBreak().repeat(2)}_May be overridden at runtime by the dynamic references above._`
+            : "";
 
     const resultingMarkdownString: MarkupContent | undefined =
         contentForDynamicReferences && contentForStaticReferences
@@ -104,6 +145,7 @@ export function getHoverForBrunoVariable(
                       "--------------------------",
                       getLineBreak(),
                       contentForStaticReferences,
+                      noteForRuntimeOverride,
                   ),
               }
             : contentForDynamicReferences

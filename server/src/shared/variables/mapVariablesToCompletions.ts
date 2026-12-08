@@ -1,4 +1,9 @@
-import { VariableReferenceType, Range, LineBreakType } from "@global_shared";
+import {
+    VariableReferenceType,
+    Range,
+    LineBreakType,
+    BrunoVariableType,
+} from "@global_shared";
 import {
     VariableSpecificRequestData,
     groupReferencesByName,
@@ -16,6 +21,11 @@ import {
     MatchingDynamicVariables,
     StaticScriptVariableReference,
 } from "./interfaces";
+import {
+    describeStaticScriptVariable,
+    getStaticScriptVariableLevel,
+    sortByPrecedence,
+} from "./staticScriptVariablePrecedence";
 
 export type GetTextEditForVariableCompletion = (
     variableName: string,
@@ -49,8 +59,14 @@ export function mapVariablesToCompletions(
         },
     );
 
+    // For reads by name, all levels are relevant, so the items additionally show the level.
+    const mapScriptVariables =
+        requestData.variableType == BrunoVariableType.Unknown
+            ? mapStaticScriptVariablesForReadsByName
+            : mapStaticScriptVariables;
+
     const resultsForStaticScriptVariables = staticScriptVariables
-        ? mapStaticScriptVariables(
+        ? mapScriptVariables(
               requestData,
               filterOutStaticScriptVariablesWithDynamicReferences(
                   staticScriptVariables,
@@ -153,6 +169,64 @@ function mapStaticScriptVariables(
             };
         },
     );
+}
+
+/** Creates one item per variable name, for the definition that Bruno uses among the request, folder and collection variables. */
+function mapStaticScriptVariablesForReadsByName(
+    {
+        variable: { start, end },
+        functionType: sourceReferenceType,
+        documentLineBreak,
+    }: VariableSpecificRequestData,
+    allReferences: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
+    modifications: {
+        prefixForSortText: string;
+        getTextEditForCompletion?: GetTextEditForVariableCompletion;
+    },
+): CompletionItem[] {
+    const { prefixForSortText, getTextEditForCompletion } = modifications;
+    const variableNames = new Set(
+        allReferences.map(
+            ({ mostRelevantReference: { reference } }) =>
+                reference.variableName,
+        ),
+    );
+
+    return Array.from(variableNames).map((variableName) => {
+        const [used, ...overridden] = sortByPrecedence(allReferences).filter(
+            ({ reference }) => reference.variableName == variableName,
+        );
+        const level = `${getStaticScriptVariableLevel(used)} variable`;
+
+        return {
+            label: variableName,
+            labelDetails: {
+                description: withDeleteMarker(
+                    sourceReferenceType,
+                    used.definingFile == "."
+                        ? level
+                        : `${level} · ${used.definingFile}`,
+                ),
+            },
+            kind: CompletionItemKind.Constant,
+            detail:
+                overridden.length == 0
+                    ? undefined
+                    : `Overrides ${overridden.map((ref) => describeStaticScriptVariable(ref)).join(" and ")}.`,
+            sortText: getSortText(
+                prefixForSortText,
+                variableName,
+                used.indirectionLevel,
+            ),
+            textEdit: getTextEditForCompletion
+                ? getTextEditForCompletion(
+                      variableName,
+                      new Range(start, end),
+                      documentLineBreak,
+                  )
+                : undefined,
+        };
+    });
 }
 
 function mapDynamicVariables(

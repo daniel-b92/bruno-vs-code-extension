@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Features
+
+- Add completions and hovers for request, folder and collection variables (`vars:pre-request`) in `{{...}}`, with the hover showing which definition Bruno uses.
+
 ## [2.4.0] (2026-12-06)
 
 ### Features
