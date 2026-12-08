@@ -88,12 +88,12 @@ Read the repository's issue template for the kind of issue and use its structure
 - Feature or enhancement: `.github/ISSUE_TEMPLATE/feature-or-enhancement.md`
 - Technical task: `.github/ISSUE_TEMPLATE/technical-task.md`
 
-The templates are the single source of truth for the sections, so the issues you draft look the same as ones written by hand from the template. Use the headings in their order. The frontmatter (`name`, `labels`, ...) is not part of the body. The HTML comments are hints for you: follow them, then remove them, together with optional sections that don't apply and empty placeholders like a bare `- [ ]`.
+The templates are the single source of truth for the sections, so the issues you draft look the same as ones written by hand from the template. Use the headings in their order. The only exception is the "Where to start" section for issues for new contributors (see below). The frontmatter (`name`, `labels`, ...) is not part of the body. The HTML comments are hints for you: follow them, then remove them, together with optional sections that don't apply and empty placeholders like a bare `- [ ]`.
 
 Guidelines:
 
 - **Title**: short and specific. For a feature, an enhancement or a technical task, describe the outcome, e.g. "Add completions for request paths in `bru.runRequest`" or "Move format-independent parsing utilities to `shared/fileParsing/external/shared/`". For a bug, describe the faulty behavior, e.g. "Diagnostics are shown at the wrong line in `.bru` files with CRLF line endings". No prefixes like "Feature:" or "Bug:" (labels do that job).
-- **What and why, not how**: the body describes the problem, the desired result and how to tell it's done. Implementation steps go into the details file. For a technical task, naming the modules or folders involved is fine, because they are the subject of the task.
+- **What and why, not how**: the body describes the problem, the desired result and how to tell it's done. Implementation steps go into the details file. For a technical task, naming the modules or folders involved is fine, because they are the subject of the task. The "Where to start" section is the exception: it points to code, but it still doesn't give a step-by-step plan.
 - **Code references**: use paths in backticks (`server/src/...`), not markdown links. Relative links don't resolve in a GitHub issue.
 - **Keep it short**: as short as it can be while staying understandable; a small enhancement may need only a few lines per section. Don't fill sections with "None".
 - **Decisions come from the user**: proposed behavior, acceptance criteria and "Out of scope" reflect the user's answers from step 2, not your own choices.
@@ -104,7 +104,28 @@ For a bug report, also:
 
 - **Steps to reproduce**: give the smallest setup that shows the problem, with the contents of the affected `.bru` or `yaml` files inline (shortened to what matters) and where they are located in the collection.
 - **Environment**: fill in only what is known from the conversation and remove the other lines. Don't guess versions.
-- **Cause**: if you found the likely cause in step 1, mention it in one line under "Additional context" (e.g. the function involved), marked as suspected if you didn't confirm it. The analysis itself goes into the details file.
+- **Cause**: if you found the likely cause in step 1, mention it in one line under "Additional context" (e.g. the function involved), marked as suspected if you didn't confirm it. If the issue gets a "Where to start" section, put the line there instead. The analysis itself goes into the details file.
+
+#### "Where to start" for issues for new contributors
+
+Decide on the label recommendation (see "Recommending a label for new contributors" in step 4) before drafting. If you recommend `good first issue` or `good second issue`, add a section `## Where to start`. It is not in the templates, so place it:
+
+- for a feature, an enhancement or a technical task, after "Acceptance criteria"
+- for a bug, after "Actual behavior"
+
+The section gives someone who doesn't know the codebase the entry points, so they don't have to search for them. Write a short bullet list, usually 3 to 6 bullets, that covers what applies:
+
+- **Where the change goes**: the file and the function, handler or registration that is changed or extended. Also say if something is missing entirely (e.g. "The language server has no document symbol provider yet. It needs `documentSymbolProvider: true` in the capabilities returned by `connection.onInitialize` in `server/src/server.ts`").
+- **What to build on**: existing functions that provide the data that is needed (e.g. a parsing utility and what it returns), and a similar feature that shows the pattern to follow.
+- **Where new code goes**, if it is a new file or folder, following the conventions in `CLAUDE.md`.
+- **Tests**: the test level from "Test levels" in `CONVENTIONS.md` and the helpers to use (e.g. `createCollectionWithItems` from `shared/_testingUtils`).
+- **Changelog**: whether an entry is needed, and under which heading in `CHANGELOG.md` (`### Features` or `### Fixes / Maintenance`).
+
+Rules for the section:
+
+- Name only files, functions and types you checked in the code. Use names, not line numbers, and paths in backticks.
+- Give pointers, not a step-by-step plan, so the contributor still works out the solution. If there is a details file, it holds the plan, and the section stays as it is.
+- If the label recommendation changes in a revision, add or remove the section accordingly.
 
 ### 4. Present the issue for copying
 
@@ -122,7 +143,7 @@ There are two labels for issues that suit new contributors:
 - `good first issue`: for someone making their first contribution to this repository.
 - `good second issue`: for a contributor who has finished one or two small issues here. They know the setup, the project structure, the checks and the test helpers, but not yet the deeper internals.
 
-The templates set neither label, so the user adds it by hand. For every issue you draft, recommend in one line which of the two labels to add, if any, with the main reason in a few words. Recommend at most one: check `good first issue` first, and if you recommend `good second issue`, say briefly why it is not a first issue. Examples:
+The templates set neither label, so the user adds it by hand. For every issue you draft, recommend in one line which of the two labels to add, if any, with the main reason in a few words. Recommend at most one: check `good first issue` first, and if you recommend `good second issue`, say briefly why it is not a first issue. If you recommend either label, the body has a "Where to start" section (see step 3). Examples:
 
 - "Label: `good first issue`, a single option in an existing dialog, following the pattern of the existing ones."
 - "Label: `good second issue`, a completion and a diagnostic for the same function, each following existing ones; too many files for a first issue."
@@ -261,6 +282,13 @@ This works in `.bru` files and in `yaml` collections.
 - [ ] Hovering over an existing request path shows name, method and URL
 - [ ] No hover is shown for paths that don't refer to a request
 - [ ] Works for both collection formats
+
+## Where to start
+
+- Hovers are handled by `handleHoverRequest` in `server/src/bruFiles/hover/` and in `server/src/yamlFiles/hover/`. Within code blocks, they currently only show hovers for variables, via `getHoverForVariableInCodeSection` in `server/src/shared/variables/`.
+- `getRunRequestPathLiterals` in `shared/fileParsing/external/shared/codeBlocks/getRunRequestPathLiterals.ts` returns the path literals of all `bru.runRequest` calls in a file, with their ranges. The collection explorer already uses it to update the paths when a request is moved.
+- Tests: handler-level tests with `requestHover` from `server/src/shared/_testingUtils/languageRequestTestUtils.ts` (see "Test levels" in `CONVENTIONS.md`).
+- Add an entry under `### Features` in `CHANGELOG.md`.
 
 ## Out of scope
 
