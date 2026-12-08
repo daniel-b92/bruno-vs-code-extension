@@ -1,4 +1,6 @@
 import {
+    BlockType,
+    getBlockType,
     isBrunoFileType,
     parseBruFile,
     TextDocumentHelper,
@@ -28,7 +30,7 @@ export function handleDocumentSymbolRequest(
             DocumentSymbol.create(
                 name,
                 undefined,
-                SymbolKind.Namespace,
+                getSymbolKind(name),
                 Range.create(
                     nameRange.start,
                     Position.create(
@@ -39,4 +41,18 @@ export function handleDocumentSymbolRequest(
                 nameRange,
             ),
     );
+}
+
+function getSymbolKind(blockName: string): SymbolKind {
+    switch (getBlockType(blockName)) {
+        case BlockType.Dictionary:
+            return SymbolKind.Object;
+        case BlockType.Array:
+            return SymbolKind.Array;
+        case BlockType.Code:
+            return SymbolKind.Function;
+        case BlockType.Json:
+        case BlockType.PlainText:
+            return SymbolKind.String;
+    }
 }

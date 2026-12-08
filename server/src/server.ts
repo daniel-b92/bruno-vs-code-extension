@@ -6,6 +6,7 @@ import {
     InitializeResult,
     CancellationToken,
     CodeActionKind,
+    DocumentSymbolRequest,
 } from "vscode-languageserver/node";
 
 import { TextDocument } from "vscode-languageserver-textdocument";
@@ -95,13 +96,12 @@ disposables.push(
                     openClose: true,
                     save: true,
                 },
-                // Formatting and completions are registered dynamically (see `FormattingRegistration` and `registerCompletionProviders`).
+                // Formatting, completions and document symbols are registered dynamically in onInitialized.
                 diagnosticProvider: {
                     interFileDependencies: true,
                     workspaceDiagnostics: false,
                 },
                 hoverProvider: true,
-                documentSymbolProvider: true,
                 codeActionProvider: {
                     codeActionKinds: [CodeActionKind.QuickFix],
                 },
@@ -117,6 +117,15 @@ disposables.push(
         disposables.push(formattingRegistration);
         void formattingRegistration.registerForBruFiles();
         void registerCompletionProviders(connection);
+        void connection.client
+            .register(DocumentSymbolRequest.type, {
+                documentSelector: [{ scheme: "file", language: "bru" }],
+            })
+            .catch((error) => {
+                connection.console.error(
+                    `Failed to register the document symbol provider for Bru files: ${error}`,
+                );
+            });
 
         const workspaceFolders = await getWorkspaceFolders();
         helpersProvider = new HelpersProvider(

@@ -35,7 +35,7 @@ describe("Bru document symbols", () => {
         ).toEqual([
             {
                 name: "meta",
-                kind: SymbolKind.Namespace,
+                kind: SymbolKind.Object,
                 range: Range.create(
                     Position.create(0, 0),
                     Position.create(2, 1),
@@ -47,7 +47,7 @@ describe("Bru document symbols", () => {
             },
             {
                 name: "script:pre-request",
-                kind: SymbolKind.Namespace,
+                kind: SymbolKind.Function,
                 range: Range.create(
                     Position.create(4, 0),
                     Position.create(6, 1),
@@ -59,7 +59,7 @@ describe("Bru document symbols", () => {
             },
             {
                 name: "headers",
-                kind: SymbolKind.Namespace,
+                kind: SymbolKind.Object,
                 range: Range.create(
                     Position.create(7, 0),
                     Position.create(8, 1),
@@ -84,6 +84,26 @@ describe("Bru document symbols", () => {
                 collection,
             ),
         ).toMatchObject([{ name, range: Range.create(0, 0, 2, 1) }]);
+    });
+
+    it.each([
+        [requestPath, "meta {\n  name: Task\n}\n", SymbolKind.Object],
+        [environmentPath, "vars:secret [\n  token\n]\n", SymbolKind.Array],
+        [
+            requestPath,
+            "script:pre-request {\n  const ready = true;\n}\n",
+            SymbolKind.Function,
+        ],
+        [requestPath, "body:json {\n  {}\n}\n", SymbolKind.String],
+        [requestPath, "body:text {\n  hello\n}\n", SymbolKind.String],
+    ])("maps the block type to a symbol kind for %s", (path, content, kind) => {
+        expect(
+            handleDocumentSymbolRequest(
+                new TextDocumentHelper(content),
+                path,
+                collection,
+            ),
+        ).toMatchObject([{ kind }]);
     });
 
     it("retains prior symbols when the last block is incomplete", () => {
