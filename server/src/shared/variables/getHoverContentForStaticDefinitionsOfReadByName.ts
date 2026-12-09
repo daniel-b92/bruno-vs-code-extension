@@ -49,7 +49,7 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
             isGlobal: true,
         }),
         globalEnvironmentMatches.length > 0
-            ? getNoteForOverride(used, ["global", "dependsOnEnvironment"])
+            ? getNoteForGlobalVariables(used, scriptVariables)
             : undefined,
         getTableForScriptVariables(scriptVariables, used),
         noteForDependency,
@@ -74,6 +74,22 @@ function getNoteForEnvironments(
         "global",
         "dependsOnEnvironment",
     ]);
+}
+
+function getNoteForGlobalVariables(
+    used: UsedStaticDefinition | undefined,
+    scriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
+) {
+    if (used?.level == "dependsOnEnvironment") {
+        // Whichever environment is selected, a collection variable overrides the global variable.
+        const [definition] = sortByPrecedence(scriptVariables);
+
+        return definition
+            ? `_Overridden by ${describeStaticScriptVariable(definition, wrapInCodeSpan)}._`
+            : undefined;
+    }
+
+    return getNoteForOverride(used, ["global"]);
 }
 
 function getNoteForOverride(

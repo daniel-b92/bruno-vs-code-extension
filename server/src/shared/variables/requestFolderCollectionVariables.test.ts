@@ -206,7 +206,7 @@ describe.each([
                     ).toBeUndefined();
                 });
 
-                it("adds no note for a folder variable, which overrides the environment variable", async () => {
+                it("offers a folder variable only once and mentions the environment variable that it overrides", async () => {
                     const result = await completionsInUrl(
                         [],
                         [
@@ -216,9 +216,88 @@ describe.each([
                         { configuredEnvironmentName: "dev" },
                     );
 
+                    expect(
+                        result?.filter(({ label }) => label == "name"),
+                    ).toHaveLength(1);
                     const item = getScriptVariableItem(result, "name");
-                    expect(item?.detail).toBeUndefined();
+                    expect(item?.detail).toBe(
+                        "Overrides the variable of the environment 'dev'.",
+                    );
                     expect(item?.sortText?.startsWith("b_")).toBe(true);
+                });
+
+                it("offers a request variable without mentioning environments that are not relevant", async () => {
+                    const result = await completionsInUrl(
+                        ["name"],
+                        [devEnvironment(), environment("prod", ["name"])],
+                        { configuredEnvironmentName: "dev" },
+                    );
+
+                    expect(
+                        result?.filter(({ label }) => label == "name"),
+                    ).toHaveLength(1);
+                    expect(getScriptVariableItem(result, "name")?.detail).toBe(
+                        "Overrides the variable of the environment 'dev'.",
+                    );
+                });
+
+                it("offers a variable that is defined in an environment and a global environment only once", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [devEnvironment()],
+                        {
+                            configuredEnvironmentName: "dev",
+                            brunoWorkspace: createBrunoWorkspace({
+                                globalEnvironments: [
+                                    {
+                                        name: "global",
+                                        variables: [
+                                            { key: "name", value: "g" },
+                                        ],
+                                    },
+                                ],
+                            }),
+                        },
+                    );
+
+                    const items = result?.filter(
+                        ({ label }) => label == "name",
+                    );
+                    expect(items).toHaveLength(1);
+                    expect(items?.[0].labelDetails?.description).toBe(
+                        "Env 'dev'",
+                    );
+                });
+
+                it("offers a request variable only once and mentions the global variable that it overrides", async () => {
+                    const result = await completionsInUrl(["name"], [], {
+                        brunoWorkspace: createBrunoWorkspace({
+                            globalEnvironments: [
+                                {
+                                    name: "global",
+                                    variables: [{ key: "name", value: "g" }],
+                                },
+                            ],
+                        }),
+                    });
+
+                    expect(
+                        result?.filter(({ label }) => label == "name"),
+                    ).toHaveLength(1);
+                    expect(getScriptVariableItem(result, "name")?.detail).toBe(
+                        "Overrides the global environment variable.",
+                    );
+                });
+
+                it("offers a collection variable only once if the environment is not configured", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [collectionVariable(), devEnvironment()],
+                    );
+
+                    expect(
+                        result?.filter(({ label }) => label == "name"),
+                    ).toHaveLength(1);
                 });
 
                 function getScriptVariableItem(
@@ -347,6 +426,25 @@ describe.each([
                 );
                 expect(text).not.toContain("| &#x2611; |");
                 expect(text).not.toContain("overridden |");
+            });
+
+            it("shows that a collection variable overrides the global variable, even if the environment is not configured", () => {
+                const text = hover([], [collection(), devEnvironment()], {
+                    brunoWorkspace,
+                });
+
+                expect(text).toContain(
+                    "_Depends on the selected environment._",
+                );
+                expect(text).toContain(
+                    `_Overridden by the collection variable in \`../../${collectionFileName}\`._`,
+                );
+            });
+
+            it("adds no override note for global variables without configured environment if only environments define the variable", () => {
+                const text = hover([], [devEnvironment()], { brunoWorkspace });
+
+                expect(text).not.toContain("_Overridden by");
             });
 
             it("adds no notes if there are only environment variables", () => {
