@@ -14,6 +14,7 @@ import {
 } from "./interfaces";
 import { includesMultipleDistinctVariableTypes } from "./includesMultipleDistinctVariableTypes";
 import { getAllVariableReferences } from "./getAllVariableReferences";
+import { getEnvironmentChain } from "./determineUsedStaticDefinition";
 import { getHoverContentForStaticDefinitionsOfReadByName } from "./getHoverContentForStaticDefinitionsOfReadByName";
 
 export function getHoverForBrunoVariable(
@@ -90,14 +91,10 @@ export function getHoverForBrunoVariable(
               scriptVariables: staticRefsForScriptVariables,
               environmentMatches: fromEnvironmentFiles,
               globalEnvironmentMatches: fromGlobalEnvironmentFiles,
-              environmentChain: configuredEnvironmentName
-                  ? [
-                        configuredEnvironmentName,
-                        ...fullRequest.file.collection.getEnvironmentInheritanceChain(
-                            configuredEnvironmentName,
-                        ),
-                    ]
-                  : undefined,
+              environmentChain: getEnvironmentChain(
+                  fullRequest.file.collection,
+                  configuredEnvironmentName,
+              ),
           })
         : [
               getHoverContentForStaticEnvVariables(fromEnvironmentFiles),

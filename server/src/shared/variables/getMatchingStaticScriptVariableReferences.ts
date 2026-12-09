@@ -12,7 +12,7 @@ import {
     EquivalentVariableReferencesFromOtherFiles,
     StaticScriptVariableReference,
 } from "./interfaces";
-import { relative } from "path";
+import { dirname, relative } from "path";
 import { areReferencesEquivalentForLanguageFeatures } from "./areReferencesEquivalentForLanguageFeatures";
 import { isDynamicVariableReference } from "./isDynamicVariableReference";
 
@@ -76,7 +76,10 @@ export function getMatchingStaticScriptVariableReferences(
                 absolute: item.getPath(),
                 relativeToSourceFile: relative(filePath, item.getPath()),
             },
-            definingFile: relative(filePath, getDefiningFilePath(item)),
+            definingFile: relative(
+                dirname(filePath),
+                getDefiningFilePath(item),
+            ),
             references: getRelevantReferences(
                 additionalData?.variableReferences.map(
                     ({ reference, sectionName }) => ({

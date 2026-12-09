@@ -1,4 +1,3 @@
-import { parse } from "path";
 import {
     EquivalentVariableReferencesFromOtherFiles,
     StaticScriptVariableReference,
@@ -14,7 +13,7 @@ export type UsedStaticDefinition =
           level: StaticScriptVariableLevel;
           definition: StaticScriptVariableReference;
       }
-    | { level: "environment"; file: string }
+    | { level: "environment"; file: string; environmentName: string }
     | { level: "global" }
     /** No environment is configured, but the result depends on it. */
     | { level: "dependsOnEnvironment" };
@@ -32,7 +31,7 @@ export function determineUsedStaticDefinition({
     /** The request, folder and collection variables with the name of the variable. */
     scriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[];
     /** The environment files of the collection that define the variable. */
-    environmentMatches: { file: string }[];
+    environmentMatches: { file: string; environmentName: string }[];
     /** The global environment files that define the variable. */
     globalEnvironmentMatches: { file: string }[];
     /** The name of the configured environment, followed by the names of the environments that it inherits from (nearest first). `undefined` if no environment is configured. */
@@ -55,17 +54,38 @@ export function determineUsedStaticDefinition({
     const environmentMatch = environmentChain
         ?.map((environmentName) =>
             environmentMatches.find(
-                ({ file }) => parse(file).name == environmentName,
+                (match) => match.environmentName == environmentName,
             ),
         )
         .find((match) => match != undefined);
 
     if (environmentMatch) {
-        return { level: "environment", file: environmentMatch.file };
+        return {
+            level: "environment",
+            file: environmentMatch.file,
+            environmentName: environmentMatch.environmentName,
+        };
     }
 
     return (
         scriptVariable ??
         (globalEnvironmentMatches.length > 0 ? { level: "global" } : undefined)
     );
+}
+
+/** The configured environment followed by the environments that it inherits from (nearest first). `undefined` if no environment is configured. */
+export function getEnvironmentChain(
+    collection: {
+        getEnvironmentInheritanceChain: (environmentName: string) => string[];
+    },
+    configuredEnvironmentName: string | undefined,
+) {
+    return configuredEnvironmentName
+        ? [
+              configuredEnvironmentName,
+              ...collection.getEnvironmentInheritanceChain(
+                  configuredEnvironmentName,
+              ),
+          ]
+        : undefined;
 }

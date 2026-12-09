@@ -1,4 +1,3 @@
-import { parse } from "path";
 import { getHoverContentForStaticEnvVariables } from "../environmentVariables/getHoverContentForStaticEnvVariables";
 import { wrapInCodeSpan } from "../markdown/wrapInCodeSpan";
 import {
@@ -15,9 +14,9 @@ import {
     sortByPrecedence,
 } from "./staticScriptVariablePrecedence";
 
-type EnvironmentMatches = Parameters<
+type EnvironmentMatches = (Parameters<
     typeof getHoverContentForStaticEnvVariables
->[0];
+>[0][number] & { environmentName: string })[];
 
 /**
  * The content for all persisted definitions of a variable that is read by name (e.g. via `{{name}}`),
@@ -65,7 +64,7 @@ function getNoteForEnvironments(
 ) {
     if (used?.level == "environment") {
         return hasScriptVariables
-            ? `_Bruno uses the definition of the environment ${wrapInCodeSpan(parse(used.file).name)}._`
+            ? `_Bruno uses the definition of the environment ${wrapInCodeSpan(used.environmentName)}._`
             : undefined;
     }
 
@@ -86,7 +85,7 @@ function getNoteForOverride(
     }
 
     if (used.level == "environment") {
-        return `_Overridden by the variable of the environment ${wrapInCodeSpan(parse(used.file).name)}._`;
+        return `_Overridden by the variable of the environment ${wrapInCodeSpan(used.environmentName)}._`;
     }
 
     return "definition" in used

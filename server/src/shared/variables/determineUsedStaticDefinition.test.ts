@@ -7,8 +7,14 @@ const request = scriptVariable(BrunoVariableType.Request, 0);
 const nearFolder = scriptVariable(BrunoVariableType.Folder, 1);
 const farFolder = scriptVariable(BrunoVariableType.Folder, 2);
 const collection = scriptVariable(BrunoVariableType.Collection, 3);
-const dev = { file: "/collection/environments/dev.bru" };
-const base = { file: "/collection/environments/base.bru" };
+const dev = {
+    file: "/collection/environments/dev.bru",
+    environmentName: "dev",
+};
+const base = {
+    file: "/collection/environments/base.bru",
+    environmentName: "base",
+};
 const global = { file: "/workspace/environments/global.yml" };
 
 describe("determineUsedStaticDefinition", () => {
@@ -29,21 +35,21 @@ describe("determineUsedStaticDefinition", () => {
     it("prefers environment over collection and global variables", () => {
         expect(determine([collection])).toEqual({
             level: "environment",
-            file: dev.file,
+            ...dev,
         });
     });
 
     it("prefers the configured environment over inherited ones", () => {
         expect(determine([], { environments: [base, dev] })).toEqual({
             level: "environment",
-            file: dev.file,
+            ...dev,
         });
     });
 
     it("uses inherited environments", () => {
         expect(determine([collection], { environments: [base] })).toEqual({
             level: "environment",
-            file: base.file,
+            ...base,
         });
     });
 
@@ -86,7 +92,7 @@ describe("determineUsedStaticDefinition", () => {
 function determine(
     definitions: ReturnType<typeof scriptVariable>[],
     options: {
-        environments?: { file: string }[];
+        environments?: { file: string; environmentName: string }[];
         environmentChain?: string[];
     } = {},
 ) {
@@ -110,7 +116,7 @@ function scriptVariable(
 ) {
     return {
         path: { absolute: "/collection", relativeToSourceFile: ".." },
-        definingFile: "..",
+        definingFile: "../collection.bru",
         sectionName: "vars:pre-request",
         indirectionLevel,
         reference: createVariableReference({ variableType }),

@@ -65,12 +65,12 @@ describe.each([
 
                 expect(getDescriptions(result)).toEqual({
                     fromRequest: "request variable",
-                    fromInner: `folder variable · ../${folderFileName}`,
-                    inFolders: `folder variable · ../${folderFileName}`,
+                    fromInner: `folder variable · ${folderFileName}`,
+                    inFolders: `folder variable · ${folderFileName}`,
                     // The disabled variable of the nearer folder does not hide it.
-                    fromOuter: `folder variable · ../../${folderFileName}`,
-                    shared: `folder variable · ../../${folderFileName}`,
-                    fromCollection: `collection variable · ../../../${collectionFileName}`,
+                    fromOuter: `folder variable · ../${folderFileName}`,
+                    shared: `folder variable · ../${folderFileName}`,
+                    fromCollection: `collection variable · ../../${collectionFileName}`,
                 });
             });
 
@@ -83,7 +83,7 @@ describe.each([
                     "request variable",
                 );
                 expect(items?.[0].detail).toBe(
-                    `Overrides the folder variable in ../../${folderFileName} and the collection variable in ../../../${collectionFileName}.`,
+                    `Overrides the folder variable in ../${folderFileName} and the collection variable in ../../${collectionFileName}.`,
                 );
             });
 
@@ -131,8 +131,8 @@ describe.each([
                 expect(getDescriptions(result)).toEqual({
                     // The content of the open document is used instead of the cached one.
                     unsaved: "folder variable",
-                    fromCollection: `collection variable · ../../${collectionFileName}`,
-                    shared: `collection variable · ../../${collectionFileName}`,
+                    fromCollection: `collection variable · ../${collectionFileName}`,
+                    shared: `collection variable · ../${collectionFileName}`,
                 });
             });
 
@@ -153,14 +153,96 @@ describe.each([
                 });
             });
 
+            describe("with environment variables of the same name", () => {
+                const collectionVariable = () =>
+                    directory("/collection", collectionFileName, ["name"]);
+                const devEnvironment = () => environment("dev", ["name"]);
+
+                it("offers the environment variable instead of a collection variable that the configured environment overrides", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [collectionVariable(), devEnvironment()],
+                        { configuredEnvironmentName: "dev" },
+                    );
+
+                    expect(
+                        getScriptVariableItem(result, "name"),
+                    ).toBeUndefined();
+                    expect(
+                        result?.find(
+                            ({ label, labelDetails }) =>
+                                label == "name" &&
+                                labelDetails?.description == "Env 'dev'",
+                        ),
+                    ).toBeDefined();
+                });
+
+                it("notes that the selected environment may override a collection variable if none is configured", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [collectionVariable(), devEnvironment()],
+                    );
+
+                    const item = getScriptVariableItem(result, "name");
+                    expect(item?.detail).toBe(
+                        "May be overridden by the variable of the selected environment.",
+                    );
+                    expect(item?.sortText?.startsWith("b_")).toBe(true);
+                });
+
+                it("offers a collection variable without note if the environment that defines the variable is not configured", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [
+                            collectionVariable(),
+                            devEnvironment(),
+                            environment("prod", []),
+                        ],
+                        { configuredEnvironmentName: "prod" },
+                    );
+
+                    expect(
+                        getScriptVariableItem(result, "name")?.detail,
+                    ).toBeUndefined();
+                });
+
+                it("adds no note for a folder variable, which overrides the environment variable", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [
+                            directory(innerPath, folderFileName, ["name"]),
+                            devEnvironment(),
+                        ],
+                        { configuredEnvironmentName: "dev" },
+                    );
+
+                    const item = getScriptVariableItem(result, "name");
+                    expect(item?.detail).toBeUndefined();
+                    expect(item?.sortText?.startsWith("b_")).toBe(true);
+                });
+
+                function getScriptVariableItem(
+                    result: Awaited<ReturnType<typeof requestCompletions>>,
+                    name: string,
+                ) {
+                    return result?.find(
+                        ({ label, labelDetails }) =>
+                            label == name &&
+                            labelDetails?.description?.includes("variable"),
+                    );
+                }
+            });
+
             async function completionsInUrl(
                 requestVariables: Variables,
                 otherFiles: TestFile[],
+                options?: RequestOptions,
             ) {
                 return requestCompletions(
                     format,
                     request(requestPath, requestVariables, `{{${CURSOR}`),
                     otherFiles,
+                    options,
                 );
             }
 
@@ -211,9 +293,9 @@ describe.each([
                 expect(text).toContain(
                     [
                         `| \`.\` | request | \`${requestVarsSection}\` | &#x2611; |`,
+                        `| \`${folderFileName}\` | folder | \`${settingsVarsSection}\` | overridden |`,
                         `| \`../${folderFileName}\` | folder | \`${settingsVarsSection}\` | overridden |`,
-                        `| \`../../${folderFileName}\` | folder | \`${settingsVarsSection}\` | overridden |`,
-                        `| \`../../../${collectionFileName}\` | collection | \`${settingsVarsSection}\` | overridden |`,
+                        `| \`../../${collectionFileName}\` | collection | \`${settingsVarsSection}\` | overridden |`,
                     ].join("\n"),
                 );
                 expect(
@@ -229,7 +311,7 @@ describe.each([
                 expect(text).toContain("| folder |");
                 expect(text).toContain("&#x2611; |");
                 expect(text).toContain(
-                    `_Overridden by the folder variable in \`../${folderFileName}\`._`,
+                    `_Overridden by the folder variable in \`${folderFileName}\`._`,
                 );
             });
 
@@ -252,7 +334,7 @@ describe.each([
                 const text = hover([], [collection()], { brunoWorkspace });
 
                 expect(text).toContain(
-                    `_Overridden by the collection variable in \`../../../${collectionFileName}\`._`,
+                    `_Overridden by the collection variable in \`../../${collectionFileName}\`._`,
                 );
                 expect(text).toContain("| &#x2611; |");
             });

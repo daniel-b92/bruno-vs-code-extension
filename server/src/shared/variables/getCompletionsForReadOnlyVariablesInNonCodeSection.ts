@@ -16,6 +16,7 @@ import {
     GetTextEditForVariableCompletion,
     mapVariablesToCompletions,
 } from "./mapVariablesToCompletions";
+import { getEnvironmentChain } from "./determineUsedStaticDefinition";
 import { toStaticEnvVariablesForCompletion } from "../environmentVariables/staticEnvVariableCompletionUtils";
 import { mapDynamicBrunoVariablesToCompletions } from "./dynamicBrunoVariables/mapDynamicBrunoVariablesToCompletions";
 import { getCollectionWithOAuth2Configs } from "./oAuth2Credentials/getOAuth2TokenIdsForCollections";
@@ -153,6 +154,10 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
                 fromGlobalEnvironmentFiles,
             ),
             staticScriptVariables: fromScriptVariableBlocks,
+            environmentChain: getEnvironmentChain(
+                fullRequest.file.collection,
+                configuredEnvironment,
+            ),
             dynamicVariables: {
                 fromSameFile: withinSameFile,
                 fromOtherFiles,
