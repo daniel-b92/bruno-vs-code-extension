@@ -37,6 +37,14 @@ describe.each([
             format == CollectionFormat.Bru
                 ? ["vars:pre-request", "vars:pre-request"]
                 : ["runtime.variables", "request.variables"];
+        const brunoWorkspace = createBrunoWorkspace({
+            globalEnvironments: [
+                {
+                    name: "global",
+                    variables: [{ key: "name", value: "from-global" }],
+                },
+            ],
+        });
 
         const ancestors = () => [
             directory("/collection", collectionFileName, [
@@ -173,8 +181,26 @@ describe.each([
                             ({ label, labelDetails }) =>
                                 label == "name" &&
                                 labelDetails?.description == "Env 'dev'",
-                        ),
-                    ).toBeDefined();
+                        )?.detail,
+                    ).toBe(
+                        `Overrides the collection variable in ../../${collectionFileName}.`,
+                    );
+                });
+
+                it("mentions the collection and global variables that the environment variable overrides", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [collectionVariable(), devEnvironment()],
+                        { configuredEnvironmentName: "dev", brunoWorkspace },
+                    );
+
+                    const items = result?.filter(
+                        ({ label }) => label == "name",
+                    );
+                    expect(items).toHaveLength(1);
+                    expect(items?.[0].detail).toBe(
+                        `Overrides the collection variable in ../../${collectionFileName} and the global environment variable.`,
+                    );
                 });
 
                 it("notes that the selected environment may override a collection variable if none is configured", async () => {
@@ -188,6 +214,18 @@ describe.each([
                         "May be overridden by the variable of the selected environment.",
                     );
                     expect(item?.sortText?.startsWith("b_")).toBe(true);
+                });
+
+                it("mentions the overridden global variable even if the selected environment may override the collection variable", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [collectionVariable(), devEnvironment()],
+                        { brunoWorkspace },
+                    );
+
+                    expect(getScriptVariableItem(result, "name")?.detail).toBe(
+                        "May be overridden by the variable of the selected environment. Overrides the global environment variable.",
+                    );
                 });
 
                 it("offers a collection variable without note if the environment that defines the variable is not configured", async () => {
@@ -245,19 +283,7 @@ describe.each([
                     const result = await completionsInUrl(
                         [],
                         [devEnvironment()],
-                        {
-                            configuredEnvironmentName: "dev",
-                            brunoWorkspace: createBrunoWorkspace({
-                                globalEnvironments: [
-                                    {
-                                        name: "global",
-                                        variables: [
-                                            { key: "name", value: "g" },
-                                        ],
-                                    },
-                                ],
-                            }),
-                        },
+                        { configuredEnvironmentName: "dev", brunoWorkspace },
                     );
 
                     const items = result?.filter(
@@ -267,18 +293,30 @@ describe.each([
                     expect(items?.[0].labelDetails?.description).toBe(
                         "Env 'dev'",
                     );
+                    expect(items?.[0].detail).toBe(
+                        "Overrides the global environment variable.",
+                    );
+                });
+
+                it("offers the global variable if only an environment that is not configured defines the variable", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [devEnvironment(), environment("prod", [])],
+                        { configuredEnvironmentName: "prod", brunoWorkspace },
+                    );
+
+                    expect(
+                        result
+                            ?.filter(({ label }) => label == "name")
+                            .map(
+                                ({ labelDetails }) => labelDetails?.description,
+                            ),
+                    ).toEqual(["Env 'dev'", "Global env 'global'"]);
                 });
 
                 it("offers a request variable only once and mentions the global variable that it overrides", async () => {
                     const result = await completionsInUrl(["name"], [], {
-                        brunoWorkspace: createBrunoWorkspace({
-                            globalEnvironments: [
-                                {
-                                    name: "global",
-                                    variables: [{ key: "name", value: "g" }],
-                                },
-                            ],
-                        }),
+                        brunoWorkspace,
                     });
 
                     expect(
@@ -344,14 +382,6 @@ describe.each([
         });
 
         describe("hovers", () => {
-            const brunoWorkspace = createBrunoWorkspace({
-                globalEnvironments: [
-                    {
-                        name: "global",
-                        variables: [{ key: "name", value: "from-global" }],
-                    },
-                ],
-            });
             const devEnvironment = () => environment("dev", ["name"]);
             const collection = () =>
                 directory("/collection", collectionFileName, ["name"]);

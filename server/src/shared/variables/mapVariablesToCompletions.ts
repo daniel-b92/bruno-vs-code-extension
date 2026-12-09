@@ -75,20 +75,21 @@ export function mapVariablesToCompletions(
               )
         : mapStaticScriptVariables;
 
-    const resultsForStaticScriptVariables = staticScriptVariables
-        ? mapScriptVariables(
-              requestData,
-              filterOutStaticScriptVariablesWithDynamicReferences(
-                  staticScriptVariables,
-                  dynamicVariables,
-              ),
-              {
-                  // Display static script variables below dynamic ones, but above static environment variables.
-                  prefixForSortText: "b",
-                  getTextEditForCompletion,
-              },
+    const scriptVariablesToOffer = staticScriptVariables
+        ? filterOutStaticScriptVariablesWithDynamicReferences(
+              staticScriptVariables,
+              dynamicVariables,
           )
         : [];
+    const resultsForStaticScriptVariables = mapScriptVariables(
+        requestData,
+        scriptVariablesToOffer,
+        {
+            // Display static script variables below dynamic ones, but above static environment variables.
+            prefixForSortText: "b",
+            getTextEditForCompletion,
+        },
+    );
 
     // For reads by name, each name is offered only once, by the definition with the highest precedence.
     const namesOfOfferedVariables = new Set(
@@ -102,12 +103,16 @@ export function mapVariablesToCompletions(
         namesOfOfferedVariables,
     );
     if (isReadByName) {
+        // A global variable is only hidden by environments that Bruno may use.
         environmentVariablesToOffer
+            .filter(({ environmentName }) =>
+                isRelevantEnvironment(environmentName, environmentChain),
+            )
             .flatMap(({ matchingVariableKeys }) => matchingVariableKeys)
             .forEach((name) => namesOfOfferedVariables.add(name));
     }
 
-    const resultsForStaticEnvVariables = mapStaticEnvVariablesToCompletions(
+    const environmentItems = mapStaticEnvVariablesToCompletions(
         requestData,
         environmentVariablesToOffer,
         // Display static environment variables below dynamic ones and static script variables.
@@ -116,6 +121,15 @@ export function mapVariablesToCompletions(
             getTextEditForCompletion,
         },
     );
+    const resultsForStaticEnvVariables = isReadByName
+        ? withOverriddenDefinitionsInDetail(
+              environmentItems,
+              scriptVariablesToOffer,
+              environmentVariablesToOffer,
+              staticGlobalEnvVariables ?? [],
+              environmentChain,
+          )
+        : environmentItems;
 
     const resultsForGlobalEnvVariables = staticGlobalEnvVariables
         ? mapStaticEnvVariablesToCompletions(
@@ -232,27 +246,25 @@ function mapStaticScriptVariablesForReadsByName(
                 reference.variableName == variableName,
         );
         const [used, ...overridden] = sortByPrecedence(definitions);
-        const environmentMatches = staticEnvVariables.filter(
-            ({ matchingVariableKeys }) =>
-                matchingVariableKeys.includes(variableName),
+        const environmentMatches = getDefinitionsOf(
+            variableName,
+            staticEnvVariables,
         );
-        const usedDefinition = determineUsedStaticDefinition({
-            scriptVariables: definitions,
-            environmentMatches: environmentMatches.map(
-                ({ environmentFile, environmentName }) => ({
-                    file: environmentFile,
-                    environmentName,
-                }),
-            ),
-            globalEnvironmentMatches: [],
+        const usedDefinition = determineUsedStaticDefinitionForName(
+            definitions,
+            environmentMatches,
             environmentChain,
-        });
+        );
 
         if (usedDefinition?.level == "environment") {
             return [];
         }
 
         const level = `${getStaticScriptVariableLevel(used)} variable`;
+        const overriddenGlobalVariable = getOverriddenGlobalVariable(
+            variableName,
+            staticGlobalEnvVariables,
+        );
 
         const item: CompletionItem = {
             label: variableName,
@@ -267,7 +279,14 @@ function mapStaticScriptVariablesForReadsByName(
             kind: CompletionItemKind.Constant,
             detail:
                 usedDefinition?.level == "dependsOnEnvironment"
-                    ? "May be overridden by the variable of the selected environment."
+                    ? [
+                          "May be overridden by the variable of the selected environment.",
+                          getDetailForOverriddenDefinitions(
+                              overriddenGlobalVariable,
+                          ),
+                      ]
+                          .filter((text) => text != undefined)
+                          .join(" ")
                     : getDetailForOverriddenDefinitions([
                           ...overridden.map((ref) =>
                               describeStaticScriptVariable(ref),
@@ -279,12 +298,7 @@ function mapStaticScriptVariablesForReadsByName(
                               (name) =>
                                   `the variable of the environment '${name}'`,
                           ),
-                          ...(staticGlobalEnvVariables.some(
-                              ({ matchingVariableKeys }) =>
-                                  matchingVariableKeys.includes(variableName),
-                          )
-                              ? ["the global environment variable"]
-                              : []),
+                          ...overriddenGlobalVariable,
                       ]),
             sortText: getSortText(
                 prefixForSortText,
@@ -304,20 +318,106 @@ function mapStaticScriptVariablesForReadsByName(
     });
 }
 
+/**
+ * For reads by name, mentions the collection and global variables that an environment variable overrides,
+ * if the variable is defined in the configured environment or one that it inherits from.
+ */
+function withOverriddenDefinitionsInDetail(
+    environmentItems: CompletionItem[],
+    scriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
+    staticEnvVariables: StaticEnvVariablesForCompletion[],
+    staticGlobalEnvVariables: StaticEnvVariablesForCompletion[],
+    environmentChain: string[] | undefined,
+) {
+    return environmentItems.map((item) => {
+        const { label: variableName } = item;
+        const definitions = scriptVariables.filter(
+            ({ mostRelevantReference: { reference } }) =>
+                reference.variableName == variableName,
+        );
+
+        if (
+            determineUsedStaticDefinitionForName(
+                definitions,
+                getDefinitionsOf(variableName, staticEnvVariables),
+                environmentChain,
+            )?.level != "environment"
+        ) {
+            return item;
+        }
+
+        const detail = getDetailForOverriddenDefinitions([
+            // Request and folder variables would override the environment variable, so only collection variables are left.
+            ...sortByPrecedence(definitions).map((ref) =>
+                describeStaticScriptVariable(ref),
+            ),
+            ...getOverriddenGlobalVariable(
+                variableName,
+                staticGlobalEnvVariables,
+            ),
+        ]);
+
+        return detail ? { ...item, detail } : item;
+    });
+}
+
+function determineUsedStaticDefinitionForName(
+    scriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
+    environmentMatches: StaticEnvVariablesForCompletion[],
+    environmentChain: string[] | undefined,
+) {
+    return determineUsedStaticDefinition({
+        scriptVariables,
+        environmentMatches: environmentMatches.map(
+            ({ environmentFile, environmentName }) => ({
+                file: environmentFile,
+                environmentName,
+            }),
+        ),
+        globalEnvironmentMatches: [],
+        environmentChain,
+    });
+}
+
+function getDefinitionsOf(
+    variableName: string,
+    definitions: StaticEnvVariablesForCompletion[],
+) {
+    return definitions.filter(({ matchingVariableKeys }) =>
+        matchingVariableKeys.includes(variableName),
+    );
+}
+
+function getOverriddenGlobalVariable(
+    variableName: string,
+    staticGlobalEnvVariables: StaticEnvVariablesForCompletion[],
+) {
+    return getDefinitionsOf(variableName, staticGlobalEnvVariables).length > 0
+        ? ["the global environment variable"]
+        : [];
+}
+
 function getDetailForOverriddenDefinitions(descriptions: string[]) {
     return descriptions.length == 0
         ? undefined
         : `Overrides ${descriptions.join(" and ")}.`;
 }
 
-/** Without a configured environment, all environments are relevant, otherwise only the configured one and the ones it inherits from. */
 function getOverriddenEnvironmentNames(
     environmentMatches: StaticEnvVariablesForCompletion[],
     environmentChain: string[] | undefined,
 ) {
     return environmentMatches
         .map(({ environmentName }) => environmentName)
-        .filter((name) => !environmentChain || environmentChain.includes(name));
+        .filter((name) => isRelevantEnvironment(name, environmentChain));
+}
+
+/** Without a configured environment, all environments are relevant, otherwise only the configured one and the ones it inherits from. */
+function isRelevantEnvironment(
+    environmentName: string,
+    environmentChain: string[] | undefined,
+) {
+    return !environmentChain || environmentChain.includes(environmentName);
 }
 
 function mapDynamicVariables(
