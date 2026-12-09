@@ -79,6 +79,8 @@ export function mapVariablesToCompletions(
         ? filterOutStaticScriptVariablesWithDynamicReferences(
               staticScriptVariables,
               dynamicVariables,
+              // For reads by name, only runtime variables override request, folder and collection variables, so other writes must not hide them.
+              isReadByName ? [BrunoVariableType.Runtime] : undefined,
           )
         : [];
     const resultsForStaticScriptVariables = mapScriptVariables(
@@ -615,9 +617,14 @@ function getLabel({ label }: CompletionItem) {
 function filterOutStaticScriptVariablesWithDynamicReferences(
     staticScriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
     matchingDynamicVariables: MatchingDynamicVariables,
+    /** If given, only dynamic references of these variable types hide the static definitions. */
+    relevantDynamicVariableTypes?: BrunoVariableType[],
 ) {
     const allVariableNamesFromDynamicReferences =
-        getAllVariableNamesFromDynamicReferences(matchingDynamicVariables);
+        getAllVariableNamesFromDynamicReferences(
+            matchingDynamicVariables,
+            relevantDynamicVariableTypes,
+        );
 
     return staticScriptVariables.filter(
         ({
@@ -630,18 +637,21 @@ function filterOutStaticScriptVariablesWithDynamicReferences(
 
 function getAllVariableNamesFromDynamicReferences(
     matchingDynamicEnvVariables: MatchingDynamicVariables,
+    relevantVariableTypes?: BrunoVariableType[],
 ) {
     return matchingDynamicEnvVariables.fromSameFile
-        .map(({ variableReference: { variableName } }) => variableName)
+        .map(({ variableReference }) => variableReference)
         .concat(
             matchingDynamicEnvVariables.fromOtherFiles.map(
-                ({
-                    mostRelevantReference: {
-                        reference: { variableName },
-                    },
-                }) => variableName,
+                ({ mostRelevantReference: { reference } }) => reference,
             ),
-        );
+        )
+        .filter(
+            ({ variableType }) =>
+                !relevantVariableTypes ||
+                relevantVariableTypes.includes(variableType),
+        )
+        .map(({ variableName }) => variableName);
 }
 
 function getKind(referenceType: VariableReferenceType) {

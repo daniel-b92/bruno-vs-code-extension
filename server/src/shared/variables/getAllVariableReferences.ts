@@ -52,9 +52,13 @@ export function getAllVariableReferences(
     const { referenceType, variableType } = sourceReference;
     const { kind: sourceSectionKind } = sectionContainingPosition;
 
-    if (sourceSectionKind == VariableScopeSectionKind.PreRequestVars) {
-        // In pre-request vars sections, variables can only be set, not read.
-        // So the only relevant variable references are in the sections that can read the variables that are set within the source section.
+    if (
+        sourceSectionKind == VariableScopeSectionKind.PreRequestVars &&
+        referenceType != VariableReferenceType.Read
+    ) {
+        // The keys in pre-request vars sections set variables.
+        // So the only relevant variable references for them are in the sections that can read the variables that are set within the source section.
+        // Reads by name in the values (e.g. `{{baseUrl}}`) are handled like reads in any other non-code section.
         // (Post-response vars are runtime variables, so they are handled like any other dynamic variable.)
         const refs = getVariableRefsForPreRequestVarsSection(
             getScriptSectionsForPreRequestVars(),

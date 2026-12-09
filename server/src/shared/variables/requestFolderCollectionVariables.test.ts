@@ -161,6 +161,35 @@ describe.each([
                 });
             });
 
+            it.each([
+                ["an environment variable", 'bru.setEnvVar("name", "x");'],
+                ["a global variable", 'bru.setGlobalEnvVar("name", "x");'],
+            ])(
+                "still offers a request variable if another request sets %s of the same name",
+                async (_, code) => {
+                    const result = await completionsInUrl(
+                        ["name"],
+                        otherRequestWithScript(code),
+                    );
+
+                    expect(getDescriptions(result).name).toBe(
+                        "request variable",
+                    );
+                },
+            );
+
+            it("does not offer a request variable if another request sets a runtime variable of the same name", async () => {
+                const result = await completionsInUrl(
+                    ["name"],
+                    otherRequestWithScript('bru.setVar("name", "x");'),
+                );
+
+                expect(getDescriptions(result).name).toBeUndefined();
+                expect(
+                    result?.filter(({ label }) => label == "name"),
+                ).toHaveLength(1);
+            });
+
             describe("with environment variables of the same name", () => {
                 const collectionVariable = () =>
                     directory("/collection", collectionFileName, ["name"]);
@@ -439,6 +468,43 @@ describe.each([
                 expect(text).toContain("| overridden |");
             });
 
+            it("shows that a secret environment variable overrides the collection variable", () => {
+                const text = hover(
+                    [],
+                    [collection(), environment("dev", [{ secret: "name" }])],
+                    { configuredEnvironmentName: "dev" },
+                );
+
+                expect(text).toContain(
+                    "_Bruno uses the definition of the environment `dev`._",
+                );
+                expect(text).toContain("| overridden |");
+            });
+
+            it("shows which definition Bruno uses for a read in the value of a pre-request variable", () => {
+                const text = getHoverText(
+                    requestHover(
+                        format,
+                        toTestFile({
+                            item: new BrunoRequestFile(requestPath, 2),
+                            content:
+                                format == CollectionFormat.Bru
+                                    ? `get {\n  url: x\n}\n\nvars:pre-request {\n  url: {{na${CURSOR}me}}/api\n}\n`
+                                    : `http:\n  method: GET\n  url: x\nruntime:\n  variables:\n    - name: url\n      value: "{{na${CURSOR}me}}/api"\n`,
+                        }),
+                        [collection(), folder(), devEnvironment()],
+                        { configuredEnvironmentName: "dev" },
+                    ),
+                );
+
+                expect(text).toContain(
+                    `| \`${folderFileName}\` | folder | \`${settingsVarsSection}\` | &#x2611; |`,
+                );
+                expect(text).toContain(
+                    `_Overridden by the folder variable in \`${folderFileName}\`._`,
+                );
+            });
+
             it("shows that a collection variable overrides the global variable", () => {
                 const text = hover([], [collection()], { brunoWorkspace });
 
@@ -487,18 +553,7 @@ describe.each([
             it("mentions that runtime variables can override the definition", () => {
                 const text = hover(
                     ["name"],
-                    [
-                        // The order of the requests can only be determined if their folders are known.
-                        directory(outerPath, folderFileName, []),
-                        directory(innerPath, folderFileName, []),
-                        toTestFile({
-                            item: new BrunoRequestFile(
-                                `${innerPath}/other.${extension}`,
-                                1,
-                            ),
-                            content: scriptContent('bru.setVar("name", "x");'),
-                        }),
-                    ],
+                    otherRequestWithScript('bru.setVar("name", "x");'),
                 );
 
                 expect(text).toContain("Dynamic references");
@@ -584,24 +639,53 @@ describe.each([
             });
         }
 
+        /** A request that runs before the tested one and contains the given pre-request script. */
+        function otherRequestWithScript(code: string) {
+            return [
+                // The order of the requests can only be determined if their folders are known.
+                directory(outerPath, folderFileName, []),
+                directory(innerPath, folderFileName, []),
+                toTestFile({
+                    item: new BrunoRequestFile(
+                        `${innerPath}/other.${extension}`,
+                        1,
+                    ),
+                    content: scriptContent(code),
+                }),
+            ];
+        }
+
         function scriptContent(code: string) {
             return format == CollectionFormat.Bru
                 ? `script:pre-request {\n  ${code}\n}\n`
                 : `runtime:\n  scripts:\n    - type: before-request\n      code: |\n        ${code}\n`;
         }
 
-        function environment(name: string, keys: string[]): TestFile {
+        function environment(
+            name: string,
+            keys: (string | { secret: string })[],
+        ): TestFile {
             const range = new Range(new Position(0, 0), new Position(0, 0));
 
             return {
                 item: new BrunoEnvironmentFile(
                     `/collection/environments/${name}.${extension}`,
-                    keys.map((key) => ({
-                        key,
-                        value: `from-${name}`,
-                        keyRange: range,
-                        valueRange: range,
-                    })),
+                    keys.map((key) =>
+                        typeof key == "string"
+                            ? {
+                                  key,
+                                  value: `from-${name}`,
+                                  keyRange: range,
+                                  valueRange: range,
+                              }
+                            : {
+                                  key: key.secret,
+                                  value: "",
+                                  keyRange: range,
+                                  valueRange: range,
+                                  secret: true as const,
+                              },
+                    ),
                 ),
                 content: "",
             };

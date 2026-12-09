@@ -2,6 +2,8 @@ import {
     TextDocumentHelper,
     EnvironmentFileBlockName,
     isBlockDictionaryBlock,
+    isBlockArrayBlock,
+    Block,
     isDictionaryBlockSimpleField,
     parseBlockFromFile,
     parseBruFile,
@@ -106,27 +108,49 @@ async function createEnvironmentFileInstance(path: string) {
     const extendsEnvironmentName =
         extendsFields.length == 1 ? extendsFields[0].value : undefined;
 
+    return new BrunoEnvironmentFile(
+        path,
+        [...getNonSecretVariables(blocks), ...getSecretVariables(blocks)],
+        extendsEnvironmentName,
+    );
+}
+
+function getNonSecretVariables(blocks: Block[]) {
     const varsBlocks = blocks.filter(
         ({ name }) => name == EnvironmentFileBlockName.Vars,
     );
 
-    if (varsBlocks.length != 1) {
-        return new BrunoEnvironmentFile(path, [], extendsEnvironmentName);
+    if (varsBlocks.length != 1 || !isBlockDictionaryBlock(varsBlocks[0])) {
+        return [];
     }
 
-    const varsBlock = varsBlocks[0];
+    return varsBlocks[0].content.filter(
+        (field) => isDictionaryBlockSimpleField(field) && !field.disabled,
+    ) as DictionaryBlockSimpleField[];
+}
 
-    if (!isBlockDictionaryBlock(varsBlock)) {
-        return new BrunoEnvironmentFile(path, [], extendsEnvironmentName);
-    }
-
-    return new BrunoEnvironmentFile(
-        path,
-        varsBlock.content.filter(
-            (field) => isDictionaryBlockSimpleField(field) && !field.disabled,
-        ) as DictionaryBlockSimpleField[],
-        extendsEnvironmentName,
+/** Secret variables are only known by name, their values are never stored in the file. */
+function getSecretVariables(blocks: Block[]) {
+    const secretVarsBlocks = blocks.filter(
+        ({ name }) => name == EnvironmentFileBlockName.SecretVars,
     );
+
+    if (
+        secretVarsBlocks.length != 1 ||
+        !isBlockArrayBlock(secretVarsBlocks[0])
+    ) {
+        return [];
+    }
+
+    return secretVarsBlocks[0].content
+        .filter(({ disabled, entry }) => !disabled && entry != "")
+        .map(({ entry, entryRange }) => ({
+            key: entry,
+            keyRange: entryRange,
+            value: "",
+            valueRange: entryRange,
+            secret: true as const,
+        }));
 }
 
 async function createRequestFileInstance(path: string) {
