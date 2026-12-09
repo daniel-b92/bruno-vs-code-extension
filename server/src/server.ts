@@ -6,6 +6,7 @@ import {
     InitializeResult,
     CancellationToken,
     CodeActionKind,
+    DocumentSymbolRequest,
 } from "vscode-languageserver/node";
 
 import { TextDocument } from "vscode-languageserver-textdocument";
@@ -45,6 +46,7 @@ import { handleCompletionRequest as handleCompletionRequestForYamlFile } from ".
 import { Disposable } from "vscode-languageserver/node";
 import { BrunoLangDiagnosticsProvider } from "./bruFiles/diagnostics/brunoLangDiagnosticsProvider";
 import { handleHoverRequest as handleHoverRequestForBruFile } from "./bruFiles/hover/handleHoverRequest";
+import { handleDocumentSymbolRequest } from "./bruFiles/documentSymbols/handleDocumentSymbolRequest";
 import { handleHoverRequest as handleHoverRequestForYamlFile } from "./yamlFiles/hover/handleHoverRequest";
 import { extname } from "path";
 import { readFile } from "fs/promises";
@@ -94,7 +96,7 @@ disposables.push(
                     openClose: true,
                     save: true,
                 },
-                // Formatting and completions are registered dynamically (see `FormattingRegistration` and `registerCompletionProviders`).
+                // Formatting, completions and document symbols are registered dynamically in onInitialized.
                 diagnosticProvider: {
                     interFileDependencies: true,
                     workspaceDiagnostics: false,
@@ -115,6 +117,15 @@ disposables.push(
         disposables.push(formattingRegistration);
         void formattingRegistration.registerForBruFiles();
         void registerCompletionProviders(connection);
+        void connection.client
+            .register(DocumentSymbolRequest.type, {
+                documentSelector: [{ scheme: "file", language: "bru" }],
+            })
+            .catch((error) => {
+                connection.console.error(
+                    `Failed to register the document symbol provider for Bru files: ${error}`,
+                );
+            });
 
         const workspaceFolders = await getWorkspaceFolders();
         helpersProvider = new HelpersProvider(
@@ -347,6 +358,29 @@ connection.onHover(async ({ textDocument: { uri }, position }, token) => {
             return handleHoverRequestForJsFile(params);
     }
 });
+
+disposables.push(
+    connection.onDocumentSymbol(async ({ textDocument: { uri } }) => {
+        const { filePath, type } = getFilePathAndType(uri);
+        if (type != FileTypeByExtension.Bru) {
+            return [];
+        }
+
+        await ensureCacheIsLoaded(filePath);
+        const document = documents.get(uri);
+        const collection = helpersProvider
+            ?.getItemProvider()
+            .getAncestorCollectionForPath(filePath);
+
+        return document && collection
+            ? handleDocumentSymbolRequest(
+                  new TextDocumentHelper(document.getText()),
+                  filePath,
+                  collection,
+              )
+            : [];
+    }),
+);
 
 async function getRequestForJsFileInContextRoot(
     itemProvider: TypedCollectionItemProvider,
