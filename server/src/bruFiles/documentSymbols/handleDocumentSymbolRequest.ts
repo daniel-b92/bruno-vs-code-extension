@@ -1,7 +1,10 @@
 import {
+    Block,
     BlockType,
     getBlockType,
+    isArrayBlockField,
     isBrunoFileType,
+    isDictionaryBlockField,
     parseBruFile,
     TextDocumentHelper,
 } from "@global_shared";
@@ -26,7 +29,7 @@ export function handleDocumentSymbolRequest(
     }
 
     return parseBruFile(documentHelper, itemType).blocks.map(
-        ({ name, nameRange, contentRange }) =>
+        ({ name, nameRange, contentRange, content }) =>
             DocumentSymbol.create(
                 name,
                 undefined,
@@ -39,8 +42,52 @@ export function handleDocumentSymbolRequest(
                     ),
                 ),
                 nameRange,
+                getChildSymbols(name, content),
             ),
     );
+}
+
+function getChildSymbols(
+    blockName: string,
+    content: Block["content"],
+): DocumentSymbol[] | undefined {
+    if (!Array.isArray(content)) {
+        return undefined;
+    }
+
+    const blockType = getBlockType(blockName);
+    const children: DocumentSymbol[] = [];
+    for (const field of content) {
+        if (
+            blockType === BlockType.Dictionary &&
+            isDictionaryBlockField(field)
+        ) {
+            children.push(
+                DocumentSymbol.create(
+                    field.key,
+                    undefined,
+                    SymbolKind.Key,
+                    field.keyRange,
+                    field.keyRange,
+                ),
+            );
+        } else if (
+            blockType === BlockType.Array &&
+            isArrayBlockField(field) &&
+            field.entry
+        ) {
+            children.push(
+                DocumentSymbol.create(
+                    field.entry,
+                    undefined,
+                    SymbolKind.Key,
+                    field.entryRange,
+                    field.entryRange,
+                ),
+            );
+        }
+    }
+    return children.length > 0 ? children : undefined;
 }
 
 function getSymbolKind(blockName: string): SymbolKind {

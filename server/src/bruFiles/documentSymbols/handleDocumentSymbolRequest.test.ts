@@ -35,6 +35,14 @@ describe("Bru document symbols", () => {
         ).toEqual([
             {
                 name: "meta",
+                children: [
+                    {
+                        name: "name",
+                        kind: SymbolKind.Key,
+                        range: Range.create(1, 2, 1, 6),
+                        selectionRange: Range.create(1, 2, 1, 6),
+                    },
+                ],
                 kind: SymbolKind.Object,
                 range: Range.create(
                     Position.create(0, 0),
@@ -105,6 +113,36 @@ describe("Bru document symbols", () => {
             ),
         ).toMatchObject([{ kind }]);
     });
+
+    it.each([
+        [
+            requestPath,
+            "params:query {\n  second: blue\n  first: green\n}\n",
+            ["second", "first"],
+        ],
+        [folderPath, "meta {\n  name: Tasks\n}\n", ["name"]],
+        [
+            settingsPath,
+            "headers {\n  accept: application/json\n}\n",
+            ["accept"],
+        ],
+        [
+            environmentPath,
+            "vars:secret [\n  ALPHA,\n  BETA\n]\n",
+            ["ALPHA", "BETA"],
+        ],
+    ])(
+        "provides child symbols in source order for %s",
+        (path, content, names) => {
+            const [symbol] = handleDocumentSymbolRequest(
+                new TextDocumentHelper(content),
+                path,
+                collection,
+            );
+
+            expect(symbol.children?.map(({ name }) => name)).toEqual(names);
+        },
+    );
 
     it("retains prior symbols when the last block is incomplete", () => {
         const doc = new TextDocumentHelper("meta {\n}\n\nheaders {\n");
