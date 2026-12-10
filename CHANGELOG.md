@@ -4,6 +4,10 @@
 
 - Show `.bru` blocks in the Outline, breadcrumbs, and Go to Symbol in Editor.
 
+### Fixes / Maintenance
+
+- Fix an issue that caused `@description` annotations containing a colon (e.g. a URL) in `.bru` dictionary blocks to be treated as fields, which led to false diagnostics and wrong highlighting.
+
 ## [2.4.0] (2026-12-06)
 
 ### Features

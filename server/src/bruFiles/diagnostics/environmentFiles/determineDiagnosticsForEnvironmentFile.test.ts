@@ -70,6 +70,46 @@ describe("determineDiagnosticsForEnvironmentFile", () => {
         expect(diagnostic.range.start.line).toEqual(3);
     });
 
+    it("does not return diagnostics for descriptions that contain a colon", () => {
+        const documentText = `vars {
+  @description('https://example.com/first')
+  first: 1
+  @description("https://example.com/second")
+  second: 2
+  @number
+  @description('see: docs')
+  third: 3
+}`;
+
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/dev.bru",
+            documentText,
+        );
+
+        expect(diagnostics).toHaveLength(0);
+    });
+
+    it("returns diagnostics for duplicate descriptions that contain a colon", () => {
+        const documentText = `vars {
+  @description('https://example.com/first')
+  @description('https://example.com/second')
+  first: 1
+}`;
+
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/dev.bru",
+            documentText,
+        );
+
+        expect(diagnostics.map(({ code }) => code)).toEqual([
+            NonBlockSpecificDiagnosticCode.DuplicateAnnotationOfSameSortInDictionaryBlock,
+            NonBlockSpecificDiagnosticCode.DuplicateAnnotationOfSameSortInDictionaryBlock,
+        ]);
+        expect(diagnostics.map(({ range }) => range.start.line).sort()).toEqual(
+            [1, 2],
+        );
+    });
+
     it("parses a simple environment file string and does not return diagnostic for valid annotations", () => {
         const documentText = `vars {
   @description("first")
