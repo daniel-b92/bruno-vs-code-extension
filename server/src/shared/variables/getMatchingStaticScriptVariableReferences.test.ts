@@ -118,4 +118,50 @@ describe("getMatchingStaticScriptVariableReferences", () => {
             ).toBe(1);
         },
     );
+
+    it("returns the request, folder and collection variables for reads by name", () => {
+        const currentFilePath = "/tmp/collection/current.bru";
+        const variableTypes = [
+            BrunoVariableType.Request,
+            BrunoVariableType.Folder,
+            BrunoVariableType.Collection,
+            BrunoVariableType.Runtime,
+        ];
+
+        const result = getMatchingStaticScriptVariableReferences(
+            {
+                request: { filePath: currentFilePath },
+                file: {
+                    collection: new Collection<any>(
+                        new CollectionDirectory("/tmp/collection"),
+                        undefined,
+                        [],
+                        CollectionFormat.Bru,
+                    ),
+                    allSections: [
+                        {
+                            kind: VariableScopeSectionKind.PreRequestVars,
+                            name: RequestFileBlockName.PreRequestVars,
+                            range: new Range(
+                                new Position(0, 0),
+                                new Position(0, 20),
+                            ),
+                            variableReferences: variableTypes.map(
+                                (variableType) =>
+                                    createVariableReference({ variableType }),
+                            ),
+                        },
+                    ],
+                },
+            },
+            BrunoVariableType.Unknown,
+        );
+
+        expect(
+            result.map(
+                ({ mostRelevantReference: { reference } }) =>
+                    reference.variableType,
+            ),
+        ).toEqual(variableTypes.slice(0, 3));
+    });
 });

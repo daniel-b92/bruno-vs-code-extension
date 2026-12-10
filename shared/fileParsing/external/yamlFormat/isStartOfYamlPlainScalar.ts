@@ -1,5 +1,6 @@
-import { parseDocument, Scalar, visit } from "yaml";
+import { Scalar, visit } from "yaml";
 import { Range, TextDocumentHelper } from "../../..";
+import { parseYamlDocumentWithPlaceholder } from "./parseYamlDocumentWithPlaceholder";
 
 /**
  * Checks whether the given range is the start of a plain (unquoted) Yaml scalar.
@@ -11,20 +12,16 @@ import { Range, TextDocumentHelper } from "../../..";
  */
 export function isStartOfYamlPlainScalar(
     docHelper: TextDocumentHelper,
-    { start, end }: Range,
+    rangeToCheck: Range,
 ) {
-    const patchedText = docHelper.getFullTextWithReplacement(
-        {
-            lineIndex: start.line,
-            startCharIndex: start.character,
-            endCharIndex: end.character,
-        },
-        PLACEHOLDER,
+    const { document } = parseYamlDocumentWithPlaceholder(
+        docHelper,
+        rangeToCheck,
     );
-    const offset = docHelper.getOffsetForPosition(start);
+    const offset = docHelper.getOffsetForPosition(rangeToCheck.start);
     let result = false;
 
-    visit(parseDocument(patchedText), {
+    visit(document, {
         Scalar(_, { type, range }) {
             if (range && range[0] == offset) {
                 result = type == Scalar.PLAIN;
@@ -36,5 +33,3 @@ export function isStartOfYamlPlainScalar(
 
     return result;
 }
-
-const PLACEHOLDER = "x";

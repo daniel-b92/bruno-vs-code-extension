@@ -17,6 +17,7 @@ export function getMatchingDefinitionsFromEnvFiles(
         .getEnvironments()
         .map(({ item, environmentName: name }) => ({
             item,
+            name,
             selected: name === environmentName,
             // The environment file itself is not "inherited", even though it is technically part of its own chain start.
             inheritedByEnvironmentName:
@@ -36,6 +37,7 @@ export function getMatchingDefinitionsFromEnvFiles(
         .map(
             ({
                 item,
+                name,
                 selected: isConfiguredEnv,
                 inheritedByEnvironmentName,
             }) => {
@@ -50,6 +52,7 @@ export function getMatchingDefinitionsFromEnvFiles(
                 return matchingVariables.length > 0
                     ? {
                           file: item.getPath(),
+                          environmentName: name,
                           matchingVariables,
                           isConfiguredEnv: isConfiguredEnv ?? false,
                           inheritedByEnvironmentName,

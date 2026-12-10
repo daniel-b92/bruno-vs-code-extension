@@ -13,6 +13,7 @@ describe("mapStaticEnvVariablesToCompletions", () => {
         const result = mapStaticEnvVariablesToCompletions(getRequestData(), [
             {
                 environmentFile: "/collection/environments/Dev.bru",
+                environmentName: "Dev",
                 matchingVariableKeys: ["token"],
                 isConfiguredEnv: true,
             },
@@ -25,6 +26,7 @@ describe("mapStaticEnvVariablesToCompletions", () => {
         const result = mapStaticEnvVariablesToCompletions(getRequestData(), [
             {
                 environmentFile: "/collection/environments/Base.bru",
+                environmentName: "Base",
                 matchingVariableKeys: ["token"],
                 isConfiguredEnv: false,
                 inheritedByEnvironmentName: "Dev",
@@ -40,6 +42,7 @@ describe("mapStaticEnvVariablesToCompletions", () => {
         const result = mapStaticEnvVariablesToCompletions(getRequestData(), [
             {
                 environmentFile: "/collection/environments/Other.bru",
+                environmentName: "Other",
                 matchingVariableKeys: ["token"],
                 isConfiguredEnv: false,
             },
@@ -52,11 +55,13 @@ describe("mapStaticEnvVariablesToCompletions", () => {
         const result = mapStaticEnvVariablesToCompletions(getRequestData(), [
             {
                 environmentFile: "/collection/environments/Dev.bru",
+                environmentName: "Dev",
                 matchingVariableKeys: ["token", "url"],
                 isConfiguredEnv: true,
             },
             {
                 environmentFile: "/collection/environments/Prod.bru",
+                environmentName: "Prod",
                 matchingVariableKeys: ["token"],
                 isConfiguredEnv: false,
             },
@@ -74,6 +79,7 @@ describe("mapStaticEnvVariablesToCompletions", () => {
         const result = mapStaticEnvVariablesToCompletions(getRequestData(), [
             {
                 environmentFile: "/collection/environments/Dev.bru",
+                environmentName: "Dev",
                 matchingVariableKeys: ["token", "token"],
                 isConfiguredEnv: true,
             },
@@ -87,6 +93,7 @@ describe("mapStaticEnvVariablesToCompletions", () => {
         const result = mapStaticEnvVariablesToCompletions(getRequestData(), [
             {
                 environmentFile: "/collection/environments/Prod.bru",
+                environmentName: "Prod",
                 matchingVariableKeys: ["token"],
                 isConfiguredEnv: false,
             },
@@ -101,6 +108,7 @@ describe("mapStaticEnvVariablesToCompletions", () => {
             [
                 {
                     environmentFile: "/collection/environments/Dev.bru",
+                    environmentName: "Dev",
                     matchingVariableKeys: ["token"],
                     isConfiguredEnv: true,
                 },
@@ -118,6 +126,7 @@ describe("mapStaticEnvVariablesToCompletions", () => {
             [
                 {
                     environmentFile: "/collection/environments/Dev.bru",
+                    environmentName: "Dev",
                     matchingVariableKeys: ["token"],
                     isConfiguredEnv: true,
                 },

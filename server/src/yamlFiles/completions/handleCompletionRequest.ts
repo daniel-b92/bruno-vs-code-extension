@@ -3,11 +3,11 @@ import {
     BrunoFileType,
     FileInfoProperty,
     getCommonAssertionExpressions,
+    getNameOfYamlVariableContainingRange,
     getYamlCursorContext,
     isBrunoFileType,
     hasVariableSupport,
     isCodeSection,
-    isScriptVarsSection,
     isInsideSingleQuotedYamlScalar,
     isStartOfYamlPlainScalar,
     Logger,
@@ -78,7 +78,12 @@ export async function handleCompletionRequest({
             );
         }
 
-        if (!isScriptVarsSection(kind) && hasVariableSupport(kind)) {
+        if (
+            hasVariableSupport(kind) &&
+            // The values of post-response vars are expressions, so they cannot read variables by name.
+            kind != VariableScopeSectionKind.PostResponseVars &&
+            !isAtNameOfPreRequestVariable(variableRequest, itemType)
+        ) {
             const variableCompletions =
                 getCompletionsForReadOnlyVariablesInNonCodeSection(
                     variableRequest,
@@ -93,6 +98,13 @@ export async function handleCompletionRequest({
                             documentHelper,
                             position,
                         ),
+                    (rangeOfVariable) =>
+                        kind == VariableScopeSectionKind.PreRequestVars
+                            ? getNameOfYamlVariableContainingRange(
+                                  documentHelper,
+                                  rangeOfVariable,
+                              )
+                            : undefined,
                 );
 
             if (variableCompletions.length > 0) {
@@ -172,6 +184,42 @@ export async function handleCompletionRequest({
                   })
                 : undefined;
     }
+}
+
+function isAtNameOfPreRequestVariable(
+    {
+        request: { documentHelper, position },
+        file: {
+            sectionContainingPosition: { kind, variableReferences },
+        },
+    }: VariableSectionRequest,
+    itemType: BrunoFileType,
+) {
+    if (kind != VariableScopeSectionKind.PreRequestVars) {
+        return false;
+    }
+
+    if (
+        variableReferences.some(
+            ({ referenceType, variableNameRange }) =>
+                referenceType == VariableReferenceType.Write &&
+                variableNameRange.contains(position),
+        )
+    ) {
+        return true;
+    }
+
+    // There are no references for the names of disabled variables.
+    const context = getYamlCursorContext({
+        docHelper: documentHelper,
+        fileType: itemType,
+        position,
+    });
+
+    return (
+        context?.kind == "value" &&
+        getKindOfScriptVariableNamePath(context.path) == kind
+    );
 }
 
 /**

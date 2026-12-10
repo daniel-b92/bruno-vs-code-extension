@@ -85,6 +85,7 @@ export * from "./fileParsing/external/yamlFormat/getYamlIndentationStep";
 export * from "./fileParsing/external/yamlFormat/getDescriptorsForText";
 export * from "./fileParsing/external/yamlFormat/getYamlDescriptorOfNestedMap";
 export * from "./fileParsing/external/yamlFormat/isStartOfYamlPlainScalar";
+export * from "./fileParsing/external/yamlFormat/getNameOfYamlVariableContainingRange";
 export * from "./fileParsing/external/yamlFormat/isInsideSingleQuotedYamlScalar";
 export * from "./fileParsing/external/yamlFormat/constants/requestFileConstants";
 export * from "./fileParsing/external/yamlFormat/constants/appFileConstants";

@@ -1,7 +1,9 @@
 import {
+    BrunoFileType,
     BrunoVariableReference,
     BrunoVariableType,
     isCollectionDirectory,
+    isPathEqualOrDescendant,
     normalizePath,
     VariableAvailabilityScope,
     VariableAvailabilityScopes,
@@ -12,7 +14,7 @@ import {
     EquivalentVariableReferencesFromOtherFiles,
     StaticScriptVariableReference,
 } from "./interfaces";
-import { relative } from "path";
+import { dirname, relative } from "path";
 import { areReferencesEquivalentForLanguageFeatures } from "./areReferencesEquivalentForLanguageFeatures";
 import { isDynamicVariableReference } from "./isDynamicVariableReference";
 
@@ -27,11 +29,21 @@ export function getMatchingStaticScriptVariableReferences(
         >;
         request: Pick<VariableSectionRequest["request"], "filePath">;
     },
+    /** For `Unknown` (reads by name, e.g. `{{name}}`), the request, folder and collection variables are all relevant. */
     variableType:
         | BrunoVariableType.Collection
         | BrunoVariableType.Folder
-        | BrunoVariableType.Request,
+        | BrunoVariableType.Request
+        | BrunoVariableType.Unknown,
 ): EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[] {
+    const relevantTypes =
+        variableType == BrunoVariableType.Unknown
+            ? [
+                  BrunoVariableType.Request,
+                  BrunoVariableType.Folder,
+                  BrunoVariableType.Collection,
+              ]
+            : [variableType];
     // Bruno provides the request, folder and collection variables (which can only be defined in pre-request vars) to all script runtimes, so the section kind does not matter.
     const relevantScope =
         VariableAvailabilityScopes.PreRequestScriptForOwnItemAndDescendants;
@@ -47,9 +59,10 @@ export function getMatchingStaticScriptVariableReferences(
     const relevantReferencesFromSameFile = {
         path: { absolute: filePath, relativeToSourceFile: "." },
         indirectionLevel: 0,
+        definingFile: ".",
         references: getRelevantReferences(
             allReferencesFromSameFile,
-            variableType,
+            relevantTypes,
             relevantScope,
         ),
     };
@@ -65,6 +78,7 @@ export function getMatchingStaticScriptVariableReferences(
                 absolute: item.getPath(),
                 relativeToSourceFile: relative(filePath, item.getPath()),
             },
+            definingFile: getRelativePathOfDefiningFile(item, filePath),
             references: getRelevantReferences(
                 additionalData?.variableReferences.map(
                     ({ reference, sectionName }) => ({
@@ -72,7 +86,7 @@ export function getMatchingStaticScriptVariableReferences(
                         sectionName,
                     }),
                 ) ?? [],
-                variableType,
+                relevantTypes,
                 relevantScope,
             ),
         }))
@@ -87,6 +101,65 @@ export function getMatchingStaticScriptVariableReferences(
     return groupReferences(
         relevantReferencesFromOtherFiles.concat(relevantReferencesFromSameFile),
     );
+}
+
+/**
+ * The values in folder and collection settings files are resolved for each request in the folder, the ones in environment files for each request in the collection.
+ * So the folder and request variables that apply to these requests override the definitions that are available in the file itself.
+ *
+ * @returns The definitions of the variable below the folder of the given settings file or in the whole collection for environment files (empty for other files).
+ */
+export function getStaticScriptVariableDefinitionsInDescendants(
+    {
+        file: { collection },
+        request: { filePath },
+    }: {
+        file: Pick<VariableSectionRequest["file"], "collection">;
+        request: Pick<VariableSectionRequest["request"], "filePath">;
+    },
+    variableName: string,
+): Pick<StaticScriptVariableReference, "reference" | "definingFile">[] {
+    const itemType = collection
+        .getStoredDataForPath(filePath)
+        ?.item.getItemType();
+
+    const isEnvironmentFile = itemType == BrunoFileType.EnvironmentFile;
+
+    if (
+        !isEnvironmentFile &&
+        itemType != BrunoFileType.CollectionSettingsFile &&
+        itemType != BrunoFileType.FolderSettingsFile
+    ) {
+        return [];
+    }
+
+    const folderPath = isEnvironmentFile
+        ? collection.getRootDirectory()
+        : dirname(filePath);
+
+    return collection
+        .getAllStoredDataForCollection()
+        .filter(
+            ({ item }) =>
+                isPathEqualOrDescendant(item.getPath(), folderPath) &&
+                // The directory of the settings file contains the definitions of the settings file itself.
+                normalizePath(item.getPath()) != normalizePath(folderPath) &&
+                !isItemOfOwnFile(item, filePath),
+        )
+        .flatMap(({ item, additionalData }) =>
+            getRelevantReferences(
+                additionalData?.variableReferences ?? [],
+                [BrunoVariableType.Request, BrunoVariableType.Folder],
+                VariableAvailabilityScopes.PreRequestScriptForOwnItemAndDescendants,
+            )
+                .filter(
+                    ({ reference }) => reference.variableName == variableName,
+                )
+                .map(({ reference }) => ({
+                    reference,
+                    definingFile: getRelativePathOfDefiningFile(item, filePath),
+                })),
+        );
 }
 
 /**
@@ -109,9 +182,22 @@ function isItemOfOwnFile(
     );
 }
 
+/** The path is relative to the directory of the source file. */
+function getRelativePathOfDefiningFile(
+    item: Parameters<typeof isCollectionDirectory>[0],
+    sourceFilePath: string,
+) {
+    const definingFilePath =
+        (isCollectionDirectory(item)
+            ? item.getSettingsFilePath()
+            : undefined) ?? item.getPath();
+
+    return relative(dirname(sourceFilePath), definingFilePath);
+}
+
 function getRelevantReferences(
     refs: ReferenceWithSectionName[],
-    variableType: BrunoVariableType,
+    variableTypes: BrunoVariableType[],
     relevantScope: VariableAvailabilityScope,
 ) {
     return refs.filter(
@@ -119,7 +205,7 @@ function getRelevantReferences(
             !isDynamicVariableReference(scope) &&
             referenceType == VariableReferenceType.Write &&
             scope == relevantScope &&
-            v == variableType,
+            variableTypes.includes(v),
     );
 }
 
@@ -128,12 +214,14 @@ function groupReferences(
         path: { absolute: string; relativeToSourceFile: string };
         references: ReferenceWithSectionName[];
         indirectionLevel: number;
+        definingFile: string;
     }[],
 ) {
     return allReferences
-        .flatMap(({ path, indirectionLevel, references }) =>
+        .flatMap(({ path, indirectionLevel, definingFile, references }) =>
             references.map(({ reference, sectionName }) => ({
                 path,
+                definingFile,
                 indirectionLevel,
                 reference,
                 sectionName,
