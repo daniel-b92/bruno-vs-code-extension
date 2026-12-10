@@ -51,9 +51,15 @@ export function parseDictionaryBlock(
         lineIndex++
     ) {
         const lineContent = docHelper.getLineByIndex(lineIndex);
+        // Descriptions can contain colons (e.g. in URLs), so they need to be recognized before checking for key/value pairs.
+        const isDescription =
+            supportsDescriptions &&
+            (isSingleLineDescription(lineContent) ||
+                isStartOfMultilineDescription(lineContent));
         const hasSingleLineKeyValueStructure =
-            isSingleLineKeyValuePair(lineContent);
+            !isDescription && isSingleLineKeyValuePair(lineContent);
         const hasMultilineKeyValueStructure =
+            !isDescription &&
             supportsMultiLineValues &&
             isStartOfMultilineKeyValuePair(lineContent);
 
@@ -101,7 +107,7 @@ export function parseDictionaryBlock(
                     couldBeStartofArrayField: boolean;
                 }
             ).couldBeStartofArrayField &&
-            !lineContent.includes(":");
+            (isDescription || !lineContent.includes(":"));
 
         if (!IsFirstValueLineWithinArrayField) {
             if (supportsDescriptions && isSingleLineDescription(lineContent)) {

@@ -393,6 +393,97 @@ describe("parseDictionaryBlock", () => {
         });
     });
 
+    it("parses single line descriptions containing a colon as descriptions", () => {
+        const blockContent = `block {
+  @description('https://example.com/first')
+  first: 1
+  @description("see: docs")
+  second: 2
+}`;
+        const docHelper = new TextDocumentHelper(blockContent);
+        const result = parseDictionaryBlock(
+            { docHelper, firstContentLine: 1, lastContentLine: 4 },
+            {
+                supportsDescriptions: true,
+                supportsMultiLineValues: true,
+                supportsTypeAnnotations: true,
+            },
+        );
+
+        expect(result).toBeDefined();
+        const { content } = result!;
+
+        expect(content).toHaveLength(4);
+        expect(content).toContainEqual({
+            range: new Range(
+                new Position(1, 2),
+                new Position(
+                    1,
+                    2 + "@description('https://example.com/first')".length,
+                ),
+            ),
+        });
+        expect(content).toContainEqual({
+            range: new Range(
+                new Position(3, 2),
+                new Position(3, 2 + '@description("see: docs")'.length),
+            ),
+        });
+
+        const simpleFields = content.filter(isDictionaryBlockSimpleField);
+        expect(simpleFields.map(({ key }) => key)).toEqual(["first", "second"]);
+    });
+
+    it("parses a multiline description with a colon in the opening line as a description", () => {
+        const blockContent = `block {
+  @description('''see: docs
+    more text
+  ''')
+  first: 1
+}`;
+        const docHelper = new TextDocumentHelper(blockContent);
+        const result = parseDictionaryBlock(
+            { docHelper, firstContentLine: 1, lastContentLine: 4 },
+            {
+                supportsDescriptions: true,
+                supportsMultiLineValues: true,
+                supportsTypeAnnotations: true,
+            },
+        );
+
+        expect(result).toBeDefined();
+        const { content } = result!;
+
+        expect(content).toHaveLength(2);
+        expect(content.filter(isDictionaryBlockDescription)).toHaveLength(1);
+
+        const simpleFields = content.filter(isDictionaryBlockSimpleField);
+        expect(simpleFields).toHaveLength(1);
+        expect(simpleFields[0].key).toBe("first");
+    });
+
+    it("parses a description containing a colon as a field if the block does not support descriptions", () => {
+        const blockContent = `block {
+  @description('see: docs')
+}`;
+        const docHelper = new TextDocumentHelper(blockContent);
+        const result = parseDictionaryBlock(
+            { docHelper, firstContentLine: 1, lastContentLine: 1 },
+            {
+                supportsDescriptions: false,
+                supportsMultiLineValues: false,
+                supportsTypeAnnotations: false,
+            },
+        );
+
+        expect(result).toBeDefined();
+        const { content } = result!;
+
+        expect(content).toHaveLength(1);
+        expect(content.filter(isDictionaryBlockDescription)).toHaveLength(0);
+        expect(content.filter(isDictionaryBlockSimpleField)).toHaveLength(1);
+    });
+
     it("parses a dictionary block that does not support any annotations or multiline values", () => {
         const blockContent = `block {
   @description("first")

@@ -216,6 +216,33 @@
         "dictionary": {
             "patterns": [
                 {
+                    "begin": "^\\s*(@description){1}\\(('''.*){1}$",
+                    "beginCaptures": {
+                        "1": {
+                            "name": "keyword.control.bru"
+                        },
+                        "2": {
+                            "name": "string.bru"
+                        }
+                    },
+                    "end": "(^.*''')",
+                    "endCaptures": { "1": { "name": "string.bru" } },
+                    "contentName": "string.bru",
+                    "comment": "Description with multiline value"
+                },
+                {
+                    "match": "^\\s*(@description){1}\\(('[^']*'|\"(\\\\\"|[^\"])*\")\\)\\s*$",
+                    "captures": {
+                        "1": {
+                            "name": "keyword.control.bru"
+                        },
+                        "2": {
+                            "name": "string.bru"
+                        }
+                    },
+                    "comment": "Description with single line value"
+                },
+                {
                     "begin": "^\\s*([^\\s~][^\\:]*)[\\:]\\s*('''.*){1}\\s*$",
                     "beginCaptures": {
                         "1": {
@@ -280,33 +307,6 @@
                     "match": "^\\s*~\\s*([^\\s~][^\\:]*)[\\:]\\s*(.*[^\\[ ]+)\\s*$",
                     "name": "comment.line.bru",
                     "comment": "Disabled simple field with single line value"
-                },
-                {
-                    "begin": "^\\s*(@description){1}\\(('''.*){1}$",
-                    "beginCaptures": {
-                        "1": {
-                            "name": "keyword.control.bru"
-                        },
-                        "2": {
-                            "name": "string.bru"
-                        }
-                    },
-                    "end": "(^.*''')",
-                    "endCaptures": { "1": { "name": "string.bru" } },
-                    "contentName": "string.bru",
-                    "comment": "Description with multiline value"
-                },
-                {
-                    "match": "^\\s*(@description){1}\\(('[^']*'|\"(\\\\\"|[^\"])*\")\\)\\s*$",
-                    "captures": {
-                        "1": {
-                            "name": "keyword.control.bru"
-                        },
-                        "2": {
-                            "name": "string.bru"
-                        }
-                    },
-                    "comment": "Description with single line value"
                 },
                 {
                     "match": "^\\s*(@number|@boolean|@object)\\s*$",

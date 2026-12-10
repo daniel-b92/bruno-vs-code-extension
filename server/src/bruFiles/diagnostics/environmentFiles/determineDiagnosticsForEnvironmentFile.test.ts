@@ -93,6 +93,49 @@ describe("determineDiagnosticsForEnvironmentFile", () => {
         expect(diagnostics).toHaveLength(0);
     });
 
+    it("does not return diagnostics for descriptions containing a colon", () => {
+        const documentTexts = [
+            `vars {
+  @description('https://example.com/first')
+  first: 1
+  @description('https://example.com/second')
+  second: 2
+}`,
+            `vars {
+  @number
+  @description('see: docs')
+  first: 1
+}`,
+        ];
+
+        for (const documentText of documentTexts) {
+            const diagnostics = determineDiagnosticsForEnvironmentFile(
+                "/tmp/collection/environments/dev.bru",
+                documentText,
+            );
+
+            expect(diagnostics).toHaveLength(0);
+        }
+    });
+
+    it("returns diagnostics for duplicate descriptions containing a colon", () => {
+        const documentText = `vars {
+  @description('https://example.com/first')
+  @description('https://example.com/duplicate')
+  first: 1
+}`;
+
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/dev.bru",
+            documentText,
+        );
+
+        expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
+            NonBlockSpecificDiagnosticCode.DuplicateAnnotationOfSameSortInDictionaryBlock,
+            NonBlockSpecificDiagnosticCode.DuplicateAnnotationOfSameSortInDictionaryBlock,
+        ]);
+    });
+
     it("does not flag a valid top level 'extends' field as text outside of blocks", () => {
         const documentText = `extends: Base
 

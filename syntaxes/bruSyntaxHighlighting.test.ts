@@ -472,6 +472,33 @@ describe("Bru syntax highlighting", () => {
             expect(scopes).not.toContain(operatorScope);
         });
     });
+
+    describe("descriptions in dictionary blocks", () => {
+        it.each([
+            "  @description('https://example.com/first')",
+            '  @description("see: docs")',
+            "  @description('''see: docs",
+        ])(
+            "highlights descriptions containing a colon like other descriptions: %s",
+            async (descriptionLine) => {
+                const lines = ["vars {", descriptionLine];
+                if (descriptionLine.includes("'''")) {
+                    lines.push("  ''')");
+                }
+                lines.push("  first: 1", "}");
+
+                const tokens = await getTokensOfLine(lines, 1);
+
+                expect(
+                    tokens.find(({ text }) => text.trim() == "@description")
+                        ?.scopes,
+                ).toContain("keyword.control.bru");
+                tokens.forEach(({ scopes }) => {
+                    expect(scopes).not.toContain("entity.name.tag.bru");
+                });
+            },
+        );
+    });
 });
 
 async function getTokensOfLine(lines: string[], lineIndex: number) {
