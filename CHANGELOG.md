@@ -8,6 +8,7 @@
 ### Fixes / Maintenance
 
 - Show the secret variables of collection environments in completions and hovers, as for global environments.
+- No longer suggest a variable within its own value in environment files (e.g. `host` in `host: {{`).
 
 ## [2.4.0] (2026-12-06)
 

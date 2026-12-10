@@ -1,10 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
 import {
-    BrunoEnvironmentFile,
+    BrunoRequestFile,
     CollectionDirectory,
     CollectionFormat,
 } from "@global_shared";
-import { getDummyRange, getHoverText } from "@global_shared/_testingUtils";
+import {
+    createEnvironmentFile,
+    getHoverText,
+} from "@global_shared/_testingUtils";
 import {
     CURSOR,
     requestCompletions,
@@ -69,6 +72,45 @@ describe("variables in {{...}} of environment files", () => {
                 "_Bruno uses the definition of the environment `dev`._",
             );
         });
+
+        it.each([
+            [
+                "a folder variable",
+                () => folder(["name"]),
+                "the folder variable in `../folder/folder.bru`",
+            ],
+            [
+                "a request variable",
+                () => request(["name"]),
+                "the request variable in `../folder/request.bru`",
+            ],
+        ])(
+            "mentions that %s can override the variable of the environment",
+            (_, getDefinition, expected) => {
+                const text = hover(
+                    environment("prod", ["name"], { read: READ_WITH_CURSOR }),
+                    [collection(["name"]), getDefinition()],
+                    "prod",
+                );
+
+                expect(text).toContain(
+                    "_Bruno uses the definition of the environment `prod`._",
+                );
+                expect(text).toContain(
+                    `_May be overridden for individual requests, e.g. by ${expected}._`,
+                );
+            },
+        );
+
+        it("adds no note about overrides if folders and requests only define other variables", () => {
+            const text = hover(
+                environment("prod", ["name"], { read: READ_WITH_CURSOR }),
+                [collection(["name"]), folder(["other"]), request(["other"])],
+                "prod",
+            );
+
+            expect(text).not.toContain("_May be overridden");
+        });
     });
 
     describe("completions", () => {
@@ -94,6 +136,19 @@ describe("variables in {{...}} of environment files", () => {
                 ["inDev", "collection variable · ../collection.bru"],
                 ["inProd", "Env 'prod'"],
             ]);
+        });
+
+        it("does not offer a variable in its own value, even if it is defined elsewhere", async () => {
+            const result = await requestCompletions(
+                CollectionFormat.Bru,
+                // The value is the one of the variable `url`.
+                environment("prod", ["other"], { read: `{{${CURSOR}` }),
+                [collection(["url"]), environment("dev", ["url"])],
+            );
+            const labels = result?.map(({ label }) => label);
+
+            expect(labels).toContain("other");
+            expect(labels).not.toContain("url");
         });
     });
 });
@@ -122,6 +177,23 @@ function collection(variables: string[]): TestFile {
     };
 }
 
+function folder(variables: string[]): TestFile {
+    return {
+        item: new CollectionDirectory(
+            "/collection/folder",
+            "/collection/folder/folder.bru",
+        ),
+        content: `vars:pre-request {\n${toFields(variables)}}\n`,
+    };
+}
+
+function request(variables: string[]) {
+    return toTestFile({
+        item: new BrunoRequestFile("/collection/folder/request.bru"),
+        content: `vars:pre-request {\n${toFields(variables)}}\n`,
+    });
+}
+
 function environment(
     name: string,
     variables: string[],
@@ -134,18 +206,14 @@ function environment(
         extendsEnvironment?: string;
     } = {},
 ) {
-    const range = getDummyRange();
-
     return toTestFile({
-        item: new BrunoEnvironmentFile(
-            `/collection/environments/${name}.bru`,
-            variables.map((key) => ({
-                key,
-                value: `from-${name}`,
-                keyRange: range,
-                valueRange: range,
-            })),
-            extendsEnvironment,
+        item: createEnvironmentFile(
+            {
+                name,
+                extends: extendsEnvironment,
+                variables: variables.map((key) => ({ key })),
+            },
+            CollectionFormat.Bru,
         ),
         content: `vars {\n${toFields(variables)}  url: ${read}\n}\n`,
     });

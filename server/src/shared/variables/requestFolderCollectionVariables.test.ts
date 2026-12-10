@@ -1,16 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
 import {
     BrunoCollectionSettingsFile,
-    BrunoEnvironmentFile,
     BrunoFolderSettingsFile,
     BrunoRequestFile,
     CollectionDirectory,
     CollectionFormat,
-    Position,
-    Range,
 } from "@global_shared";
 import {
     createBrunoWorkspace,
+    createEnvironmentFile,
     getHoverText,
 } from "@global_shared/_testingUtils";
 import {
@@ -144,14 +142,83 @@ describe.each([
                 },
             );
 
-            it("does not offer them in the name of a pre-request variable", async () => {
+            it.each([
+                ["an enabled", false],
+                ["a disabled", true],
+            ])(
+                "does not offer them in the name of %s pre-request variable",
+                async (_, disabled) => {
+                    const result = await requestCompletions(
+                        format,
+                        requestWithPreRequestVariable(
+                            `{{${CURSOR}`,
+                            "value",
+                            disabled,
+                        ),
+                        ancestors(),
+                    );
+
+                    expect(getDescriptions(result)).toEqual({});
+                },
+            );
+
+            it("offers them in the value of a disabled pre-request variable", async () => {
                 const result = await requestCompletions(
                     format,
-                    requestWithPreRequestVariable(`{{${CURSOR}`, "value"),
+                    requestWithPreRequestVariable("url", `{{${CURSOR}`, true),
                     ancestors(),
                 );
 
-                expect(getDescriptions(result)).toEqual({});
+                expect(Object.keys(getDescriptions(result))).toContain(
+                    "fromCollection",
+                );
+            });
+
+            it.each([
+                ["an enabled", false],
+                ["a disabled", true],
+            ])(
+                "does not offer %s pre-request variable in its own value, even if it is defined elsewhere",
+                async (_, disabled) => {
+                    const result = await requestCompletions(
+                        format,
+                        requestWithPreRequestVariable(
+                            "shared",
+                            `{{${CURSOR}`,
+                            disabled,
+                        ),
+                        [
+                            ...ancestors(),
+                            environment("dev", ["shared"]),
+                            ...otherRequestWithScript(
+                                'bru.setVar("shared", "x");',
+                            ),
+                        ],
+                        { configuredEnvironmentName: "dev" },
+                    );
+                    const labels = result?.map(({ label }) => label);
+
+                    expect(labels).toContain("fromCollection");
+                    expect(labels).not.toContain("shared");
+                },
+            );
+
+            it("offers a variable in the value of a header with the same name", async () => {
+                const result = await requestCompletions(
+                    format,
+                    toTestFile({
+                        item: new BrunoRequestFile(requestPath),
+                        content:
+                            format == CollectionFormat.Bru
+                                ? `headers {\n  shared: {{${CURSOR}\n}\n`
+                                : `http:\n  method: GET\n  url: x\n  headers:\n    - name: shared\n      value: "{{${CURSOR}"\n`,
+                    }),
+                    ancestors(),
+                );
+
+                expect(Object.keys(getDescriptions(result))).toContain(
+                    "shared",
+                );
             });
 
             it("does not offer them in the value of a post-response variable", async () => {
@@ -948,13 +1015,17 @@ describe.each([
             );
         }
 
-        function requestWithPreRequestVariable(name: string, value: string) {
+        function requestWithPreRequestVariable(
+            name: string,
+            value: string,
+            disabled = false,
+        ) {
             return toTestFile({
                 item: new BrunoRequestFile(requestPath, 2),
                 content:
                     format == CollectionFormat.Bru
-                        ? `get {\n  url: x\n}\n\nvars:pre-request {\n  ${name}: ${value}\n}\n`
-                        : `http:\n  method: GET\n  url: x\nruntime:\n  variables:\n    - name: "${name}"\n      value: "${value}"\n`,
+                        ? `get {\n  url: x\n}\n\nvars:pre-request {\n  ${disabled ? "~" : ""}${name}: ${value}\n}\n`
+                        : `http:\n  method: GET\n  url: x\nruntime:\n  variables:\n    - name: "${name}"\n      value: "${value}"\n${disabled ? "      disabled: true\n" : ""}`,
             });
         }
 
@@ -994,27 +1065,17 @@ describe.each([
             name: string,
             keys: (string | { secret: string })[],
         ): TestFile {
-            const range = new Range(new Position(0, 0), new Position(0, 0));
-
             return {
-                item: new BrunoEnvironmentFile(
-                    `/collection/environments/${name}.${extension}`,
-                    keys.map((key) =>
-                        typeof key == "string"
-                            ? {
-                                  key,
-                                  value: `from-${name}`,
-                                  keyRange: range,
-                                  valueRange: range,
-                              }
-                            : {
-                                  key: key.secret,
-                                  value: "",
-                                  keyRange: range,
-                                  valueRange: range,
-                                  secret: true as const,
-                              },
-                    ),
+                item: createEnvironmentFile(
+                    {
+                        name,
+                        variables: keys.map((key) =>
+                            typeof key == "string"
+                                ? { key }
+                                : { key: key.secret, secret: true },
+                        ),
+                    },
+                    format,
                 ),
                 content: "",
             };

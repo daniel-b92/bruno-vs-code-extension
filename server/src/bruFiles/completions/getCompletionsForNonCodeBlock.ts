@@ -1,10 +1,14 @@
 import {
     Block,
+    EnvironmentFileBlockName,
     hasVariableSupport,
     isScriptVarsSection,
     getPossibleMethodBlocks,
     isAuthBlock,
     isBrunoFileType,
+    isDictionaryBlockField,
+    isDictionaryBlockSimpleField,
+    Position,
     RequestFileBlockName,
     SettingsFileSpecificBlock,
     getActiveKeysUsedInOtherLines,
@@ -57,7 +61,8 @@ export async function getCompletionsForNonCodeBlock(
         getKeyRangeContainingPosition(
             baseRequest.position,
             blockContainingPosition,
-        ) == undefined;
+        ) == undefined &&
+        !isInKeyOfDisabledField(baseRequest.position, blockContainingPosition);
     const supportsOnlyWriteOnlyVars =
         isScriptVarsSection(sectionKind) && !isPositionInValueOfPreRequestVar;
 
@@ -84,8 +89,41 @@ export async function getCompletionsForNonCodeBlock(
                     // Quoting is only relevant for Yaml.
                     () => false,
                     () => false,
+                    ({ start }) =>
+                        getNameOfVariableWithValueAtPosition(
+                            start,
+                            blockContainingPosition,
+                        ),
                 ),
     );
+}
+
+function isInKeyOfDisabledField(position: Position, { content }: Block) {
+    return (
+        Array.isArray(content) &&
+        content.some(
+            (field) =>
+                isDictionaryBlockField(field) &&
+                field.disabled &&
+                field.keyRange.contains(position),
+        )
+    );
+}
+
+function getNameOfVariableWithValueAtPosition(
+    position: Position,
+    { name, content }: Block,
+) {
+    const blocksDefiningVariables: string[] = [
+        RequestFileBlockName.PreRequestVars,
+        EnvironmentFileBlockName.Vars,
+    ];
+
+    return blocksDefiningVariables.includes(name) && Array.isArray(content)
+        ? content
+              .filter((field) => isDictionaryBlockSimpleField(field))
+              .find(({ valueRange }) => valueRange.contains(position))?.key
+        : undefined;
 }
 
 function getCompletionsForBlockWithWriteOnlyVariables(

@@ -104,10 +104,10 @@ export function getMatchingStaticScriptVariableReferences(
 }
 
 /**
- * The values in folder and collection settings files are resolved for each request in the folder,
- * so folder and request variables below the folder override the definitions that are available in the settings file.
+ * The values in folder and collection settings files are resolved for each request in the folder, the ones in environment files for each request in the collection.
+ * So the folder and request variables that apply to these requests override the definitions that are available in the file itself.
  *
- * @returns The definitions of the variable below the folder of the given file (empty if the file is no settings file).
+ * @returns The definitions of the variable below the folder of the given settings file or in the whole collection for environment files (empty for other files).
  */
 export function getStaticScriptVariableDefinitionsInDescendants(
     {
@@ -123,14 +123,19 @@ export function getStaticScriptVariableDefinitionsInDescendants(
         .getStoredDataForPath(filePath)
         ?.item.getItemType();
 
+    const isEnvironmentFile = itemType == BrunoFileType.EnvironmentFile;
+
     if (
+        !isEnvironmentFile &&
         itemType != BrunoFileType.CollectionSettingsFile &&
         itemType != BrunoFileType.FolderSettingsFile
     ) {
         return [];
     }
 
-    const folderPath = dirname(filePath);
+    const folderPath = isEnvironmentFile
+        ? collection.getRootDirectory()
+        : dirname(filePath);
 
     return collection
         .getAllStoredDataForCollection()

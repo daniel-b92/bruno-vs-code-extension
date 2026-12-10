@@ -31,7 +31,7 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
     environmentChain: string[] | undefined;
     /** The types of the variables with the same name that scripts may set before the read. */
     typesOfDynamicWrites: BrunoVariableType[];
-    /** Only relevant for reads in folder and collection settings files. They override all other definitions for the requests that they apply to. */
+    /** Only relevant for reads in environment files and in folder and collection settings files. They override all other definitions for the requests that they apply to. */
     definitionsInDescendants: Pick<
         StaticScriptVariableReference,
         "reference" | "definingFile"

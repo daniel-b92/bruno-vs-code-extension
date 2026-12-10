@@ -16,18 +16,39 @@ export interface CollectionOptions {
     brunoWorkspace?: BrunoWorkspace;
 }
 
+export interface EnvironmentFileOptions {
+    name: string;
+    extends?: string;
+    /** The value is kept even for secret variables (although the real files never provide one), so that tests can check that it is never shown. */
+    variables?: { key: string; value?: string; secret?: boolean }[];
+}
+
 export interface BrunoWorkspaceOptions {
     rootDirectory?: string;
     /** Without a name, the name of the root directory is used. */
     name?: string;
-    globalEnvironments?: {
-        name: string;
-        extends?: string;
-        /** The value is kept even for secret variables (although the real files never provide one), so that tests can check that it is never shown. */
-        variables?: { key: string; value?: string; secret?: boolean }[];
-    }[];
+    globalEnvironments?: EnvironmentFileOptions[];
     /** If set, the workspace has a `.env` file in its root directory with these keys. */
     processEnvKeys?: string[];
+}
+
+/** Creates an environment file in the `environments` folder of the given root directory (of a collection or a Bruno workspace). */
+export function createEnvironmentFile(
+    { name, extends: extendsName, variables = [] }: EnvironmentFileOptions,
+    format: CollectionFormat,
+    rootDirectory = "/collection",
+) {
+    return new BrunoEnvironmentFile(
+        `${rootDirectory}/environments/${name}${getFileExtensionForFormat(format)}`,
+        variables.map(({ key, value, secret }) => ({
+            key,
+            value: value ?? "",
+            keyRange: getDummyRange(),
+            valueRange: getDummyRange(),
+            ...(secret ? { secret: true as const } : {}),
+        })),
+        extendsName,
+    );
 }
 
 /** Creates a Bruno workspace (not the VS Code workspace) with global environments. Pass it as option to the collection helpers to link it to the collection. */
@@ -49,22 +70,12 @@ export function createBrunoWorkspace({
         });
     }
 
-    for (const {
-        name,
-        extends: extendsName,
-        variables,
-    } of globalEnvironments) {
+    for (const environment of globalEnvironments) {
         workspace.setEnvironment(
-            new BrunoEnvironmentFile(
-                `${rootDirectory}/environments/${name}.yml`,
-                (variables ?? []).map(({ key, value, secret }) => ({
-                    key,
-                    value: value ?? "",
-                    keyRange: getDummyRange(),
-                    valueRange: getDummyRange(),
-                    ...(secret ? { secret: true as const } : {}),
-                })),
-                extendsName,
+            createEnvironmentFile(
+                environment,
+                CollectionFormat.Yaml,
+                rootDirectory,
             ),
         );
     }
@@ -73,11 +84,7 @@ export function createBrunoWorkspace({
 }
 
 export function createCollectionWithEnvironments(
-    environments: {
-        name: string;
-        extends?: string;
-        variables?: { key: string; value: string }[];
-    }[],
+    environments: EnvironmentFileOptions[],
     format: CollectionFormat,
     rootDirectory = "/collection",
     { processEnvKeys, brunoWorkspace }: CollectionOptions = {},
@@ -102,18 +109,9 @@ export function createCollectionWithEnvironments(
 
     collection.setBrunoWorkspace(brunoWorkspace);
 
-    for (const { name, extends: extendsName, variables } of environments) {
+    for (const environment of environments) {
         collection.addItem({
-            item: new BrunoEnvironmentFile(
-                `${rootDirectory}/environments/${name}${getFileExtensionForFormat(format)}`,
-                (variables ?? []).map(({ key, value }) => ({
-                    key,
-                    value,
-                    keyRange: getDummyRange(),
-                    valueRange: getDummyRange(),
-                })),
-                extendsName,
-            ),
+            item: createEnvironmentFile(environment, format, rootDirectory),
             additionalData: undefined,
         });
     }
