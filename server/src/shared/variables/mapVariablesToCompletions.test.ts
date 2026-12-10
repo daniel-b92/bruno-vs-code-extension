@@ -50,6 +50,7 @@ describe("mapVariablesToCompletions", () => {
                 staticEnvVariables: [
                     {
                         environmentFile: "/collection/environments/Dev.bru",
+                        environmentName: "Dev",
                         matchingVariableKeys: ["token"],
                         isConfiguredEnv: false,
                     },
@@ -57,6 +58,7 @@ describe("mapVariablesToCompletions", () => {
                 staticGlobalEnvVariables: [
                     {
                         environmentFile: "/workspace/environments/shared.yml",
+                        environmentName: "shared",
                         matchingVariableKeys: ["token", "secretKey"],
                         secretVariableKeys: ["secretKey"],
                         isConfiguredEnv: false,
@@ -88,6 +90,7 @@ describe("mapVariablesToCompletions", () => {
                 staticGlobalEnvVariables: [
                     {
                         environmentFile: "/workspace/environments/shared.yml",
+                        environmentName: "shared",
                         matchingVariableKeys: ["token"],
                         isConfiguredEnv: false,
                     },
@@ -121,6 +124,7 @@ function getMatches() {
         staticEnvVariables: [
             {
                 environmentFile: "/collection/environments/Dev.bru",
+                environmentName: "Dev",
                 matchingVariableKeys: ["token"],
                 isConfiguredEnv: true,
             },

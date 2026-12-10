@@ -12,6 +12,7 @@ export type MatchingEnvDefinitions = ReturnType<
 /** The variables that are defined in environment files, in the form that is needed for mapping them to completion items. */
 export interface StaticEnvVariablesForCompletion {
     environmentFile: string;
+    environmentName: string;
     matchingVariableKeys: string[];
     /** The keys of the variables that are secret. For them, the keys are known, but never the values. */
     secretVariableKeys?: string[];
@@ -25,11 +26,13 @@ export function toStaticEnvVariablesForCompletion(
     return matches.map(
         ({
             file,
+            environmentName,
             matchingVariables,
             isConfiguredEnv,
             inheritedByEnvironmentName,
         }) => ({
             environmentFile: file,
+            environmentName,
             matchingVariableKeys: matchingVariables.map(({ key }) => key),
             secretVariableKeys: matchingVariables
                 .filter(({ secret }) => secret)

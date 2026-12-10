@@ -16,6 +16,7 @@ import {
     GetTextEditForVariableCompletion,
     mapVariablesToCompletions,
 } from "./mapVariablesToCompletions";
+import { getEnvironmentChain } from "./determineUsedStaticDefinition";
 import { toStaticEnvVariablesForCompletion } from "../environmentVariables/staticEnvVariableCompletionUtils";
 import { mapDynamicBrunoVariablesToCompletions } from "./dynamicBrunoVariables/mapDynamicBrunoVariablesToCompletions";
 import { getCollectionWithOAuth2Configs } from "./oAuth2Credentials/getOAuth2TokenIdsForCollections";
@@ -35,6 +36,8 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
     isQuotingRequired: (rangeOfVariable: Range) => boolean,
     /** Determines whether the position is within a single-quoted string (only Yaml has them), in which a single quote must not be inserted. */
     isInsideSingleQuotedString: (position: Position) => boolean,
+    /** Determines the name of the variable, whose value contains the given range (the opening braces up to the end of the variable), if there is one. */
+    getNameOfDefinedVariable: (rangeOfVariable: Range) => string | undefined,
 ) {
     const { request, logger } = fullRequest;
     const { documentHelper, position } = request;
@@ -54,7 +57,7 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
         return [];
     }
 
-    const { variable, toAppendOnInsertion, quotedValueRange } =
+    const { variable, toAppendOnInsertion, quotedValueRange, rangeOfVariable } =
         variableParsingResult;
 
     const getTextEditForCompletion: GetTextEditForVariableCompletion = (
@@ -121,6 +124,11 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
         ),
     ).concat(oAuth2VariableCompletions);
 
+    const environmentChain = getEnvironmentChain(
+        fullRequest.file.collection,
+        configuredEnvironment,
+        request.filePath,
+    );
     const allRefs = getAllVariableReferences(
         fullRequest,
         {
@@ -128,7 +136,7 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
             variableType,
         },
         {
-            configuredEnvironment,
+            configuredEnvironment: environmentChain?.[0],
         },
     );
 
@@ -137,7 +145,11 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
     }
 
     const {
-        staticReferences: { fromEnvironmentFiles, fromGlobalEnvironmentFiles },
+        staticReferences: {
+            fromEnvironmentFiles,
+            fromGlobalEnvironmentFiles,
+            fromScriptVariableBlocks,
+        },
         dynamicReferences: { withinSameFile, fromOtherFiles },
     } = allRefs;
 
@@ -148,6 +160,8 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
             staticGlobalEnvVariables: toStaticEnvVariablesForCompletion(
                 fromGlobalEnvironmentFiles,
             ),
+            staticScriptVariables: fromScriptVariableBlocks,
+            environmentChain,
             dynamicVariables: {
                 fromSameFile: withinSameFile,
                 fromOtherFiles,
@@ -157,7 +171,13 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
         getTextEditForCompletion,
     );
 
-    return withFilterTextForQuotedValue(completions).concat(
+    // A variable that is used in its own value would reference itself, even if there are other definitions with the same name.
+    const nameOfDefinedVariable = getNameOfDefinedVariable(rangeOfVariable);
+    const completionsWithoutSelfReference = completions.filter(
+        ({ label }) => label != nameOfDefinedVariable,
+    );
+
+    return withFilterTextForQuotedValue(completionsWithoutSelfReference).concat(
         dynamicBrunoVariableCompletions,
     );
 }
@@ -215,6 +235,7 @@ function getVariable(
         COMMENT_OR_BLANK_REGEX.test(textBehindVariable);
 
     return {
+        rangeOfVariable,
         quotedValueRange:
             isOnlyContentOfValue && isQuotingRequired(rangeOfVariable)
                 ? rangeOfVariable
