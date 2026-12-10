@@ -1,0 +1,1 @@
+- Hover and completions for a variable name in a pre-request script now also list usages in the pre-request variables of the same file.

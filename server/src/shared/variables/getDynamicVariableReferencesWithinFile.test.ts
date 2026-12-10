@@ -77,6 +77,27 @@ describe("getDynamicVariableReferencesWithinFile", () => {
         ]);
     });
 
+    it("includes pre-request vars when writing in a pre-request script", () => {
+        const preRequestScript = getSection(
+            VariableScopeSectionKind.PreRequestScript,
+            VariableReferenceType.Write,
+        );
+        const preRequestVars = getSection(
+            VariableScopeSectionKind.PreRequestVars,
+            VariableReferenceType.Read,
+        );
+
+        const result = getDynamicVariableReferencesWithinFile(
+            getRequest([preRequestScript, preRequestVars], preRequestScript),
+            VariableReferenceType.Write,
+            BrunoVariableType.Runtime,
+        );
+
+        expect(result.map(({ blockName }) => blockName)).toEqual([
+            preRequestVars.name,
+        ]);
+    });
+
     it("treats post-response vars as writes that are read by the post-response script of the same file", () => {
         const postResponseVars = getSection(
             VariableScopeSectionKind.PostResponseVars,
