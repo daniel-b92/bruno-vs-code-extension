@@ -39,7 +39,7 @@ describe("Bru document symbols", () => {
                     {
                         name: "name",
                         kind: SymbolKind.Key,
-                        range: Range.create(1, 2, 1, 6),
+                        range: Range.create(1, 2, 1, 12),
                         selectionRange: Range.create(1, 2, 1, 6),
                     },
                 ],
@@ -143,6 +143,66 @@ describe("Bru document symbols", () => {
             expect(symbol.children?.map(({ name }) => name)).toEqual(names);
         },
     );
+
+    it.each([
+        [
+            "vars:pre-request {\n  msg: '''\n    hello\n  '''\n}\n",
+            "msg",
+            Range.create(1, 2, 3, 5),
+        ],
+        [
+            "meta {\n  tags: [\n    urgent,\n  ]\n}\n",
+            "tags",
+            Range.create(1, 2, 3, 3),
+        ],
+        [
+            "meta {\n  tags: [\n    urgent,\n  \n}\n",
+            "tags",
+            Range.create(1, 2, 2, 11),
+        ],
+        ["meta {\n  tags: [\n  \n}\n", "tags", Range.create(1, 2, 1, 9)],
+    ])(
+        "covers the full field in %j and only selects the key",
+        (content, key, range) => {
+            const [block] = handleDocumentSymbolRequest(
+                new TextDocumentHelper(content),
+                requestPath,
+                collection,
+            );
+            expect(block.children).toEqual([
+                {
+                    name: key,
+                    kind: SymbolKind.Key,
+                    range,
+                    selectionRange: Range.create(1, 2, 1, 2 + key.length),
+                },
+            ]);
+        },
+    );
+
+    it("skips blank keys but retains the block and valid keys", () => {
+        const [block] = handleDocumentSymbolRequest(
+            new TextDocumentHelper(
+                "meta {\n  ~: value\n  : value\n  name: Task\n}\n",
+            ),
+            requestPath,
+            collection,
+        );
+        expect(block.name).toBe("meta");
+        expect(block.children?.map(({ name }) => name)).toEqual(["name"]);
+    });
+
+    it.each([
+        [requestPath, "meta {\n  ~key: value\n}\n", "key"],
+        [environmentPath, "vars:secret [\n  ~B,\n]\n", "B,"],
+    ])("retains disabled entries in %s", (path, content, name) => {
+        const [block] = handleDocumentSymbolRequest(
+            new TextDocumentHelper(content),
+            path,
+            collection,
+        );
+        expect(block.children?.map((child) => child.name)).toEqual([name]);
+    });
 
     it("retains prior symbols when the last block is incomplete", () => {
         const doc = new TextDocumentHelper("meta {\n}\n\nheaders {\n");

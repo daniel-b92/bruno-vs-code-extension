@@ -2,8 +2,7 @@
 
 ### Features
 
-- Show dictionary keys and array entries under their `.bru` blocks in the Outline, breadcrumbs, and Go to Symbol in Editor.
-- Show `.bru` blocks in the Outline, breadcrumbs, and Go to Symbol in Editor.
+- Show `.bru` blocks and their dictionary keys and array entries in the Outline, breadcrumbs, and Go to Symbol in Editor.
 
 ## [2.4.0] (2026-12-06)
 
