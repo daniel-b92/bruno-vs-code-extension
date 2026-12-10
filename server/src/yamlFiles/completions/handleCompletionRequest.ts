@@ -7,7 +7,6 @@ import {
     isBrunoFileType,
     hasVariableSupport,
     isCodeSection,
-    isScriptVarsSection,
     isInsideSingleQuotedYamlScalar,
     isStartOfYamlPlainScalar,
     Logger,
@@ -78,7 +77,12 @@ export async function handleCompletionRequest({
             );
         }
 
-        if (!isScriptVarsSection(kind) && hasVariableSupport(kind)) {
+        if (
+            hasVariableSupport(kind) &&
+            // The values of post-response vars are expressions, so they cannot read variables by name.
+            kind != VariableScopeSectionKind.PostResponseVars &&
+            !isAtNameOfScriptVariable(variableRequest)
+        ) {
             const variableCompletions =
                 getCompletionsForReadOnlyVariablesInNonCodeSection(
                     variableRequest,
@@ -172,6 +176,17 @@ export async function handleCompletionRequest({
                   })
                 : undefined;
     }
+}
+
+function isAtNameOfScriptVariable({
+    request: { position },
+    file: { sectionContainingPosition },
+}: VariableSectionRequest) {
+    return sectionContainingPosition.variableReferences.some(
+        ({ referenceType, variableNameRange }) =>
+            referenceType == VariableReferenceType.Write &&
+            variableNameRange.contains(position),
+    );
 }
 
 /**

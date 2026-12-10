@@ -124,6 +124,52 @@ describe.each([
                 );
             });
 
+            it.each([
+                ["without closing braces", `{{${CURSOR}`],
+                ["with closing braces", `{{${CURSOR}}}`],
+                ["with surrounding text", `https://{{${CURSOR}}}/api`],
+            ])(
+                "offers them in the value of a pre-request variable (%s)",
+                async (_, value) => {
+                    const result = await requestCompletions(
+                        format,
+                        requestWithPreRequestVariable("url", value),
+                        ancestors(),
+                    );
+
+                    expect(getDescriptions(result)).toMatchObject({
+                        fromInner: `folder variable · ${folderFileName}`,
+                        fromCollection: `collection variable · ../../${collectionFileName}`,
+                    });
+                },
+            );
+
+            it("does not offer them in the name of a pre-request variable", async () => {
+                const result = await requestCompletions(
+                    format,
+                    requestWithPreRequestVariable(`{{${CURSOR}`, "value"),
+                    ancestors(),
+                );
+
+                expect(getDescriptions(result)).toEqual({});
+            });
+
+            it("does not offer them in the value of a post-response variable", async () => {
+                const result = await requestCompletions(
+                    format,
+                    toTestFile({
+                        item: new BrunoRequestFile(requestPath, 2),
+                        content:
+                            format == CollectionFormat.Bru
+                                ? `vars:post-response {\n  token: {{${CURSOR}\n}\n`
+                                : `runtime:\n  actions:\n    - type: set-variable\n      selector:\n        expression: "{{${CURSOR}"\n      variable:\n        name: token\n`,
+                    }),
+                    ancestors(),
+                );
+
+                expect(getDescriptions(result)).toEqual({});
+            });
+
             it("only offers the variables of a folder settings file and its ancestors", async () => {
                 const result = await requestCompletions(
                     format,
@@ -165,16 +211,20 @@ describe.each([
                 ["an environment variable", 'bru.setEnvVar("name", "x");'],
                 ["a global variable", 'bru.setGlobalEnvVar("name", "x");'],
             ])(
-                "still offers a request variable if another request sets %s of the same name",
+                "only offers the request variable if another request sets %s of the same name",
                 async (_, code) => {
                     const result = await completionsInUrl(
                         ["name"],
                         otherRequestWithScript(code),
                     );
 
-                    expect(getDescriptions(result).name).toBe(
-                        "request variable",
-                    );
+                    expect(
+                        result
+                            ?.filter(({ label }) => label == "name")
+                            .map(
+                                ({ labelDetails }) => labelDetails?.description,
+                            ),
+                    ).toEqual(["request variable"]);
                 },
             );
 
@@ -216,7 +266,25 @@ describe.each([
                 },
             );
 
-            it("still offers a collection variable if another request sets a global variable of the same name", async () => {
+            it("offers both the variable of an environment and a global variable that a script sets if no environment is configured", async () => {
+                const result = await completionsInUrl(
+                    [],
+                    [
+                        environment("dev", ["name"]),
+                        ...otherRequestWithScript(
+                            'bru.setGlobalEnvVar("name", "x");',
+                        ),
+                    ],
+                );
+
+                expect(
+                    result
+                        ?.filter(({ label }) => label == "name")
+                        .map(({ labelDetails }) => labelDetails?.description),
+                ).toEqual([`../other.${extension}`, "Env 'dev'"]);
+            });
+
+            it("only offers the collection variable if another request sets a global variable of the same name", async () => {
                 const result = await completionsInUrl(
                     [],
                     [
@@ -227,9 +295,13 @@ describe.each([
                     ],
                 );
 
-                expect(getDescriptions(result).name).toBe(
+                expect(
+                    result
+                        ?.filter(({ label }) => label == "name")
+                        .map(({ labelDetails }) => labelDetails?.description),
+                ).toEqual([
                     `collection variable · ../../${collectionFileName}`,
-                );
+                ]);
             });
 
             it("does not list the definitions of the same file as overridden if it defines the variable multiple times", async () => {
@@ -419,7 +491,7 @@ describe.each([
                     ).toEqual(["Env 'dev'", "Global env 'global'"]);
                 });
 
-                it("still offers the variable of the configured environment if another request only sets a global variable", async () => {
+                it("only offers the variable of the configured environment if another request only sets a global variable", async () => {
                     const result = await completionsInUrl(
                         [],
                         [
@@ -438,7 +510,7 @@ describe.each([
                             .map(
                                 ({ labelDetails }) => labelDetails?.description,
                             ),
-                    ).toEqual([`../other.${extension}`, "Env 'dev'"]);
+                    ).toEqual(["Env 'dev'"]);
                 });
 
                 it("offers a request variable only once and mentions the global variable that it overrides", async () => {
@@ -464,48 +536,7 @@ describe.each([
                         result?.filter(({ label }) => label == "name"),
                     ).toHaveLength(1);
                 });
-
-                function getScriptVariableItem(
-                    result: Awaited<ReturnType<typeof requestCompletions>>,
-                    name: string,
-                ) {
-                    return result?.find(
-                        ({ label, labelDetails }) =>
-                            label == name &&
-                            labelDetails?.description?.includes("variable"),
-                    );
-                }
             });
-
-            async function completionsInUrl(
-                requestVariables: Variables,
-                otherFiles: TestFile[],
-                options?: RequestOptions,
-            ) {
-                return requestCompletions(
-                    format,
-                    request(requestPath, requestVariables, `{{${CURSOR}`),
-                    otherFiles,
-                    options,
-                );
-            }
-
-            /** Only considers the variables, not e.g. the dynamic Bruno variables. */
-            function getDescriptions(
-                result: Awaited<ReturnType<typeof requestCompletions>>,
-            ) {
-                return Object.fromEntries(
-                    (result ?? [])
-                        .filter(({ labelDetails }) =>
-                            labelDetails?.description?.includes("variable"),
-                        )
-                        .filter(({ label }) => !label.startsWith("$"))
-                        .map(({ label, labelDetails }) => [
-                            label,
-                            labelDetails?.description,
-                        ]),
-                );
-            }
         });
 
         describe("hovers", () => {
@@ -583,13 +614,10 @@ describe.each([
                 const text = getHoverText(
                     requestHover(
                         format,
-                        toTestFile({
-                            item: new BrunoRequestFile(requestPath, 2),
-                            content:
-                                format == CollectionFormat.Bru
-                                    ? `get {\n  url: x\n}\n\nvars:pre-request {\n  url: {{na${CURSOR}me}}/api\n}\n`
-                                    : `http:\n  method: GET\n  url: x\nruntime:\n  variables:\n    - name: url\n      value: "{{na${CURSOR}me}}/api"\n`,
-                        }),
+                        requestWithPreRequestVariable(
+                            "url",
+                            `{{na${CURSOR}me}}/api`,
+                        ),
                         [collection(), folder(), devEnvironment()],
                         { configuredEnvironmentName: "dev" },
                     ),
@@ -646,6 +674,106 @@ describe.each([
 
                 expect(text).not.toContain("Depends on");
                 expect(text).not.toContain("Request / folder / collection");
+            });
+
+            describe("in settings files", () => {
+                const noteForDescendants = "_May be overridden for individual";
+                const collectionSettings = () =>
+                    settingsFile(
+                        new BrunoCollectionSettingsFile(
+                            `/collection/${collectionFileName}`,
+                        ),
+                        ["name"],
+                        `{{na${CURSOR}me}}`,
+                    );
+                const folderSettings = () =>
+                    settingsFile(
+                        new BrunoFolderSettingsFile(
+                            `${outerPath}/${folderFileName}`,
+                        ),
+                        ["name"],
+                        `{{na${CURSOR}me}}`,
+                    );
+
+                it.each([
+                    [
+                        "a folder variable",
+                        () => folder(),
+                        `the folder variable in \`outer/inner/${folderFileName}\``,
+                    ],
+                    [
+                        "a request variable",
+                        () => request(requestPath, ["name"]),
+                        `the request variable in \`outer/inner/request.${extension}\``,
+                    ],
+                ])(
+                    "mentions that %s can override the collection variable",
+                    (_, getDefinition, expected) => {
+                        const text = hoverInSettings(collectionSettings(), [
+                            collection(),
+                            getDefinition(),
+                        ]);
+
+                        expect(text).toContain("| &#x2611; |");
+                        expect(text).toContain(
+                            `${noteForDescendants} requests, e.g. by ${expected}._`,
+                        );
+                    },
+                );
+
+                it("mentions that nested folders can override the folder variable", () => {
+                    const text = hoverInSettings(folderSettings(), [
+                        directory(outerPath, folderFileName, ["name"]),
+                        folder(),
+                    ]);
+
+                    expect(text).toContain(
+                        `${noteForDescendants} requests, e.g. by the folder variable in \`inner/${folderFileName}\`._`,
+                    );
+                });
+
+                it("mentions that folders can override the variable of the configured environment", () => {
+                    const text = hoverInSettings(
+                        collectionSettings(),
+                        [collection(), folder(), devEnvironment()],
+                        { configuredEnvironmentName: "dev" },
+                    );
+
+                    expect(text).toContain(
+                        "_Bruno uses the definition of the environment `dev`._",
+                    );
+                    expect(text).toContain(noteForDescendants);
+                });
+
+                it("adds no note if only unrelated folders define the variable or the definitions are disabled", () => {
+                    const text = hoverInSettings(folderSettings(), [
+                        collection(),
+                        directory(outerPath, folderFileName, ["name"]),
+                        // Only shares a name prefix with the folder.
+                        directory(`${outerPath}2`, folderFileName, ["name"]),
+                        directory(innerPath, folderFileName, [
+                            "other",
+                            { disabled: "name" },
+                        ]),
+                    ]);
+
+                    expect(text).toContain("| &#x2611; |");
+                    expect(text).not.toContain(noteForDescendants);
+                });
+
+                it("adds no note in requests", () => {
+                    const text = hover(
+                        [],
+                        [
+                            collection(),
+                            request(`${innerPath}/other.${extension}`, [
+                                "name",
+                            ]),
+                        ],
+                    );
+
+                    expect(text).not.toContain(noteForDescendants);
+                });
             });
 
             it("mentions that runtime variables can override the definition", () => {
@@ -747,6 +875,19 @@ describe.each([
             }
         });
 
+        async function completionsInUrl(
+            requestVariables: Variables,
+            otherFiles: TestFile[],
+            options?: RequestOptions,
+        ) {
+            return requestCompletions(
+                format,
+                request(requestPath, requestVariables, `{{${CURSOR}`),
+                otherFiles,
+                options,
+            );
+        }
+
         function variablesContent(variables: Variables) {
             const entries = variables.map((variable) =>
                 typeof variable == "string"
@@ -789,10 +930,31 @@ describe.each([
         function settingsFile(
             item: BrunoFolderSettingsFile | BrunoCollectionSettingsFile,
             variables: Variables,
+            headerValue = `{{${CURSOR}`,
         ) {
             return toTestFile({
                 item,
-                content: settingsContent(variables, `{{${CURSOR}`),
+                content: settingsContent(variables, headerValue),
+            });
+        }
+
+        function hoverInSettings(
+            source: TestFile,
+            otherFiles: TestFile[],
+            options?: RequestOptions,
+        ) {
+            return getHoverText(
+                requestHover(format, source, otherFiles, options),
+            );
+        }
+
+        function requestWithPreRequestVariable(name: string, value: string) {
+            return toTestFile({
+                item: new BrunoRequestFile(requestPath, 2),
+                content:
+                    format == CollectionFormat.Bru
+                        ? `get {\n  url: x\n}\n\nvars:pre-request {\n  ${name}: ${value}\n}\n`
+                        : `http:\n  method: GET\n  url: x\nruntime:\n  variables:\n    - name: "${name}"\n      value: "${value}"\n`,
             });
         }
 
@@ -859,3 +1021,30 @@ describe.each([
         }
     },
 );
+
+/** Only considers the variables, not e.g. the dynamic Bruno variables. */
+function getDescriptions(
+    result: Awaited<ReturnType<typeof requestCompletions>>,
+) {
+    return Object.fromEntries(
+        (result ?? [])
+            .filter(({ labelDetails }) =>
+                labelDetails?.description?.includes("variable"),
+            )
+            .filter(({ label }) => !label.startsWith("$"))
+            .map(({ label, labelDetails }) => [
+                label,
+                labelDetails?.description,
+            ]),
+    );
+}
+
+function getScriptVariableItem(
+    result: Awaited<ReturnType<typeof requestCompletions>>,
+    name: string,
+) {
+    return result?.find(
+        ({ label, labelDetails }) =>
+            label == name && labelDetails?.description?.includes("variable"),
+    );
+}

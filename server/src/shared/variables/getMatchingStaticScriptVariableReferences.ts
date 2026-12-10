@@ -1,7 +1,9 @@
 import {
+    BrunoFileType,
     BrunoVariableReference,
     BrunoVariableType,
     isCollectionDirectory,
+    isPathEqualOrDescendant,
     normalizePath,
     VariableAvailabilityScope,
     VariableAvailabilityScopes,
@@ -76,10 +78,7 @@ export function getMatchingStaticScriptVariableReferences(
                 absolute: item.getPath(),
                 relativeToSourceFile: relative(filePath, item.getPath()),
             },
-            definingFile: relative(
-                dirname(filePath),
-                getDefiningFilePath(item),
-            ),
+            definingFile: getRelativePathOfDefiningFile(item, filePath),
             references: getRelevantReferences(
                 additionalData?.variableReferences.map(
                     ({ reference, sectionName }) => ({
@@ -105,6 +104,60 @@ export function getMatchingStaticScriptVariableReferences(
 }
 
 /**
+ * The values in folder and collection settings files are resolved for each request in the folder,
+ * so folder and request variables below the folder override the definitions that are available in the settings file.
+ *
+ * @returns The definitions of the variable below the folder of the given file (empty if the file is no settings file).
+ */
+export function getStaticScriptVariableDefinitionsInDescendants(
+    {
+        file: { collection },
+        request: { filePath },
+    }: {
+        file: Pick<VariableSectionRequest["file"], "collection">;
+        request: Pick<VariableSectionRequest["request"], "filePath">;
+    },
+    variableName: string,
+): Pick<StaticScriptVariableReference, "reference" | "definingFile">[] {
+    const itemType = collection
+        .getStoredDataForPath(filePath)
+        ?.item.getItemType();
+
+    if (
+        itemType != BrunoFileType.CollectionSettingsFile &&
+        itemType != BrunoFileType.FolderSettingsFile
+    ) {
+        return [];
+    }
+
+    const folderPath = dirname(filePath);
+
+    return collection
+        .getAllStoredDataForCollection()
+        .filter(
+            ({ item }) =>
+                isPathEqualOrDescendant(item.getPath(), folderPath) &&
+                // The directory of the settings file contains the definitions of the settings file itself.
+                normalizePath(item.getPath()) != normalizePath(folderPath) &&
+                !isItemOfOwnFile(item, filePath),
+        )
+        .flatMap(({ item, additionalData }) =>
+            getRelevantReferences(
+                additionalData?.variableReferences ?? [],
+                [BrunoVariableType.Request, BrunoVariableType.Folder],
+                VariableAvailabilityScopes.PreRequestScriptForOwnItemAndDescendants,
+            )
+                .filter(
+                    ({ reference }) => reference.variableName == variableName,
+                )
+                .map(({ reference }) => ({
+                    reference,
+                    definingFile: getRelativePathOfDefiningFile(item, filePath),
+                })),
+        );
+}
+
+/**
  * The data of a folder or collection settings file is stored in the directory,
  * so a directory also belongs to the own file if its settings file is the own file.
  */
@@ -124,14 +177,17 @@ function isItemOfOwnFile(
     );
 }
 
-function getDefiningFilePath(
+/** The path is relative to the directory of the source file. */
+function getRelativePathOfDefiningFile(
     item: Parameters<typeof isCollectionDirectory>[0],
+    sourceFilePath: string,
 ) {
-    return (
+    const definingFilePath =
         (isCollectionDirectory(item)
             ? item.getSettingsFilePath()
-            : undefined) ?? item.getPath()
-    );
+            : undefined) ?? item.getPath();
+
+    return relative(dirname(sourceFilePath), definingFilePath);
 }
 
 function getRelevantReferences(

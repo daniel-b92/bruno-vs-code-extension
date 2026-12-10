@@ -31,12 +31,18 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
     environmentChain: string[] | undefined;
     /** The types of the variables with the same name that scripts may set before the read. */
     typesOfDynamicWrites: BrunoVariableType[];
+    /** Only relevant for reads in folder and collection settings files. They override all other definitions for the requests that they apply to. */
+    definitionsInDescendants: Pick<
+        StaticScriptVariableReference,
+        "reference" | "definingFile"
+    >[];
 }) {
     const {
         scriptVariables,
         environmentMatches,
         globalEnvironmentMatches,
         typesOfDynamicWrites,
+        definitionsInDescendants,
     } = definitions;
     const used = determineUsedStaticDefinition(definitions);
     const hasScriptVariables = scriptVariables.length > 0;
@@ -75,12 +81,31 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
             : undefined,
         getTableForScriptVariables(scriptVariables, used),
         noteForDependency,
+        used ? getNoteForDescendants(definitionsInDescendants) : undefined,
         isMaybeOverriddenAtRuntime
             ? "_May be overridden at runtime by the dynamic references above._"
             : undefined,
     ]
         .filter((content) => content !== undefined)
         .join("\n\n");
+}
+
+function getNoteForDescendants(
+    definitions: Pick<
+        StaticScriptVariableReference,
+        "reference" | "definingFile"
+    >[],
+) {
+    // One example is enough. The sorting ensures that it does not depend on the order of the cached items.
+    const [example] = definitions
+        .slice()
+        .sort((first, second) =>
+            first.definingFile.localeCompare(second.definingFile),
+        );
+
+    return example
+        ? `_May be overridden for individual requests, e.g. by ${describeStaticScriptVariable(example, wrapInCodeSpan)}._`
+        : undefined;
 }
 
 function getNoteForEnvironments(

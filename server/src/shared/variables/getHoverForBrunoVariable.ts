@@ -15,6 +15,7 @@ import {
 import { includesMultipleDistinctVariableTypes } from "./includesMultipleDistinctVariableTypes";
 import { getAllVariableReferences } from "./getAllVariableReferences";
 import { getEnvironmentChain } from "./determineUsedStaticDefinition";
+import { getStaticScriptVariableDefinitionsInDescendants } from "./getMatchingStaticScriptVariableReferences";
 import { getHoverContentForStaticDefinitionsOfReadByName } from "./getHoverContentForStaticDefinitionsOfReadByName";
 
 export function getHoverForBrunoVariable(
@@ -94,6 +95,7 @@ export function getHoverForBrunoVariable(
               environmentChain: getEnvironmentChain(
                   fullRequest.file.collection,
                   configuredEnvironmentName,
+                  fullRequest.request.filePath,
               ),
               typesOfDynamicWrites: [
                   ...dynamicRefsWithinSameFile.map(
@@ -109,6 +111,11 @@ export function getHoverForBrunoVariable(
                           VariableReferenceType.Write,
                   )
                   .map((reference) => reference.variableType),
+              definitionsInDescendants:
+                  getStaticScriptVariableDefinitionsInDescendants(
+                      fullRequest,
+                      variableName,
+                  ),
           })
         : [
               getHoverContentForStaticEnvVariables(fromEnvironmentFiles),

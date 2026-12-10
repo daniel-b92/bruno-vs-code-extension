@@ -122,6 +122,11 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
         ),
     ).concat(oAuth2VariableCompletions);
 
+    const environmentChain = getEnvironmentChain(
+        fullRequest.file.collection,
+        configuredEnvironment,
+        request.filePath,
+    );
     const allRefs = getAllVariableReferences(
         fullRequest,
         {
@@ -129,7 +134,7 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
             variableType,
         },
         {
-            configuredEnvironment,
+            configuredEnvironment: environmentChain?.[0],
         },
     );
 
@@ -154,10 +159,7 @@ export function getCompletionsForReadOnlyVariablesInNonCodeSection(
                 fromGlobalEnvironmentFiles,
             ),
             staticScriptVariables: fromScriptVariableBlocks,
-            environmentChain: getEnvironmentChain(
-                fullRequest.file.collection,
-                configuredEnvironment,
-            ),
+            environmentChain,
             dynamicVariables: {
                 fromSameFile: withinSameFile,
                 fromOtherFiles,

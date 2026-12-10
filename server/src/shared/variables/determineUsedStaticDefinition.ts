@@ -1,3 +1,5 @@
+import { normalizePath } from "@global_shared";
+import { TypedCollection } from "..";
 import {
     EquivalentVariableReferencesFromOtherFiles,
     StaticScriptVariableReference,
@@ -15,7 +17,7 @@ export type UsedStaticDefinition =
       }
     | { level: "environment"; file: string; environmentName: string }
     | { level: "global" }
-    /** No environment is configured, but the result depends on it. */
+    /** The relevant environment is not known (e.g. because none is configured), but the result depends on it. */
     | { level: "dependsOnEnvironment" };
 
 /**
@@ -34,7 +36,7 @@ export function determineUsedStaticDefinition({
     environmentMatches: { file: string; environmentName: string }[];
     /** The global environment files that define the variable. */
     globalEnvironmentMatches: { file: string }[];
-    /** The name of the configured environment, followed by the names of the environments that it inherits from (nearest first). `undefined` if no environment is configured. */
+    /** The names of the relevant environment and the ones that it inherits from (nearest first). `undefined` if the relevant environment is not known. */
     environmentChain: string[] | undefined;
 }): UsedStaticDefinition | undefined {
     const [definition] = sortByPrecedence(scriptVariables);
@@ -73,19 +75,35 @@ export function determineUsedStaticDefinition({
     );
 }
 
-/** The configured environment followed by the environments that it inherits from (nearest first). `undefined` if no environment is configured. */
+/**
+ * The environment that is relevant for the source file, followed by the environments that it inherits from (nearest first).
+ * `undefined` if no environment is configured and the source file is no environment file.
+ */
 export function getEnvironmentChain(
-    collection: {
-        getEnvironmentInheritanceChain: (environmentName: string) => string[];
-    },
+    collection: Pick<
+        TypedCollection,
+        "getEnvironments" | "getEnvironmentInheritanceChain"
+    >,
     configuredEnvironmentName: string | undefined,
+    sourceFilePath: string,
 ) {
-    return configuredEnvironmentName
-        ? [
-              configuredEnvironmentName,
-              ...collection.getEnvironmentInheritanceChain(
-                  configuredEnvironmentName,
-              ),
-          ]
+    const getChain = (environmentName: string) => [
+        environmentName,
+        ...collection.getEnvironmentInheritanceChain(environmentName),
+    ];
+    const configuredChain = configuredEnvironmentName
+        ? getChain(configuredEnvironmentName)
         : undefined;
+    const ownEnvironmentName = collection
+        .getEnvironments()
+        .find(
+            ({ item }) =>
+                normalizePath(item.getPath()) == normalizePath(sourceFilePath),
+        )?.environmentName;
+
+    // The values in an environment file only apply if that environment or one that inherits from it is selected.
+    return ownEnvironmentName == undefined ||
+        configuredChain?.includes(ownEnvironmentName)
+        ? configuredChain
+        : getChain(ownEnvironmentName);
 }

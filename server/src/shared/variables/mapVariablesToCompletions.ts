@@ -1,4 +1,5 @@
 import {
+    BrunoVariableReference,
     VariableReferenceType,
     Range,
     LineBreakType,
@@ -41,7 +42,7 @@ export function mapVariablesToCompletions(
         /** Variables from the global environments of the Bruno workspace of the collection. */
         staticGlobalEnvVariables?: StaticEnvVariablesForCompletion[];
         staticScriptVariables?: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[];
-        /** The configured environment and the ones it inherits from (nearest first). `undefined` if no environment is configured. Used for deciding whether environment variables override collection variables. */
+        /** The relevant environment and the ones it inherits from (nearest first). `undefined` if it is not known. Used for deciding whether environment variables override collection variables. */
         environmentChain?: string[];
         dynamicVariables: MatchingDynamicVariables;
     },
@@ -53,8 +54,17 @@ export function mapVariablesToCompletions(
         staticGlobalEnvVariables,
         staticScriptVariables,
         environmentChain,
-        dynamicVariables,
     } = matchingReferences;
+    // For reads by name, all levels are relevant, so the items additionally show the level.
+    const isReadByName = requestData.variableType == BrunoVariableType.Unknown;
+    const dynamicVariables = isReadByName
+        ? filterOutDynamicReferencesOverriddenByStaticDefinitions(
+              matchingReferences.dynamicVariables,
+              staticScriptVariables ?? [],
+              staticEnvVariables,
+              environmentChain,
+          )
+        : matchingReferences.dynamicVariables;
     const resultsForDynamicVariables = mapDynamicVariables(
         requestData,
         dynamicVariables,
@@ -64,8 +74,6 @@ export function mapVariablesToCompletions(
         },
     );
 
-    // For reads by name, all levels are relevant, so the items additionally show the level.
-    const isReadByName = requestData.variableType == BrunoVariableType.Unknown;
     const mapScriptVariables = isReadByName
         ? (...args: Parameters<typeof mapStaticScriptVariables>) =>
               mapStaticScriptVariablesForReadsByName(
@@ -97,7 +105,7 @@ export function mapVariablesToCompletions(
         },
     );
 
-    // For reads by name, each name is offered only once, by the definition with the highest precedence.
+    // For reads by name, each name is offered by the definition with the highest precedence. It is only offered multiple times if the used definition depends on the selected environment.
     const namesOfOfferedVariables = new Set(
         isReadByName ? resultsForStaticScriptVariables.map(getLabel) : [],
     );
@@ -665,6 +673,50 @@ function filterOutStaticScriptVariablesWithDynamicReferences(
             },
         }) => !allVariableNamesFromDynamicReferences.includes(variableName),
     );
+}
+
+/** For reads by name, writes in scripts are irrelevant if Bruno uses a persisted definition with a higher precedence. */
+function filterOutDynamicReferencesOverriddenByStaticDefinitions(
+    { fromSameFile, fromOtherFiles }: MatchingDynamicVariables,
+    staticScriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
+    staticEnvVariables: StaticEnvVariablesForCompletion[],
+    environmentChain: string[] | undefined,
+): MatchingDynamicVariables {
+    const isRelevant = ({
+        variableName,
+        variableType,
+    }: BrunoVariableReference) => {
+        const definitions = staticScriptVariables.filter(
+            ({ mostRelevantReference: { reference } }) =>
+                reference.variableName == variableName,
+        );
+        const used = determineUsedStaticDefinitionForName(
+            definitions,
+            getDefinitionsOf(variableName, staticEnvVariables),
+            environmentChain,
+        );
+        // If the used definition depends on the environment, a collection variable is the one with the lowest precedence that Bruno may use.
+        const lowestLevel =
+            used?.level != "dependsOnEnvironment"
+                ? used?.level
+                : definitions.length > 0
+                  ? "collection"
+                  : undefined;
+
+        return (
+            lowestLevel == undefined ||
+            getVariableTypesOverriding(lowestLevel).includes(variableType)
+        );
+    };
+
+    return {
+        fromSameFile: fromSameFile.filter(({ variableReference }) =>
+            isRelevant(variableReference),
+        ),
+        fromOtherFiles: fromOtherFiles.filter(
+            ({ mostRelevantReference: { reference } }) => isRelevant(reference),
+        ),
+    };
 }
 
 /** For reads by name, a variable is only hidden if a write overrides its definition with the highest precedence. */

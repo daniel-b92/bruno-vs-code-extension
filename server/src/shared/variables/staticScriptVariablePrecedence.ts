@@ -38,7 +38,10 @@ export function getVariableTypesOverriding(
 /** Request, folder and collection variables are the only types of static script variables. */
 export function getStaticScriptVariableLevel({
     reference: { variableType },
-}: StaticScriptVariableReference): StaticScriptVariableLevel {
+}: Pick<
+    StaticScriptVariableReference,
+    "reference"
+>): StaticScriptVariableLevel {
     return variableType == BrunoVariableType.Request
         ? "request"
         : variableType == BrunoVariableType.Folder
@@ -78,7 +81,10 @@ export function sortByPrecedence(
 
 /** E.g. "the folder variable in ../folder.bru". The path can be formatted, e.g. for Markdown. */
 export function describeStaticScriptVariable(
-    definition: StaticScriptVariableReference,
+    definition: Pick<
+        StaticScriptVariableReference,
+        "reference" | "definingFile"
+    >,
     formatPath: (path: string) => string = (path) => path,
 ) {
     const { definingFile } = definition;

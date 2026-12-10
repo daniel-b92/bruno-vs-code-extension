@@ -12,6 +12,7 @@ import {
     BrunoFileType,
     getActiveSimpleFieldFromDictionaryBlockIfExistsOnce,
     MetaBlockKey,
+    VariableScopeSectionKind,
 } from "@global_shared";
 import { CompletionItem } from "vscode-languageserver";
 import {
@@ -50,9 +51,15 @@ export async function getCompletionsForNonCodeBlock(
     const { kind: sectionKind } =
         variableRequest.file.sectionContainingPosition;
     const blockHasVariableSupport = hasVariableSupport(sectionKind);
-    // For Script variable blocks only write-only variables can be defined.
-    const blockSupportsOnlyWriteOnlyVars =
-        blockHasVariableSupport && isScriptVarsSection(sectionKind);
+    // The keys of script variable blocks set variables. Only the values of pre-request vars can read variables by name.
+    const isPositionInValueOfPreRequestVar =
+        sectionKind == VariableScopeSectionKind.PreRequestVars &&
+        getKeyRangeContainingPosition(
+            baseRequest.position,
+            blockContainingPosition,
+        ) == undefined;
+    const supportsOnlyWriteOnlyVars =
+        isScriptVarsSection(sectionKind) && !isPositionInValueOfPreRequestVar;
 
     return (
         (await getBlockSpecificCompletions(
@@ -65,7 +72,7 @@ export async function getCompletionsForNonCodeBlock(
     ).concat(
         !blockHasVariableSupport
             ? []
-            : blockSupportsOnlyWriteOnlyVars
+            : supportsOnlyWriteOnlyVars
               ? getCompletionsForBlockWithWriteOnlyVariables(
                     variableRequest,
                     blockContainingPosition,
