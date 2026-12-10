@@ -7,6 +7,7 @@
 
 ### Fixes / Maintenance
 
+- Ignore whitespace before the colon in Bru dictionary keys, so completions insert the correct variable name.
 - Show the secret variables of collection environments in completions and hovers, as for global environments.
 - No longer suggest a variable within its own value in environment files (e.g. `host` in `host: {{`).
 - No longer treat `{{...}}` in the values of post-response variables as variables (e.g. in hovers), since Bruno evaluates these values as expressions.
