@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { BrunoVariableType } from "@global_shared";
+import { BrunoVariableType, Position, Range } from "@global_shared";
 import { createVariableReference } from "@global_shared/_testingUtils";
 import { determineUsedStaticDefinition } from "./determineUsedStaticDefinition";
 
@@ -29,6 +29,16 @@ describe("determineUsedStaticDefinition", () => {
         expect(determine([farFolder, nearFolder])).toEqual({
             level: "folder",
             definition: nearFolder,
+        });
+    });
+
+    it("prefers the last definition if a file defines the variable multiple times", () => {
+        const first = scriptVariable(BrunoVariableType.Request, 0, 1);
+        const last = scriptVariable(BrunoVariableType.Request, 0, 2);
+
+        expect(determine([first, last])).toEqual({
+            level: "request",
+            definition: last,
         });
     });
 
@@ -113,12 +123,19 @@ function determine(
 function scriptVariable(
     variableType: BrunoVariableType,
     indirectionLevel: number,
+    line = 0,
 ) {
     return {
         path: { absolute: "/collection", relativeToSourceFile: ".." },
         definingFile: "../collection.bru",
         sectionName: "vars:pre-request",
         indirectionLevel,
-        reference: createVariableReference({ variableType }),
+        reference: createVariableReference({
+            variableType,
+            variableNameRange: new Range(
+                new Position(line, 0),
+                new Position(line, 4),
+            ),
+        }),
     };
 }

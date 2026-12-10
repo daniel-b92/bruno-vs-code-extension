@@ -25,6 +25,7 @@ import { determineUsedStaticDefinition } from "./determineUsedStaticDefinition";
 import {
     describeStaticScriptVariable,
     getStaticScriptVariableLevel,
+    getVariableTypesOverriding,
     sortByPrecedence,
 } from "./staticScriptVariablePrecedence";
 
@@ -76,12 +77,15 @@ export function mapVariablesToCompletions(
         : mapStaticScriptVariables;
 
     const scriptVariablesToOffer = staticScriptVariables
-        ? filterOutStaticScriptVariablesWithDynamicReferences(
-              staticScriptVariables,
-              dynamicVariables,
-              // For reads by name, only runtime variables override request, folder and collection variables, so other writes must not hide them.
-              isReadByName ? [BrunoVariableType.Runtime] : undefined,
-          )
+        ? isReadByName
+            ? filterOutScriptVariablesOverriddenByDynamicReferences(
+                  staticScriptVariables,
+                  dynamicVariables,
+              )
+            : filterOutStaticScriptVariablesWithDynamicReferences(
+                  staticScriptVariables,
+                  dynamicVariables,
+              )
         : [];
     const resultsForStaticScriptVariables = mapScriptVariables(
         requestData,
@@ -98,17 +102,23 @@ export function mapVariablesToCompletions(
         isReadByName ? resultsForStaticScriptVariables.map(getLabel) : [],
     );
     const environmentVariablesToOffer = withoutKeys(
-        filterOutStaticVariablesWithDynamicReferences(
-            staticEnvVariables,
-            dynamicVariables,
-        ),
+        isReadByName
+            ? filterOutEnvironmentVariablesOverriddenByDynamicReferences(
+                  staticEnvVariables,
+                  dynamicVariables,
+                  environmentChain,
+              )
+            : filterOutStaticVariablesWithDynamicReferences(
+                  staticEnvVariables,
+                  dynamicVariables,
+              ),
         namesOfOfferedVariables,
     );
-    if (isReadByName) {
-        // A global variable is only hidden by environments that Bruno may use.
+    if (isReadByName && environmentChain) {
+        // A global variable is only hidden by environments that Bruno uses. Without a configured environment, it may still be the used one.
         environmentVariablesToOffer
             .filter(({ environmentName }) =>
-                isRelevantEnvironment(environmentName, environmentChain),
+                environmentChain.includes(environmentName),
             )
             .flatMap(({ matchingVariableKeys }) => matchingVariableKeys)
             .forEach((name) => namesOfOfferedVariables.add(name));
@@ -126,7 +136,7 @@ export function mapVariablesToCompletions(
     const resultsForStaticEnvVariables = isReadByName
         ? withOverriddenDefinitionsInDetail(
               environmentItems,
-              scriptVariablesToOffer,
+              staticScriptVariables ?? [],
               environmentVariablesToOffer,
               staticGlobalEnvVariables ?? [],
               environmentChain,
@@ -290,9 +300,14 @@ function mapStaticScriptVariablesForReadsByName(
                           .filter((text) => text != undefined)
                           .join(" ")
                     : getDetailForOverriddenDefinitions([
-                          ...overridden.map((ref) =>
-                              describeStaticScriptVariable(ref),
-                          ),
+                          ...overridden
+                              .map((ref) => describeStaticScriptVariable(ref))
+                              // If a file defines the variable multiple times, the definitions have the same description.
+                              .filter(
+                                  (description) =>
+                                      description !=
+                                      describeStaticScriptVariable(used),
+                              ),
                           ...getOverriddenEnvironmentNames(
                               environmentMatches,
                               environmentChain,
@@ -402,7 +417,7 @@ function getOverriddenGlobalVariable(
 function getDetailForOverriddenDefinitions(descriptions: string[]) {
     return descriptions.length == 0
         ? undefined
-        : `Overrides ${descriptions.join(" and ")}.`;
+        : `Overrides ${Array.from(new Set(descriptions)).join(" and ")}.`;
 }
 
 function getOverriddenEnvironmentNames(
@@ -586,9 +601,14 @@ function getCompletionForRefsFromOnlyOtherFiles(
 function filterOutStaticVariablesWithDynamicReferences(
     matchingStaticEnvVariables: StaticEnvVariablesForCompletion[],
     matchingDynamicVariables: MatchingDynamicVariables,
+    /** If given, only dynamic references of these variable types hide the static definitions. */
+    relevantDynamicVariableTypes?: BrunoVariableType[],
 ) {
     const allVariableNamesFromDynamicReferences =
-        getAllVariableNamesFromDynamicReferences(matchingDynamicVariables);
+        getAllVariableNamesFromDynamicReferences(
+            matchingDynamicVariables,
+            relevantDynamicVariableTypes,
+        );
 
     return matchingStaticEnvVariables.map((definition) => ({
         ...definition,
@@ -596,6 +616,23 @@ function filterOutStaticVariablesWithDynamicReferences(
             (key) => !allVariableNamesFromDynamicReferences.includes(key),
         ),
     }));
+}
+
+/** For reads by name, variables of an environment that Bruno may use are only hidden by the writes that override them. */
+function filterOutEnvironmentVariablesOverriddenByDynamicReferences(
+    staticEnvVariables: StaticEnvVariablesForCompletion[],
+    dynamicVariables: MatchingDynamicVariables,
+    environmentChain: string[] | undefined,
+) {
+    return staticEnvVariables.flatMap((definition) =>
+        filterOutStaticVariablesWithDynamicReferences(
+            [definition],
+            dynamicVariables,
+            isRelevantEnvironment(definition.environmentName, environmentChain)
+                ? getVariableTypesOverriding("environment")
+                : undefined,
+        ),
+    );
 }
 
 function withoutKeys(
@@ -617,14 +654,9 @@ function getLabel({ label }: CompletionItem) {
 function filterOutStaticScriptVariablesWithDynamicReferences(
     staticScriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
     matchingDynamicVariables: MatchingDynamicVariables,
-    /** If given, only dynamic references of these variable types hide the static definitions. */
-    relevantDynamicVariableTypes?: BrunoVariableType[],
 ) {
     const allVariableNamesFromDynamicReferences =
-        getAllVariableNamesFromDynamicReferences(
-            matchingDynamicVariables,
-            relevantDynamicVariableTypes,
-        );
+        getAllVariableNamesFromDynamicReferences(matchingDynamicVariables);
 
     return staticScriptVariables.filter(
         ({
@@ -632,6 +664,32 @@ function filterOutStaticScriptVariablesWithDynamicReferences(
                 reference: { variableName },
             },
         }) => !allVariableNamesFromDynamicReferences.includes(variableName),
+    );
+}
+
+/** For reads by name, a variable is only hidden if a write overrides its definition with the highest precedence. */
+function filterOutScriptVariablesOverriddenByDynamicReferences(
+    staticScriptVariables: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
+    dynamicVariables: MatchingDynamicVariables,
+) {
+    return staticScriptVariables.filter(
+        ({
+            mostRelevantReference: {
+                reference: { variableName },
+            },
+        }) => {
+            const [used] = sortByPrecedence(
+                staticScriptVariables.filter(
+                    ({ mostRelevantReference: { reference } }) =>
+                        reference.variableName == variableName,
+                ),
+            );
+
+            return !getAllVariableNamesFromDynamicReferences(
+                dynamicVariables,
+                getVariableTypesOverriding(getStaticScriptVariableLevel(used)),
+            ).includes(variableName);
+        },
     );
 }
 

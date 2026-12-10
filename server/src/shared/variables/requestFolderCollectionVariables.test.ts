@@ -190,6 +190,66 @@ describe.each([
                 ).toHaveLength(1);
             });
 
+            it.each([
+                ["a runtime variable", 'bru.setVar("name", "x");'],
+                ["an environment variable", 'bru.setEnvVar("name", "x");'],
+            ])(
+                "does not offer a collection variable if another request sets %s of the same name",
+                async (_, code) => {
+                    const result = await completionsInUrl(
+                        [],
+                        [
+                            directory("/collection", collectionFileName, [
+                                "name",
+                            ]),
+                            ...otherRequestWithScript(code),
+                        ],
+                    );
+
+                    expect(
+                        result
+                            ?.filter(({ label }) => label == "name")
+                            .map(
+                                ({ labelDetails }) => labelDetails?.description,
+                            ),
+                    ).toEqual([`../other.${extension}`]);
+                },
+            );
+
+            it("still offers a collection variable if another request sets a global variable of the same name", async () => {
+                const result = await completionsInUrl(
+                    [],
+                    [
+                        directory("/collection", collectionFileName, ["name"]),
+                        ...otherRequestWithScript(
+                            'bru.setGlobalEnvVar("name", "x");',
+                        ),
+                    ],
+                );
+
+                expect(getDescriptions(result).name).toBe(
+                    `collection variable · ../../${collectionFileName}`,
+                );
+            });
+
+            it("does not list the definitions of the same file as overridden if it defines the variable multiple times", async () => {
+                const result = await completionsInUrl(
+                    ["name", "name"],
+                    [
+                        directory("/collection", collectionFileName, [
+                            "name",
+                            "name",
+                        ]),
+                    ],
+                );
+
+                const items = result?.filter(({ label }) => label == "name");
+                expect(items).toHaveLength(1);
+                expect(items?.[0].detail).toBe(
+                    `Overrides the collection variable in ../../${collectionFileName}.`,
+                );
+            });
+
             describe("with environment variables of the same name", () => {
                 const collectionVariable = () =>
                     directory("/collection", collectionFileName, ["name"]);
@@ -341,6 +401,44 @@ describe.each([
                                 ({ labelDetails }) => labelDetails?.description,
                             ),
                     ).toEqual(["Env 'dev'", "Global env 'global'"]);
+                });
+
+                it("also offers the global variable if no environment is configured", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [devEnvironment()],
+                        { brunoWorkspace },
+                    );
+
+                    expect(
+                        result
+                            ?.filter(({ label }) => label == "name")
+                            .map(
+                                ({ labelDetails }) => labelDetails?.description,
+                            ),
+                    ).toEqual(["Env 'dev'", "Global env 'global'"]);
+                });
+
+                it("still offers the variable of the configured environment if another request only sets a global variable", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [
+                            collectionVariable(),
+                            devEnvironment(),
+                            ...otherRequestWithScript(
+                                'bru.setGlobalEnvVar("name", "x");',
+                            ),
+                        ],
+                        { configuredEnvironmentName: "dev" },
+                    );
+
+                    expect(
+                        result
+                            ?.filter(({ label }) => label == "name")
+                            .map(
+                                ({ labelDetails }) => labelDetails?.description,
+                            ),
+                    ).toEqual([`../other.${extension}`, "Env 'dev'"]);
                 });
 
                 it("offers a request variable only once and mentions the global variable that it overrides", async () => {
@@ -554,6 +652,75 @@ describe.each([
                 const text = hover(
                     ["name"],
                     otherRequestWithScript('bru.setVar("name", "x");'),
+                );
+
+                expect(text).toContain("Dynamic references");
+                expect(text).toContain("_May be overridden at runtime");
+            });
+
+            it.each([
+                ["a collection variable", () => [collection()], undefined],
+                [
+                    "the variable of the configured environment",
+                    () => [collection(), devEnvironment()],
+                    "dev",
+                ],
+            ])(
+                "mentions that environment variables set by scripts can override %s",
+                (_, getDefinitions, configuredEnvironmentName) => {
+                    const text = hover(
+                        [],
+                        [
+                            ...getDefinitions(),
+                            ...otherRequestWithScript(
+                                'bru.setEnvVar("name", "x");',
+                            ),
+                        ],
+                        { configuredEnvironmentName },
+                    );
+
+                    expect(text).toContain("_May be overridden at runtime");
+                },
+            );
+
+            it.each([
+                [
+                    "an environment variable does not override a request variable",
+                    'bru.setEnvVar("name", "x");',
+                    ["name"],
+                ],
+                [
+                    "a global variable does not override a collection variable",
+                    'bru.setGlobalEnvVar("name", "x");',
+                    [],
+                ],
+            ])(
+                "adds no note for scripts if %s",
+                (_, code, requestVariables) => {
+                    const text = hover(requestVariables, [
+                        collection(),
+                        ...otherRequestWithScript(code),
+                    ]);
+
+                    expect(text).toContain("Dynamic references");
+                    expect(text).toContain("&#x2611; |");
+                    expect(text).not.toContain("_May be overridden at runtime");
+                },
+            );
+
+            it("mentions that the own pre-request script can override the definition for a read in the value of a pre-request variable", () => {
+                const text = getHoverText(
+                    requestHover(
+                        format,
+                        toTestFile({
+                            item: new BrunoRequestFile(requestPath, 2),
+                            content:
+                                format == CollectionFormat.Bru
+                                    ? `vars:pre-request {\n  url: {{na${CURSOR}me}}/api\n}\n\n${scriptContent('bru.setVar("name", "x");')}`
+                                    : `${scriptContent('bru.setVar("name", "x");')}  variables:\n    - name: url\n      value: "{{na${CURSOR}me}}/api"\n`,
+                        }),
+                        [folder()],
+                    ),
                 );
 
                 expect(text).toContain("Dynamic references");

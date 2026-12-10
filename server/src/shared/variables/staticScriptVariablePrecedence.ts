@@ -6,6 +6,35 @@ import {
 
 export type StaticScriptVariableLevel = "request" | "folder" | "collection";
 
+/**
+ * Returns the types of variables that override a persisted definition of the given level, if a script sets them.
+ * That includes the type of the definition itself because scripts replace the persisted value.
+ */
+export function getVariableTypesOverriding(
+    level: StaticScriptVariableLevel | "environment" | "global",
+) {
+    const typesByPrecedence = [
+        BrunoVariableType.Runtime,
+        BrunoVariableType.Request,
+        BrunoVariableType.Folder,
+        BrunoVariableType.Environment,
+        BrunoVariableType.Collection,
+        BrunoVariableType.Global,
+    ];
+    const typeOfDefinition = {
+        request: BrunoVariableType.Request,
+        folder: BrunoVariableType.Folder,
+        environment: BrunoVariableType.Environment,
+        collection: BrunoVariableType.Collection,
+        global: BrunoVariableType.Global,
+    }[level];
+
+    return typesByPrecedence.slice(
+        0,
+        typesByPrecedence.indexOf(typeOfDefinition) + 1,
+    );
+}
+
 /** Request, folder and collection variables are the only types of static script variables. */
 export function getStaticScriptVariableLevel({
     reference: { variableType },
@@ -19,7 +48,7 @@ export function getStaticScriptVariableLevel({
 
 /**
  * Returns all definitions, starting with the ones that Bruno prefers: request before folder before collection variables,
- * and within the folder variables the nearest folder first.
+ * and within the folder variables the nearest folder first. If a file defines a variable multiple times, Bruno uses the last definition.
  */
 export function sortByPrecedence(
     groups: EquivalentVariableReferencesFromOtherFiles<StaticScriptVariableReference>[],
@@ -31,6 +60,8 @@ export function sortByPrecedence(
     ];
     const getRank = (definition: StaticScriptVariableReference) =>
         levels.indexOf(getStaticScriptVariableLevel(definition));
+    const getLine = ({ reference }: StaticScriptVariableReference) =>
+        reference.variableNameRange.start.line;
 
     return groups
         .flatMap(({ mostRelevantReference, otherMatchingReferences }) => [
@@ -40,7 +71,8 @@ export function sortByPrecedence(
         .sort(
             (first, second) =>
                 getRank(first) - getRank(second) ||
-                first.indirectionLevel - second.indirectionLevel,
+                first.indirectionLevel - second.indirectionLevel ||
+                getLine(second) - getLine(first),
         );
 }
 

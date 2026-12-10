@@ -9,6 +9,8 @@ import {
     CollectionFormat,
     NonBrunoFile,
     NonBrunoSpecificItemType,
+    Position,
+    Range,
 } from "../..";
 import {
     createCollectionWithEnvironments,
@@ -61,6 +63,43 @@ describe("getCollectionItemForFile", () => {
             { key: "apiKey", value: "", secret: true },
         ]);
     });
+
+    it.each([
+        ["a trailing comma", "  apiKey,\n  ~disabledKey,\n  token,\n", 3],
+        ["blank lines", "  apiKey,\n\n  ~disabledKey,\n  token\n\n", 4],
+    ])(
+        "caches all secret variables if the block contains %s",
+        async (_, entries, lineOfLastEntry) => {
+            const filePath = await createFileInTemporaryDirectory(
+                "Test.bru",
+                `vars:secret [\n${entries}]\n`,
+            );
+
+            const result = (await getCollectionItemForFile(
+                filePath,
+                BrunoFileType.EnvironmentFile,
+                CollectionFormat.Bru,
+            )) as BrunoEnvironmentFile;
+
+            expect(
+                result
+                    .getVariables()
+                    .map(({ key, keyRange }) => ({ key, keyRange })),
+            ).toEqual([
+                {
+                    key: "apiKey",
+                    keyRange: new Range(new Position(1, 2), new Position(1, 8)),
+                },
+                {
+                    key: "token",
+                    keyRange: new Range(
+                        new Position(lineOfLastEntry, 2),
+                        new Position(lineOfLastEntry, 7),
+                    ),
+                },
+            ]);
+        },
+    );
 
     it("caches secret variables when there is no 'vars' block", async () => {
         const filePath = await createFileInTemporaryDirectory(

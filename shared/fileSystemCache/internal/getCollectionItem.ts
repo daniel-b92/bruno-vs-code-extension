@@ -2,8 +2,10 @@ import {
     TextDocumentHelper,
     EnvironmentFileBlockName,
     isBlockDictionaryBlock,
-    isBlockArrayBlock,
+    isArrayBlockField,
     Block,
+    Position,
+    Range,
     isDictionaryBlockSimpleField,
     parseBlockFromFile,
     parseBruFile,
@@ -16,6 +18,7 @@ import {
     NonBrunoSpecificItemType,
     NonBrunoFile,
     DictionaryBlockSimpleField,
+    PlainTextWithinBlock,
     getFolderSettingsFilePath,
     BrunoFolderSettingsFile,
     getSequenceAndTagsFromMetaBlock,
@@ -137,20 +140,52 @@ function getSecretVariables(blocks: Block[]) {
 
     if (
         secretVarsBlocks.length != 1 ||
-        !isBlockArrayBlock(secretVarsBlocks[0])
+        !Array.isArray(secretVarsBlocks[0].content)
     ) {
         return [];
     }
 
     return secretVarsBlocks[0].content
-        .filter(({ disabled, entry }) => !disabled && entry != "")
-        .map(({ entry, entryRange }) => ({
-            key: entry,
-            keyRange: entryRange,
+        .map((field) =>
+            isArrayBlockField(field)
+                ? !field.disabled && field.entry != ""
+                    ? { name: field.entry, range: field.entryRange }
+                    : undefined
+                : "text" in field
+                  ? getSecretVariableFromPlainText(field)
+                  : undefined,
+        )
+        .filter((variable) => variable != undefined)
+        .map(({ name, range }) => ({
+            key: name,
+            keyRange: range,
             value: "",
-            valueRange: entryRange,
+            valueRange: range,
             secret: true as const,
         }));
+}
+
+/**
+ * Bruno allows a comma after the last entry and blank lines between the entries and the closing bracket.
+ * The affected entries do not have the expected format of an array block, so they are only available as plain text.
+ */
+function getSecretVariableFromPlainText({ text, range }: PlainTextWithinBlock) {
+    const name = /^\s*([\w.-]+)\s*,?\s*$/.exec(text)?.[1];
+
+    if (name == undefined) {
+        return undefined;
+    }
+
+    const { line } = range.start;
+    const startCharacter = text.indexOf(name);
+
+    return {
+        name,
+        range: new Range(
+            new Position(line, startCharacter),
+            new Position(line, startCharacter + name.length),
+        ),
+    };
 }
 
 async function createRequestFileInstance(path: string) {

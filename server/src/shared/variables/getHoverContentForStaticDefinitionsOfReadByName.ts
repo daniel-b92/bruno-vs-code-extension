@@ -1,3 +1,4 @@
+import { BrunoVariableType } from "@global_shared";
 import { getHoverContentForStaticEnvVariables } from "../environmentVariables/getHoverContentForStaticEnvVariables";
 import { wrapInCodeSpan } from "../markdown/wrapInCodeSpan";
 import {
@@ -11,6 +12,7 @@ import {
 import {
     describeStaticScriptVariable,
     getStaticScriptVariableLevel,
+    getVariableTypesOverriding,
     sortByPrecedence,
 } from "./staticScriptVariablePrecedence";
 
@@ -27,9 +29,15 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
     environmentMatches: EnvironmentMatches;
     globalEnvironmentMatches: EnvironmentMatches;
     environmentChain: string[] | undefined;
+    /** The types of the variables with the same name that scripts may set before the read. */
+    typesOfDynamicWrites: BrunoVariableType[];
 }) {
-    const { scriptVariables, environmentMatches, globalEnvironmentMatches } =
-        definitions;
+    const {
+        scriptVariables,
+        environmentMatches,
+        globalEnvironmentMatches,
+        typesOfDynamicWrites,
+    } = definitions;
     const used = determineUsedStaticDefinition(definitions);
     const hasScriptVariables = scriptVariables.length > 0;
 
@@ -39,6 +47,20 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
         (hasScriptVariables || globalEnvironmentMatches.length > 0)
             ? "_Depends on the selected environment._"
             : undefined;
+    // If the used definition depends on the environment, it can also be the one for environments without the variable.
+    const lowestLevelOfUsed =
+        used?.level != "dependsOnEnvironment"
+            ? used?.level
+            : hasScriptVariables
+              ? "collection"
+              : globalEnvironmentMatches.length > 0
+                ? "global"
+                : "environment";
+    const isMaybeOverriddenAtRuntime =
+        lowestLevelOfUsed != undefined &&
+        getVariableTypesOverriding(lowestLevelOfUsed).some((type) =>
+            typesOfDynamicWrites.includes(type),
+        );
 
     return [
         getHoverContentForStaticEnvVariables(environmentMatches),
@@ -53,6 +75,9 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
             : undefined,
         getTableForScriptVariables(scriptVariables, used),
         noteForDependency,
+        isMaybeOverriddenAtRuntime
+            ? "_May be overridden at runtime by the dynamic references above._"
+            : undefined,
     ]
         .filter((content) => content !== undefined)
         .join("\n\n");

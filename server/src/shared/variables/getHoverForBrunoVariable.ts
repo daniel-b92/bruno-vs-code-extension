@@ -95,6 +95,20 @@ export function getHoverForBrunoVariable(
                   fullRequest.file.collection,
                   configuredEnvironmentName,
               ),
+              typesOfDynamicWrites: [
+                  ...dynamicRefsWithinSameFile.map(
+                      ({ variableReference }) => variableReference,
+                  ),
+                  ...dynamicRefsFromOtherFiles.map(
+                      ({ mostRelevantReference: { reference } }) => reference,
+                  ),
+              ]
+                  .filter(
+                      (reference) =>
+                          reference.referenceType ==
+                          VariableReferenceType.Write,
+                  )
+                  .map((reference) => reference.variableType),
           })
         : [
               getHoverContentForStaticEnvVariables(fromEnvironmentFiles),
@@ -111,29 +125,6 @@ export function getHoverForBrunoVariable(
                   ) ?? "",
               );
 
-    // Runtime variables have a higher precedence than all persisted definitions.
-    const isMaybeOverriddenAtRuntime =
-        isReadByName &&
-        [
-            ...dynamicRefsWithinSameFile.map(
-                ({ variableReference }) => variableReference,
-            ),
-            ...dynamicRefsFromOtherFiles.flatMap(
-                ({ mostRelevantReference, otherMatchingReferences }) =>
-                    [mostRelevantReference, ...otherMatchingReferences].map(
-                        ({ reference }) => reference,
-                    ),
-            ),
-        ].some(
-            (reference) =>
-                reference.referenceType == VariableReferenceType.Write &&
-                reference.variableType == BrunoVariableType.Runtime,
-        );
-    const noteForRuntimeOverride =
-        isMaybeOverriddenAtRuntime && contentForStaticReferences
-            ? `${getLineBreak().repeat(2)}_May be overridden at runtime by the dynamic references above._`
-            : "";
-
     const resultingMarkdownString: MarkupContent | undefined =
         contentForDynamicReferences && contentForStaticReferences
             ? {
@@ -142,7 +133,6 @@ export function getHoverForBrunoVariable(
                       "--------------------------",
                       getLineBreak(),
                       contentForStaticReferences,
-                      noteForRuntimeOverride,
                   ),
               }
             : contentForDynamicReferences
