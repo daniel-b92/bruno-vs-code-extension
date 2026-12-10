@@ -29,6 +29,8 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
     environmentMatches: EnvironmentMatches;
     globalEnvironmentMatches: EnvironmentMatches;
     environmentChain: string[] | undefined;
+    /** `false` for reads in an environment file whose values do not apply if the configured environment is selected. */
+    isConfiguredEnvironmentRelevant: boolean;
     /** Only relevant for reads in environment files. The variables of these environments override the ones of the environment chain if they are selected. */
     possibleInheritingEnvironments: string[];
     /** The types of the variables with the same name that scripts may set before the read. */
@@ -43,6 +45,8 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
         scriptVariables,
         environmentMatches,
         globalEnvironmentMatches,
+        environmentChain,
+        isConfiguredEnvironmentRelevant,
         possibleInheritingEnvironments,
         typesOfDynamicWrites,
         definitionsInDescendants,
@@ -74,7 +78,16 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
     return [
         getHoverContentForStaticEnvVariables(environmentMatches),
         environmentMatches.length > 0
-            ? getNoteForEnvironments(used, hasScriptVariables)
+            ? getNoteForEnvironments(used, {
+                  // The table only marks the configured environment.
+                  mentionUsedEnvironment:
+                      hasScriptVariables ||
+                      (!isConfiguredEnvironmentRelevant &&
+                          environmentMatches.length > 1),
+                  ownEnvironmentName: isConfiguredEnvironmentRelevant
+                      ? undefined
+                      : environmentChain?.[0],
+              })
             : undefined,
         getHoverContentForStaticEnvVariables(globalEnvironmentMatches, {
             isGlobal: true,
@@ -134,20 +147,35 @@ function getNoteForDescendants(
 
 function getNoteForEnvironments(
     used: UsedStaticDefinition | undefined,
-    hasScriptVariables: boolean,
+    {
+        mentionUsedEnvironment,
+        ownEnvironmentName,
+    }: {
+        mentionUsedEnvironment: boolean;
+        /** Only set for reads in an environment file for which the configured environment is not relevant. */
+        ownEnvironmentName: string | undefined;
+    },
 ) {
     if (used?.level == "environment") {
-        return hasScriptVariables
+        return mentionUsedEnvironment
             ? `_Bruno uses the definition of the environment ${wrapInCodeSpan(used.environmentName)}._`
             : undefined;
     }
 
     // Collection and global variables never override environment variables.
-    return getNoteForOverride(used, [
+    const noteForOverride = getNoteForOverride(used, [
         "collection",
         "global",
         "dependsOnEnvironment",
     ]);
+
+    // Otherwise, the listed environments (especially the configured one) would look like they apply.
+    return (
+        noteForOverride ??
+        (ownEnvironmentName != undefined
+            ? `_The environment ${wrapInCodeSpan(ownEnvironmentName)} neither defines nor inherits this variable._`
+            : undefined)
+    );
 }
 
 function getNoteForGlobalVariables(

@@ -231,6 +231,32 @@ describe.each([
                 expect(getDescriptions(result)).toEqual({});
             });
 
+            it("only offers names for variables set by scripts that are not just read in the value of a post-response variable", async () => {
+                const [outer, inner, source] = otherRequestWithScript(
+                    `bru.setVar("${CURSOR}", "x");`,
+                );
+
+                const result = await requestCompletions(format, source, [
+                    outer,
+                    inner,
+                    requestWithPostResponseVariable("{{inPostResponse}}"),
+                    toTestFile({
+                        item: new BrunoRequestFile(
+                            `${innerPath}/last.${extension}`,
+                            3,
+                        ),
+                        content:
+                            format == CollectionFormat.Bru
+                                ? "get {\n  url: {{inUrl}}\n}\n"
+                                : 'http:\n  method: GET\n  url: "{{inUrl}}"\n',
+                    }),
+                ]);
+                const labels = result?.map(({ label }) => label);
+
+                expect(labels).toContain("inUrl");
+                expect(labels).not.toContain("inPostResponse");
+            });
+
             it("only offers the variables of a folder settings file and its ancestors", async () => {
                 const result = await requestCompletions(
                     format,
@@ -754,6 +780,20 @@ describe.each([
                     expect(result).toBeUndefined();
                 },
             );
+
+            it("does not list reads in the value of a post-response variable for a variable that a script sets", () => {
+                const [outer, inner, source] = otherRequestWithScript(
+                    `bru.setVar("na${CURSOR}me", "x");`,
+                );
+
+                const result = requestHover(format, source, [
+                    outer,
+                    inner,
+                    requestWithPostResponseVariable("{{name}}"),
+                ]);
+
+                expect(result).toBeUndefined();
+            });
 
             it("shows that a collection variable overrides the global variable, even if the environment is not configured", () => {
                 const text = hover([], [collection(), devEnvironment()], {

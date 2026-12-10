@@ -101,6 +101,8 @@ export function getHoverForBrunoVariable(
               environmentMatches: fromEnvironmentFiles,
               globalEnvironmentMatches: fromGlobalEnvironmentFiles,
               environmentChain,
+              isConfiguredEnvironmentRelevant:
+                  environmentChain?.[0] == configuredEnvironmentName,
               possibleInheritingEnvironments: getPossibleInheritingEnvironments(
                   fullRequest.file.collection,
                   environmentChain,

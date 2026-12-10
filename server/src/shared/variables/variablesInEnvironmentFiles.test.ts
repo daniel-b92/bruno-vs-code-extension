@@ -5,6 +5,7 @@ import {
     CollectionFormat,
 } from "@global_shared";
 import {
+    createBrunoWorkspace,
     createEnvironmentFile,
     getHoverText,
 } from "@global_shared/_testingUtils";
@@ -12,6 +13,7 @@ import {
     CURSOR,
     requestCompletions,
     requestHover,
+    RequestOptions,
     TestFile,
     toTestFile,
 } from "../_testingUtils/languageRequestTestUtils";
@@ -37,6 +39,99 @@ describe("variables in {{...}} of environment files", () => {
                 );
             },
         );
+
+        it("shows that Bruno uses the variable of the own environment if only environments define it and another one is configured", () => {
+            const text = hover(
+                environment("prod", ["name"], { read: READ_WITH_CURSOR }),
+                [environment("dev", ["name"])],
+                "dev",
+            );
+
+            expect(text).toContain(
+                "_Bruno uses the definition of the environment `prod`._",
+            );
+        });
+
+        it("does not mention the used environment if only environments define the variable and the own one is configured", () => {
+            const text = hover(
+                environment("prod", ["name"], { read: READ_WITH_CURSOR }),
+                [environment("dev", ["name"])],
+                "prod",
+            );
+
+            expect(text).toContain("| `prod` | &#x2611; |");
+            expect(text).not.toContain("_Bruno uses");
+        });
+
+        it.each([
+            ["another environment is configured", "dev"],
+            ["no environment is configured", undefined],
+        ])(
+            "does not mention the used environment if it contains the only definition and %s",
+            (_, configuredEnvironmentName) => {
+                const text = hover(
+                    environment("prod", ["name"], { read: READ_WITH_CURSOR }),
+                    [environment("dev", ["other"])],
+                    configuredEnvironmentName,
+                );
+
+                expect(text).toContain("| `prod` | - |");
+                expect(text).not.toContain("_Bruno uses");
+                expect(text).not.toContain(NOTE_FOR_MISSING_DEFINITION);
+            },
+        );
+
+        it.each([
+            ["another environment is configured", "dev", []],
+            ["no environment is configured", undefined, []],
+            [
+                "a collection variable is used instead",
+                "dev",
+                [collection(["name"])],
+            ],
+        ])(
+            "mentions that the own environment does not have the variable if only others define it and %s",
+            (_, configuredEnvironmentName, otherFiles) => {
+                const text = hover(
+                    environment("prod", [], { read: READ_WITH_CURSOR }),
+                    [environment("dev", ["name"]), ...otherFiles],
+                    configuredEnvironmentName,
+                );
+
+                expect(text).toContain(NOTE_FOR_MISSING_DEFINITION);
+            },
+        );
+
+        it("mentions that the own environment does not have the variable if a global environment variable is used instead", () => {
+            const brunoWorkspace = createBrunoWorkspace({
+                globalEnvironments: [
+                    { name: "global", variables: [{ key: "name" }] },
+                ],
+            });
+
+            const text = hover(
+                environment("prod", [], { read: READ_WITH_CURSOR }),
+                [environment("dev", ["name"])],
+                "dev",
+                brunoWorkspace,
+            );
+
+            expect(text).toContain(NOTE_FOR_MISSING_DEFINITION);
+            expect(text).toContain(
+                "**Global environment variable definitions:**",
+            );
+        });
+
+        it("does not mention a missing definition if the own environment is configured", () => {
+            const text = hover(
+                environment("prod", [], { read: READ_WITH_CURSOR }),
+                [environment("dev", ["name"])],
+                "prod",
+            );
+
+            expect(text).toContain("| `dev` | - |");
+            expect(text).not.toContain(NOTE_FOR_MISSING_DEFINITION);
+        });
 
         it("shows that Bruno uses the variable of an environment that the own one inherits from", () => {
             const text = hover(
@@ -270,15 +365,19 @@ describe("variables in {{...}} of environment files", () => {
 });
 
 const READ_WITH_CURSOR = `{{na${CURSOR}me}}`;
+const NOTE_FOR_MISSING_DEFINITION =
+    "_The environment `prod` neither defines nor inherits this variable._";
 
 function hover(
     source: TestFile,
     otherFiles: TestFile[],
     configuredEnvironmentName: string | undefined,
+    brunoWorkspace?: RequestOptions["brunoWorkspace"],
 ) {
     return getHoverText(
         requestHover(CollectionFormat.Bru, source, otherFiles, {
             configuredEnvironmentName,
+            brunoWorkspace,
         }),
     );
 }

@@ -196,15 +196,27 @@ function createSection(
             toPosition(range[0], lineCounter),
             getEndOfContent(range[1], context),
         ),
-        variableReferences:
-            kind == VariableScopeSectionKind.NoVariableSupport
-                ? []
-                : isScriptVarsSection(kind)
-                  ? getWriteReferences(node, kind, context).concat(
-                        getReadReferencesInNode(node, context),
-                    )
-                  : getReadReferencesInNode(node, context),
+        variableReferences: getReferencesInSection(node, kind, context),
     };
+}
+
+function getReferencesInSection(
+    node: Node,
+    kind: VariableScopeSectionKind,
+    context: Context,
+) {
+    if (kind == VariableScopeSectionKind.NoVariableSupport) {
+        return [];
+    }
+
+    const writeReferences = isScriptVarsSection(kind)
+        ? getWriteReferences(node, kind, context)
+        : [];
+
+    // The values of post-response vars are expressions, so they cannot read variables by name.
+    return kind == VariableScopeSectionKind.PostResponseVars
+        ? writeReferences
+        : writeReferences.concat(getReadReferencesInNode(node, context));
 }
 
 function getReadReferencesInNode(
