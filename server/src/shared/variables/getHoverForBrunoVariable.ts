@@ -14,7 +14,10 @@ import {
 } from "./interfaces";
 import { includesMultipleDistinctVariableTypes } from "./includesMultipleDistinctVariableTypes";
 import { getAllVariableReferences } from "./getAllVariableReferences";
-import { getEnvironmentChain } from "./determineUsedStaticDefinition";
+import {
+    getEnvironmentChain,
+    getPossibleInheritingEnvironments,
+} from "./determineUsedStaticDefinition";
 import { getStaticScriptVariableDefinitionsInDescendants } from "./getMatchingStaticScriptVariableReferences";
 import { getHoverContentForStaticDefinitionsOfReadByName } from "./getHoverContentForStaticDefinitionsOfReadByName";
 
@@ -87,13 +90,20 @@ export function getHoverForBrunoVariable(
     const isReadByName =
         variableType == BrunoVariableType.Unknown &&
         referenceType == VariableReferenceType.Read;
+    const environmentChain = getEnvironmentChain(
+        fullRequest.file.collection,
+        configuredEnvironmentName,
+        fullRequest.request.filePath,
+    );
     const contentForStaticReferences = isReadByName
         ? getHoverContentForStaticDefinitionsOfReadByName({
               scriptVariables: staticRefsForScriptVariables,
               environmentMatches: fromEnvironmentFiles,
               globalEnvironmentMatches: fromGlobalEnvironmentFiles,
-              environmentChain: getEnvironmentChain(
+              environmentChain,
+              possibleInheritingEnvironments: getPossibleInheritingEnvironments(
                   fullRequest.file.collection,
+                  environmentChain,
                   configuredEnvironmentName,
                   fullRequest.request.filePath,
               ),

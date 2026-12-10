@@ -4,6 +4,7 @@ import {
     hasVariableSupport,
     Logger,
     VariableReferenceType,
+    VariableScopeSectionKind,
 } from "@global_shared";
 import { Hover } from "vscode-languageserver";
 import { getHoverForDynamicBrunoVariable } from "./dynamicBrunoVariables/getHoverForDynamicBrunoVariable";
@@ -32,6 +33,15 @@ export function getHoverForVariableInNonCodeSection(
     );
 
     if (!variableReference) {
+        return undefined;
+    }
+
+    if (
+        sectionContainingPosition.kind ==
+            VariableScopeSectionKind.PostResponseVars &&
+        variableReference.referenceType == VariableReferenceType.Read
+    ) {
+        // The values of post-response vars are expressions, so they cannot read variables by name.
         return undefined;
     }
 

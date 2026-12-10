@@ -9,6 +9,7 @@
 
 - Show the secret variables of collection environments in completions and hovers, as for global environments.
 - No longer suggest a variable within its own value in environment files (e.g. `host` in `host: {{`).
+- Stop showing hovers for `{{...}}` in the values of post-response variables, since Bruno evaluates these values as expressions.
 
 ## [2.4.0] (2026-12-06)
 

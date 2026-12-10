@@ -22,6 +22,7 @@ describe("variables in {{...}} of environment files", () => {
         it.each([
             ["another environment is configured", "dev"],
             ["no environment is configured", undefined],
+            ["the configured environment does not exist", "renamed"],
         ])(
             "shows that Bruno uses the variable of the own environment if %s",
             (_, configuredEnvironmentName) => {
@@ -101,6 +102,121 @@ describe("variables in {{...}} of environment files", () => {
                 );
             },
         );
+
+        describe("with environments that inherit from the own one", () => {
+            const noteForInheritingEnvironments =
+                "_May be overridden by environments that inherit from this one";
+
+            it.each([
+                ["no environment is configured", undefined],
+                ["an unrelated environment is configured", "unrelated"],
+            ])(
+                "mentions that they can override the variable of the own environment if %s",
+                (_, configuredEnvironmentName) => {
+                    const text = hover(
+                        environment("base", ["name"], {
+                            read: READ_WITH_CURSOR,
+                        }),
+                        [
+                            collection(["name"]),
+                            environment("unrelated", ["name"]),
+                            environment("dev", ["name"], {
+                                extendsEnvironment: "base",
+                            }),
+                        ],
+                        configuredEnvironmentName,
+                    );
+
+                    expect(text).toContain(
+                        "_Bruno uses the definition of the environment `base`._",
+                    );
+                    expect(text).toContain(
+                        `${noteForInheritingEnvironments}, e.g. by \`dev\`._`,
+                    );
+                },
+            );
+
+            it("mentions that an indirectly inheriting environment can override a collection variable", () => {
+                const text = hover(
+                    environment("base", [], { read: READ_WITH_CURSOR }),
+                    [
+                        collection(["name"]),
+                        environment("staging", [], {
+                            extendsEnvironment: "base",
+                        }),
+                        environment("dev", ["name"], {
+                            extendsEnvironment: "staging",
+                        }),
+                    ],
+                    undefined,
+                );
+
+                expect(text).toContain("| &#x2611; |");
+                expect(text).toContain(
+                    `${noteForInheritingEnvironments}, e.g. by \`dev\`._`,
+                );
+            });
+
+            it.each([
+                ["the own environment", "base"],
+                ["an inheriting environment", "dev"],
+            ])(
+                "adds no note if %s is configured",
+                (_, configuredEnvironmentName) => {
+                    const text = hover(
+                        environment("base", ["name"], {
+                            read: READ_WITH_CURSOR,
+                        }),
+                        [
+                            collection(["name"]),
+                            environment("dev", ["name"], {
+                                extendsEnvironment: "base",
+                            }),
+                        ],
+                        configuredEnvironmentName,
+                    );
+
+                    expect(text).toContain(
+                        `_Bruno uses the definition of the environment \`${configuredEnvironmentName}\`._`,
+                    );
+                    expect(text).not.toContain(noteForInheritingEnvironments);
+                },
+            );
+
+            it("adds no note if they only define other variables", () => {
+                const text = hover(
+                    environment("base", ["name"], { read: READ_WITH_CURSOR }),
+                    [
+                        collection(["name"]),
+                        environment("unrelated", ["name"]),
+                        environment("dev", ["other"], {
+                            extendsEnvironment: "base",
+                        }),
+                    ],
+                    undefined,
+                );
+
+                expect(text).not.toContain(noteForInheritingEnvironments);
+            });
+
+            it("adds no note for environments that the own one inherits from as well", () => {
+                const text = hover(
+                    environment("base", ["name"], {
+                        read: READ_WITH_CURSOR,
+                        extendsEnvironment: "dev",
+                    }),
+                    [
+                        collection(["name"]),
+                        environment("dev", ["name"], {
+                            extendsEnvironment: "base",
+                        }),
+                    ],
+                    undefined,
+                );
+
+                expect(text).not.toContain(noteForInheritingEnvironments);
+            });
+        });
 
         it("adds no note about overrides if folders and requests only define other variables", () => {
             const text = hover(

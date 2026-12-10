@@ -224,13 +224,7 @@ describe.each([
             it("does not offer them in the value of a post-response variable", async () => {
                 const result = await requestCompletions(
                     format,
-                    toTestFile({
-                        item: new BrunoRequestFile(requestPath, 2),
-                        content:
-                            format == CollectionFormat.Bru
-                                ? `vars:post-response {\n  token: {{${CURSOR}\n}\n`
-                                : `runtime:\n  actions:\n    - type: set-variable\n      selector:\n        expression: "{{${CURSOR}"\n      variable:\n        name: token\n`,
-                    }),
+                    requestWithPostResponseVariable(`{{${CURSOR}`),
                     ancestors(),
                 );
 
@@ -442,6 +436,18 @@ describe.each([
                         "May be overridden by the variable of the selected environment.",
                     );
                     expect(item?.sortText?.startsWith("b_")).toBe(true);
+                });
+
+                it("notes that the selected environment may override a collection variable if the configured one does not exist", async () => {
+                    const result = await completionsInUrl(
+                        [],
+                        [collectionVariable(), devEnvironment()],
+                        { configuredEnvironmentName: "renamed" },
+                    );
+
+                    expect(getScriptVariableItem(result, "name")?.detail).toBe(
+                        "May be overridden by the variable of the selected environment.",
+                    );
                 });
 
                 it("mentions the overridden global variable even if the selected environment may override the collection variable", async () => {
@@ -707,15 +713,47 @@ describe.each([
                 expect(text).toContain("| &#x2611; |");
             });
 
-            it("marks nothing without configured environment if the result depends on it", () => {
-                const text = hover([], [collection(), devEnvironment()]);
+            it.each([
+                ["no environment is configured", undefined],
+                ["the configured environment does not exist", "renamed"],
+            ])(
+                "marks nothing if %s and the result depends on it",
+                (_, configuredEnvironmentName) => {
+                    const text = hover([], [collection(), devEnvironment()], {
+                        configuredEnvironmentName,
+                    });
 
-                expect(text).toContain(
-                    "_Depends on the selected environment._",
-                );
-                expect(text).not.toContain("| &#x2611; |");
-                expect(text).not.toContain("overridden |");
-            });
+                    expect(text).toContain(
+                        "_Depends on the selected environment._",
+                    );
+                    expect(text).not.toContain("| &#x2611; |");
+                    expect(text).not.toContain("overridden |");
+                },
+            );
+
+            it.each([
+                ["a variable", `na${CURSOR}me`],
+                ["a dynamic Bruno variable", `$gu${CURSOR}id`],
+                [
+                    "a variable of the `.env` file",
+                    `process.env.API_${CURSOR}KEY`,
+                ],
+            ])(
+                "shows nothing for %s in the value of a post-response variable",
+                (_, variable) => {
+                    const result = requestHover(
+                        format,
+                        requestWithPostResponseVariable(`{{${variable}}}`),
+                        [collection(), folder(), devEnvironment()],
+                        {
+                            configuredEnvironmentName: "dev",
+                            processEnvKeys: ["API_KEY"],
+                        },
+                    );
+
+                    expect(result).toBeUndefined();
+                },
+            );
 
             it("shows that a collection variable overrides the global variable, even if the environment is not configured", () => {
                 const text = hover([], [collection(), devEnvironment()], {
@@ -1026,6 +1064,16 @@ describe.each([
                     format == CollectionFormat.Bru
                         ? `get {\n  url: x\n}\n\nvars:pre-request {\n  ${disabled ? "~" : ""}${name}: ${value}\n}\n`
                         : `http:\n  method: GET\n  url: x\nruntime:\n  variables:\n    - name: "${name}"\n      value: "${value}"\n${disabled ? "      disabled: true\n" : ""}`,
+            });
+        }
+
+        function requestWithPostResponseVariable(value: string) {
+            return toTestFile({
+                item: new BrunoRequestFile(requestPath, 2),
+                content:
+                    format == CollectionFormat.Bru
+                        ? `vars:post-response {\n  token: ${value}\n}\n`
+                        : `runtime:\n  actions:\n    - type: set-variable\n      selector:\n        expression: "${value}"\n      variable:\n        name: token\n`,
             });
         }
 

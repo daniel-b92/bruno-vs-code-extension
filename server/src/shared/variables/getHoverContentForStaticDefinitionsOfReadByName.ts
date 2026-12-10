@@ -29,6 +29,8 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
     environmentMatches: EnvironmentMatches;
     globalEnvironmentMatches: EnvironmentMatches;
     environmentChain: string[] | undefined;
+    /** Only relevant for reads in environment files. The variables of these environments override the ones of the environment chain if they are selected. */
+    possibleInheritingEnvironments: string[];
     /** The types of the variables with the same name that scripts may set before the read. */
     typesOfDynamicWrites: BrunoVariableType[];
     /** Only relevant for reads in environment files and in folder and collection settings files. They override all other definitions for the requests that they apply to. */
@@ -41,6 +43,7 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
         scriptVariables,
         environmentMatches,
         globalEnvironmentMatches,
+        possibleInheritingEnvironments,
         typesOfDynamicWrites,
         definitionsInDescendants,
     } = definitions;
@@ -81,6 +84,12 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
             : undefined,
         getTableForScriptVariables(scriptVariables, used),
         noteForDependency,
+        used
+            ? getNoteForInheritingEnvironments(
+                  environmentMatches,
+                  possibleInheritingEnvironments,
+              )
+            : undefined,
         used ? getNoteForDescendants(definitionsInDescendants) : undefined,
         isMaybeOverriddenAtRuntime
             ? "_May be overridden at runtime by the dynamic references above._"
@@ -88,6 +97,21 @@ export function getHoverContentForStaticDefinitionsOfReadByName(definitions: {
     ]
         .filter((content) => content !== undefined)
         .join("\n\n");
+}
+
+function getNoteForInheritingEnvironments(
+    environmentMatches: EnvironmentMatches,
+    possibleInheritingEnvironments: string[],
+) {
+    // One example is enough. The sorting ensures that it does not depend on the order of the cached items.
+    const [example] = environmentMatches
+        .map(({ environmentName }) => environmentName)
+        .filter((name) => possibleInheritingEnvironments.includes(name))
+        .sort((first, second) => first.localeCompare(second));
+
+    return example != undefined
+        ? `_May be overridden by environments that inherit from this one, e.g. by ${wrapInCodeSpan(example)}._`
+        : undefined;
 }
 
 function getNoteForDescendants(
