@@ -46,6 +46,10 @@ Use `npm run check-types`, not `tsc -p <project>` or `tsc --noEmit` for `client`
 - Code that handles both collection formats (Bru and Yaml) should not fall back to one of them (e.g. default parameter values like `format = CollectionFormat.Bru`). Require the format explicitly and handle the case where it cannot be determined, e.g. by returning early with an error.
 - Parsing utilities that are specific to one format live in `shared/fileParsing/external/bruFormat/` or `shared/fileParsing/external/yamlFormat/`. Utilities that handle both formats (e.g. by dispatching on the file extension or the collection format) live in `shared/fileParsing/external/shared/`. If a utility in a format-specific folder starts supporting both formats, move it there.
 
+## Formatting
+
+Format the files you changed with `npx prettier --write <files>`. Don't reformat files that your change doesn't touch.
+
 ## Syntax highlighting
 
 The grammars in [syntaxes/](./syntaxes) are maintained by hand (e.g. [bru.tmLanguage.json](./syntaxes/bru.tmLanguage.json) for `.bru` files), except for the grammars that highlight embedded content in `yaml` collection files (the `syntaxes/yaml-*.injection.json` files). Those are **generated**, so don't edit them directly:

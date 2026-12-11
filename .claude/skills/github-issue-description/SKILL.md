@@ -7,7 +7,7 @@ description: Draft the title and description of a GitHub issue for a bug, a new 
 
 The user creates the issue on GitHub by hand. Your job is to give them text they can copy and paste without editing it: a title and a body, plus, if they want it, a separate markdown file with implementation details that they attach to the issue.
 
-The issue is read by the maintainer later, often weeks after it was written, and possibly by Claude in a future session that is asked to implement or fix it. Write so that someone without the current conversation understands what is wanted and why.
+The issue is read by the maintainer later, often weeks after it was written, and possibly by an AI agent in a future session that is asked to implement or fix it. Write so that someone without the current conversation understands what is wanted and why.
 
 ## Workflow
 
@@ -30,7 +30,7 @@ Decide which kind of issue it is:
 - **Enhancement**: a change to existing user-visible behavior that works as designed today.
 - **Technical task**: no intended change in behavior, e.g. a refactoring, a cleanup, test infrastructure, build or tooling changes.
 
-If the request is already implemented, or a reported bug turns out to be intended behavior, ask the user how to proceed instead of drafting an issue. Use the AskUserQuestion tool if available, and offer the gaps you found (or an enhancement issue) as options. Skip steps 2 to 5 until the user has answered.
+If the request is already implemented, or a reported bug turns out to be intended behavior, ask the user how to proceed instead of drafting an issue. Ask as described in "How to ask" below, and offer the gaps you found (or an enhancement issue) as options. Skip steps 2 to 5 until the user has answered.
 
 ### 2. Clarify decisions with the user
 
@@ -51,15 +51,15 @@ Ask about:
 Don't ask about:
 
 - what the user already said
-- what follows from the code or from the conventions in `CLAUDE.md`, e.g. that both collection formats are supported
+- what follows from the code or from the conventions in `CONVENTIONS.md`, e.g. that both collection formats are supported
 - implementation details, which go into the details file if anywhere
 
 How to ask:
 
-- Use the AskUserQuestion tool if available.
+- Use the AskUserQuestion tool if available. If there is no such tool, ask in the chat instead: number the questions and their options, put the recommended option first, and wait for the answer before you continue.
     - Offer 2 to 4 concrete options per question. Put the one you recommend first and mark it "(Recommended)". Describe the trade-off of each option in a short description.
-    - For layout or design choices, use the `preview` field to show a small ASCII mockup, e.g. the explorer tree, or a snippet with the hover or the diagnostic, so the options can be compared side by side.
-    - For scope questions where several items can be included independently, use `multiSelect`.
+    - For layout or design choices, use the `preview` field of the tool (or, in the chat, a code block per option) to show a small ASCII mockup, e.g. the explorer tree, or a snippet with the hover or the diagnostic, so the options can be compared side by side.
+    - For scope questions where several items can be included independently, use `multiSelect` of the tool (or, in the chat, let the user pick several options).
 - One call takes up to 4 questions. Ask the decisions that shape the issue most first. If more decisions that matter remain, ask a second round after the answers come in. Small points can go under "Open questions" (for a bug, under "Additional context") with an assumption.
 - Make each question understandable on its own, since the dialog may hide your earlier text. Name the feature and, if needed, what you found in the code.
 - If there is nothing to decide, skip this step and draft directly. Examples are a bug with clear expected behavior, or a request where the user already specified everything.
@@ -117,7 +117,7 @@ The section gives someone who doesn't know the codebase the entry points, so the
 
 - **Where the change goes**: the file and the function, handler or registration that is changed or extended. Also say if something is missing entirely (e.g. "The language server has no document symbol provider yet. It needs `documentSymbolProvider: true` in the capabilities returned by `connection.onInitialize` in `server/src/server.ts`").
 - **What to build on**: existing functions that provide the data that is needed (e.g. a parsing utility and what it returns), and a similar feature that shows the pattern to follow.
-- **Where new code goes**, if it is a new file or folder, following the conventions in `CLAUDE.md`.
+- **Where new code goes**, if it is a new file or folder, following the conventions in `CONVENTIONS.md`.
 - **Tests**: the test level from "Test levels" in `CONVENTIONS.md` and the helpers to use (e.g. `createCollectionWithItems` from `shared/_testingUtils`).
 - **Changelog**: whether an entry in `changelog.d/` is needed, and of which type (`.feature.md` or `.fix.md`).
 
@@ -170,7 +170,7 @@ Both labels require all of these:
 
 If an issue doesn't qualify, but a small, self-contained part of it would, and the user chose not to split it off in step 2, you may say so in the same line (e.g. "none, but adding the `--insecure` flag alone would be a good first issue"). Recommend the labels sparingly: a newcomer who gets stuck on a mislabeled issue is worse off than one who finds no labeled issue.
 
-Writing an issue changes no code, so the changelog rule from `CLAUDE.md` doesn't apply to this reply.
+Writing an issue changes no code, so the changelog rule from `AGENTS.md` doesn't apply to this reply.
 
 If the user chose to split the request into several issues:
 
@@ -185,7 +185,7 @@ When the user asks for changes to the draft:
 
 ### 5. Offer the implementation-details file
 
-Unless the user already said whether they want one, ask once, right after presenting the first draft, whether you should also write an implementation-details file to attach to the issue. Use the AskUserQuestion tool if available. If the user moves on to revisions without answering, don't repeat the question after every revision. Offer it once more in a single line when the user says the draft is final. If they decline, you are done.
+Unless the user already said whether they want one, ask once, right after presenting the first draft, whether you should also write an implementation-details file to attach to the issue. Ask it as described in "How to ask" above. If the user moves on to revisions without answering, don't repeat the question after every revision. Offer it once more in a single line when the user says the draft is final. If they decline, you are done.
 
 If they accept, write it to `issue-drafts/<slug>-implementation.md` in the repository root, where `<slug>` is a short kebab-case version of the title. With several issues, write one file per issue. The folder is ignored by git (check that `.gitignore` still contains `issue-drafts/`, and add it if not). Then:
 
@@ -202,7 +202,7 @@ If they accept, write it to `issue-drafts/<slug>-implementation.md` in the repos
 
 ### Contents of the implementation-details file
 
-This file is for whoever implements the issue, quite possibly Claude in a later session. It is attached to the issue and read on its own, outside the repository, so make it self-contained and give paths relative to the repository root in backticks (again no markdown links).
+This file is for whoever implements the issue, quite possibly an AI agent in a later session. It is attached to the issue and read on its own, outside the repository, so make it self-contained and give paths relative to the repository root in backticks (again no markdown links).
 
 Investigate the code more thoroughly here than for the issue itself: name the actual files, functions and types involved, and check that they exist. Use names rather than line numbers, because line numbers go stale quickly.
 
@@ -221,7 +221,7 @@ Only for a bug: where and why the code goes wrong. Say whether you confirmed it 
 
 ## Proposed approach
 
-The intended solution, step by step. Mention where new code should go, following the conventions in `CLAUDE.md` (e.g. the location of parsing utilities, handling both collection formats explicitly).
+The intended solution, step by step. Mention where new code should go, following the conventions in `CONVENTIONS.md` (e.g. the location of parsing utilities, handling both collection formats explicitly).
 
 ## Affected files
 
@@ -237,7 +237,7 @@ Which tests to add or extend (for a bug, a test that fails without the fix), and
 
 ## Changelog
 
-Whether the change will need an entry in `changelog.d/` (one line; the implementer writes the entry itself, following `CLAUDE.md`).
+Whether the change will need an entry in `changelog.d/` (one line; the implementer writes the entry itself, following `CONVENTIONS.md`).
 
 ## Risks and open points
 ```
@@ -246,7 +246,7 @@ Whether the change will need an entry in `changelog.d/` (one line; the implement
 
 User: "Write an issue for adding hovers for request paths in `bru.runRequest`."
 
-After looking at how `bru.runRequest` calls are currently handled, Claude asks two questions with AskUserQuestion:
+After looking at how `bru.runRequest` calls are currently handled, the agent asks two questions:
 
 1. What should the hover show? The options are the request name only, or name, method and URL, each with a preview of the hover.
 2. Should paths that don't refer to a request also be reported as a diagnostic, or should that be a separate issue?

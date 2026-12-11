@@ -1,7 +1,7 @@
 name: Sensitive files
 
 # Flags pull requests that change files from which code can be executed automatically on a developer machine
-# (e.g. on `npm install`, when running npm scripts or when opening the repo in VS Code or Claude Code). Such changes
+# (e.g. on `npm install`, when running npm scripts or when opening the repo in VS Code or an AI coding tool). Such changes
 # need a particularly careful review before merging.
 #
 # `pull_request_target` is used so that the workflow definition from the base branch is used. With `pull_request`,
@@ -27,8 +27,8 @@ jobs:
                   PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
                   PULL_REQUEST_AUTHOR: ${{ github.event.pull_request.user.login }}
                   # Extended regular expressions for the paths of sensitive files.
-                  # `CONVENTIONS.md` is included since it is imported into `CLAUDE.md` and therefore loaded as instructions for AI agents.
-                  # `CONTRIBUTING.md` is included since `CLAUDE.md` tells AI agents to read it.
+                  # `CONVENTIONS.md` is included since `AGENTS.md` and `CLAUDE.md` make AI agents read it as instructions.
+                  # `CONTRIBUTING.md` is included since `AGENTS.md` tells AI agents to read it.
                   SENSITIVE_FILE_PATTERNS: |
                       (^|/)package(-lock)?\.json$
                       (^|/)\.npmrc$
@@ -36,11 +36,12 @@ jobs:
                       (^|/)\.prettierrc
                       (^|/)[^/]*\.config\.[cm]?[jt]s$
                       (^|/)tsconfig[^/]*\.json$
-                      (^|/)(CLAUDE|AGENTS)\.md$
+                      (^|/)(CLAUDE|AGENTS|AGENTS\.override|GEMINI)\.md$
                       ^CONVENTIONS\.md$
                       ^CONTRIBUTING\.md$
                       (^|/)\.mcp\.json$
                       (^|/)\.claude/
+                      (^|/)\.(agents|codex|cursor|gemini)/
                       (^|/)\.vscode/
                       \.code-workspace$
                       ^\.devcontainer/
