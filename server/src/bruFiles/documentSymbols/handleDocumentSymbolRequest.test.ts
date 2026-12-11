@@ -193,15 +193,15 @@ describe("Bru document symbols", () => {
     });
 
     it.each([
-        [requestPath, "meta {\n  ~key: value\n}\n", "key"],
-        [environmentPath, "vars:secret [\n  ~B,\n]\n", "B,"],
-    ])("retains disabled entries in %s", (path, content, name) => {
+        [requestPath, "meta {\n  ~key: value\n}\n", ["key"]],
+        [environmentPath, "vars:secret [\n  ~B,\n  C\n]\n", ["B", "C"]],
+    ])("retains disabled entries in %s", (path, content, names) => {
         const [block] = handleDocumentSymbolRequest(
             new TextDocumentHelper(content),
             path,
             collection,
         );
-        expect(block.children?.map((child) => child.name)).toEqual([name]);
+        expect(block.children?.map(({ name }) => name)).toEqual(names);
     });
 
     it("retains prior symbols when the last block is incomplete", () => {

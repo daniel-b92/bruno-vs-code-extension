@@ -10,7 +10,7 @@ You need to have `Node.js` (the CI uses version 24) and `npm` installed. Run the
 npm install && cd tsPlugin && npm install && cd ..
 ```
 
-Before opening a pull request, run `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test`. These are the same steps as in the `build-and-test` job of the CI. The CI also runs the [end-to-end tests](#end-to-end-tests) in a separate job.
+Before opening a pull request, run `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test`. If you added a changelog entry, also run `npm run check-changelog`. These are the same steps as in the `build-and-test` job of the CI. The CI also runs the [end-to-end tests](#end-to-end-tests) in a separate job.
 
 ## Project structure
 

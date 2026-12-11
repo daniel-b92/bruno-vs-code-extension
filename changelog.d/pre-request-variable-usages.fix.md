@@ -1,0 +1,1 @@
+- Show dictionary keys and array entries inside `.bru` blocks in the Outline, breadcrumbs, and Go to Symbol in Editor.

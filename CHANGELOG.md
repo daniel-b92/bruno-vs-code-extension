@@ -1,16 +1,3 @@
-## [Unreleased]
-
-### Features
-
-- Add completions and hovers for request, folder and collection variables in `{{...}}`, with the hover showing which definition Bruno uses. This also works in the values of pre-request variables.
-- Show `.bru` blocks and their dictionary keys and array entries in the Outline, breadcrumbs, and Go to Symbol in Editor.
-
-### Fixes / Maintenance
-
-- Show the secret variables of collection environments in completions and hovers, as for global environments.
-- No longer suggest a variable within its own value in environment files (e.g. `host` in `host: {{`).
-- No longer treat `{{...}}` in the values of post-response variables as variables (e.g. in hovers), since Bruno evaluates these values as expressions.
-
 ## [2.4.0] (2026-12-06)
 
 ### Features
