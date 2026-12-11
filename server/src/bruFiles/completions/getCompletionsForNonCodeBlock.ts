@@ -1,10 +1,14 @@
 import {
     Block,
+    EnvironmentFileBlockName,
     hasVariableSupport,
     isScriptVarsSection,
     getPossibleMethodBlocks,
     isAuthBlock,
     isBrunoFileType,
+    isDictionaryBlockField,
+    isDictionaryBlockSimpleField,
+    Position,
     RequestFileBlockName,
     SettingsFileSpecificBlock,
     getActiveKeysUsedInOtherLines,
@@ -12,6 +16,7 @@ import {
     BrunoFileType,
     getActiveSimpleFieldFromDictionaryBlockIfExistsOnce,
     MetaBlockKey,
+    VariableScopeSectionKind,
 } from "@global_shared";
 import { CompletionItem } from "vscode-languageserver";
 import {
@@ -50,9 +55,16 @@ export async function getCompletionsForNonCodeBlock(
     const { kind: sectionKind } =
         variableRequest.file.sectionContainingPosition;
     const blockHasVariableSupport = hasVariableSupport(sectionKind);
-    // For Script variable blocks only write-only variables can be defined.
-    const blockSupportsOnlyWriteOnlyVars =
-        blockHasVariableSupport && isScriptVarsSection(sectionKind);
+    // The keys of script variable blocks set variables. Only the values of pre-request vars can read variables by name.
+    const isPositionInValueOfPreRequestVar =
+        sectionKind == VariableScopeSectionKind.PreRequestVars &&
+        getKeyRangeContainingPosition(
+            baseRequest.position,
+            blockContainingPosition,
+        ) == undefined &&
+        !isInKeyOfDisabledField(baseRequest.position, blockContainingPosition);
+    const supportsOnlyWriteOnlyVars =
+        isScriptVarsSection(sectionKind) && !isPositionInValueOfPreRequestVar;
 
     return (
         (await getBlockSpecificCompletions(
@@ -65,7 +77,7 @@ export async function getCompletionsForNonCodeBlock(
     ).concat(
         !blockHasVariableSupport
             ? []
-            : blockSupportsOnlyWriteOnlyVars
+            : supportsOnlyWriteOnlyVars
               ? getCompletionsForBlockWithWriteOnlyVariables(
                     variableRequest,
                     blockContainingPosition,
@@ -77,8 +89,41 @@ export async function getCompletionsForNonCodeBlock(
                     // Quoting is only relevant for Yaml.
                     () => false,
                     () => false,
+                    ({ start }) =>
+                        getNameOfVariableWithValueAtPosition(
+                            start,
+                            blockContainingPosition,
+                        ),
                 ),
     );
+}
+
+function isInKeyOfDisabledField(position: Position, { content }: Block) {
+    return (
+        Array.isArray(content) &&
+        content.some(
+            (field) =>
+                isDictionaryBlockField(field) &&
+                field.disabled &&
+                field.keyRange.contains(position),
+        )
+    );
+}
+
+function getNameOfVariableWithValueAtPosition(
+    position: Position,
+    { name, content }: Block,
+) {
+    const blocksDefiningVariables: string[] = [
+        RequestFileBlockName.PreRequestVars,
+        EnvironmentFileBlockName.Vars,
+    ];
+
+    return blocksDefiningVariables.includes(name) && Array.isArray(content)
+        ? content
+              .filter((field) => isDictionaryBlockSimpleField(field))
+              .find(({ valueRange }) => valueRange.contains(position))?.key
+        : undefined;
 }
 
 function getCompletionsForBlockWithWriteOnlyVariables(

@@ -2,6 +2,10 @@ import {
     TextDocumentHelper,
     EnvironmentFileBlockName,
     isBlockDictionaryBlock,
+    isArrayBlockField,
+    Block,
+    Position,
+    Range,
     isDictionaryBlockSimpleField,
     parseBlockFromFile,
     parseBruFile,
@@ -14,6 +18,7 @@ import {
     NonBrunoSpecificItemType,
     NonBrunoFile,
     DictionaryBlockSimpleField,
+    PlainTextWithinBlock,
     getFolderSettingsFilePath,
     BrunoFolderSettingsFile,
     getSequenceAndTagsFromMetaBlock,
@@ -106,27 +111,81 @@ async function createEnvironmentFileInstance(path: string) {
     const extendsEnvironmentName =
         extendsFields.length == 1 ? extendsFields[0].value : undefined;
 
+    return new BrunoEnvironmentFile(
+        path,
+        [...getNonSecretVariables(blocks), ...getSecretVariables(blocks)],
+        extendsEnvironmentName,
+    );
+}
+
+function getNonSecretVariables(blocks: Block[]) {
     const varsBlocks = blocks.filter(
         ({ name }) => name == EnvironmentFileBlockName.Vars,
     );
 
-    if (varsBlocks.length != 1) {
-        return new BrunoEnvironmentFile(path, [], extendsEnvironmentName);
+    if (varsBlocks.length != 1 || !isBlockDictionaryBlock(varsBlocks[0])) {
+        return [];
     }
 
-    const varsBlock = varsBlocks[0];
+    return varsBlocks[0].content.filter(
+        (field) => isDictionaryBlockSimpleField(field) && !field.disabled,
+    ) as DictionaryBlockSimpleField[];
+}
 
-    if (!isBlockDictionaryBlock(varsBlock)) {
-        return new BrunoEnvironmentFile(path, [], extendsEnvironmentName);
-    }
-
-    return new BrunoEnvironmentFile(
-        path,
-        varsBlock.content.filter(
-            (field) => isDictionaryBlockSimpleField(field) && !field.disabled,
-        ) as DictionaryBlockSimpleField[],
-        extendsEnvironmentName,
+/** Secret variables are only known by name, their values are never stored in the file. */
+function getSecretVariables(blocks: Block[]) {
+    const secretVarsBlocks = blocks.filter(
+        ({ name }) => name == EnvironmentFileBlockName.SecretVars,
     );
+
+    if (
+        secretVarsBlocks.length != 1 ||
+        !Array.isArray(secretVarsBlocks[0].content)
+    ) {
+        return [];
+    }
+
+    return secretVarsBlocks[0].content
+        .map((field) =>
+            isArrayBlockField(field)
+                ? !field.disabled && field.entry != ""
+                    ? { name: field.entry, range: field.entryRange }
+                    : undefined
+                : "text" in field
+                  ? getSecretVariableFromPlainText(field)
+                  : undefined,
+        )
+        .filter((variable) => variable != undefined)
+        .map(({ name, range }) => ({
+            key: name,
+            keyRange: range,
+            value: "",
+            valueRange: range,
+            secret: true as const,
+        }));
+}
+
+/**
+ * Bruno allows a comma after the last entry and blank lines between the entries and the closing bracket.
+ * The affected entries do not have the expected format of an array block, so they are only available as plain text.
+ */
+function getSecretVariableFromPlainText({ text, range }: PlainTextWithinBlock) {
+    const name = /^\s*([\w.-]+)\s*,?\s*$/.exec(text)?.[1];
+
+    if (name == undefined) {
+        return undefined;
+    }
+
+    const { line } = range.start;
+    const startCharacter = text.indexOf(name);
+
+    return {
+        name,
+        range: new Range(
+            new Position(line, startCharacter),
+            new Position(line, startCharacter + name.length),
+        ),
+    };
 }
 
 async function createRequestFileInstance(path: string) {

@@ -9,6 +9,8 @@ import {
     CollectionFormat,
     NonBrunoFile,
     NonBrunoSpecificItemType,
+    Position,
+    Range,
 } from "../..";
 import {
     createCollectionWithEnvironments,
@@ -37,6 +39,82 @@ describe("getCollectionItemForFile", () => {
         expect(result.getExtends()).toBe("Base");
         expect(result.getVariables()).toEqual([
             expect.objectContaining({ key: "first", value: "1" }),
+        ]);
+    });
+
+    it("caches the enabled secret variables by name only", async () => {
+        const filePath = await createFileInTemporaryDirectory(
+            "Test.bru",
+            `vars {\n  first: 1\n}\n\nvars:secret [\n  apiKey,\n  ~disabledKey\n]\n`,
+        );
+
+        const result = (await getCollectionItemForFile(
+            filePath,
+            BrunoFileType.EnvironmentFile,
+            CollectionFormat.Bru,
+        )) as BrunoEnvironmentFile;
+
+        expect(
+            result
+                .getVariables()
+                .map(({ key, value, secret }) => ({ key, value, secret })),
+        ).toEqual([
+            { key: "first", value: "1", secret: undefined },
+            { key: "apiKey", value: "", secret: true },
+        ]);
+    });
+
+    it.each([
+        ["a trailing comma", "  apiKey,\n  ~disabledKey,\n  token,\n", 3],
+        ["blank lines", "  apiKey,\n\n  ~disabledKey,\n  token\n\n", 4],
+    ])(
+        "caches all secret variables if the block contains %s",
+        async (_, entries, lineOfLastEntry) => {
+            const filePath = await createFileInTemporaryDirectory(
+                "Test.bru",
+                `vars:secret [\n${entries}]\n`,
+            );
+
+            const result = (await getCollectionItemForFile(
+                filePath,
+                BrunoFileType.EnvironmentFile,
+                CollectionFormat.Bru,
+            )) as BrunoEnvironmentFile;
+
+            expect(
+                result
+                    .getVariables()
+                    .map(({ key, keyRange }) => ({ key, keyRange })),
+            ).toEqual([
+                {
+                    key: "apiKey",
+                    keyRange: new Range(new Position(1, 2), new Position(1, 8)),
+                },
+                {
+                    key: "token",
+                    keyRange: new Range(
+                        new Position(lineOfLastEntry, 2),
+                        new Position(lineOfLastEntry, 7),
+                    ),
+                },
+            ]);
+        },
+    );
+
+    it("caches secret variables when there is no 'vars' block", async () => {
+        const filePath = await createFileInTemporaryDirectory(
+            "Test.bru",
+            `vars:secret [\n  apiKey\n]\n`,
+        );
+
+        const result = (await getCollectionItemForFile(
+            filePath,
+            BrunoFileType.EnvironmentFile,
+            CollectionFormat.Bru,
+        )) as BrunoEnvironmentFile;
+
+        expect(result.getVariables()).toEqual([
+            expect.objectContaining({ key: "apiKey", secret: true }),
         ]);
     });
 
@@ -128,7 +206,7 @@ describe("getCollectionItemForFile", () => {
             expect(result.getTags()).toBeUndefined();
         });
 
-        it("caches extends field and enabled variables of an environment file", async () => {
+        it("caches extends field and enabled variables of an environment file, with secret variables by name only", async () => {
             const path = await createFileInTemporaryDirectory(
                 "Dev.yml",
                 [
@@ -158,10 +236,13 @@ describe("getCollectionItemForFile", () => {
 
             expect(result.getExtends()).toBe("Base");
             expect(
-                result.getVariables().map(({ key, value }) => ({ key, value })),
+                result
+                    .getVariables()
+                    .map(({ key, value, secret }) => ({ key, value, secret })),
             ).toEqual([
-                { key: "first", value: "1" },
-                { key: "typed", value: "2" },
+                { key: "first", value: "1", secret: undefined },
+                { key: "typed", value: "2", secret: undefined },
+                { key: "secretVar", value: "", secret: true },
             ]);
         });
 

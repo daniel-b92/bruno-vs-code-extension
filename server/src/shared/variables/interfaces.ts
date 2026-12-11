@@ -36,6 +36,8 @@ export interface EquivalentVariableReferencesFromOtherFiles<
 export interface StaticScriptVariableReference extends VariableReferenceFromOtherFile {
     /** The name of the section in which the reference is defined (e.g. the Bru block name or the Yaml key path). */
     sectionName: string;
+    /** The relative path of the file that contains the definition. For folders and the collection, that is their settings file instead of their directory. */
+    definingFile: string;
 }
 
 export interface VariableReferenceFromOtherFile {

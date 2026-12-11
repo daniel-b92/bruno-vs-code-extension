@@ -48,7 +48,10 @@ export function hasVariableSupport(kind: VariableScopeSectionKind) {
     return kind != VariableScopeSectionKind.NoVariableSupport;
 }
 
-/** Sections in which variables can only be set, but not read. */
+/**
+ * Sections whose keys set variables.
+ * The values of pre-request vars can also read variables by name (e.g. `{{baseUrl}}`), while the values of post-response vars are expressions.
+ */
 export function isScriptVarsSection(
     kind: VariableScopeSectionKind,
 ): kind is

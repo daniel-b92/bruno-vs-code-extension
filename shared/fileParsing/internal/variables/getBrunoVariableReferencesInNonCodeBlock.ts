@@ -25,12 +25,18 @@ export function getBrunoVariableReferencesInNonCodeBlock(
         name: string;
     },
 ): BrunoVariableReference[] {
-    return getReadReferences(
-        fullDocumentHelper,
-        parsedBlock.contentRange,
-    ).concat(
-        getWriteReferences(parsedBlock, dataForSearchingVariableReferences),
+    const writeReferences = getWriteReferences(
+        parsedBlock,
+        dataForSearchingVariableReferences,
     );
+
+    // The values of post-response vars are expressions, so they cannot read variables by name.
+    return parsedBlock.name == RequestFileBlockName.PostResponseVars
+        ? writeReferences
+        : getReadReferences(
+              fullDocumentHelper,
+              parsedBlock.contentRange,
+          ).concat(writeReferences);
 }
 
 export function getReadReferences(

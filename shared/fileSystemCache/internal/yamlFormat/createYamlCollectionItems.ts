@@ -75,14 +75,13 @@ export async function createYamlEnvironmentFileInstance(path: string) {
 
     return new BrunoEnvironmentFile(
         path,
-        (properties?.variables?.enabled ?? []).flatMap(mapEnvironmentVariable),
+        mapEnvironmentVariables(properties?.variables?.enabled ?? []),
         properties?.extends?.value,
     );
 }
 
 /**
  * Creates an environment file for a global environment (`<workspace>/environments/<name>.yml` of a Bruno workspace).
- * Unlike for collection environments, secret variables are kept by name, but their values are never stored (even if the file contains one).
  *
  * @returns `undefined` if the file cannot be read (e.g. because it does not exist anymore).
  */
@@ -98,25 +97,30 @@ export async function createGlobalEnvironmentFileInstance(path: string) {
 
     return new BrunoEnvironmentFile(
         path,
-        (properties?.variables?.enabled ?? []).flatMap((variable) => {
-            const {
-                properties: { name, secret },
-            } = variable;
-
-            return secret.effectiveValue && name
-                ? [
-                      {
-                          key: name.value,
-                          keyRange: name.valueRange,
-                          value: "",
-                          valueRange: name.valueRange,
-                          secret: true as const,
-                      },
-                  ]
-                : mapEnvironmentVariable(variable);
-        }),
+        mapEnvironmentVariables(properties?.variables?.enabled ?? []),
         properties?.extends?.value,
     );
+}
+
+/** Secret variables are kept by name, but their values are never stored (even if the file contains one). */
+function mapEnvironmentVariables(variables: ParsedEnvironmentVariable[]) {
+    return variables.flatMap((variable) => {
+        const {
+            properties: { name, secret },
+        } = variable;
+
+        return secret.effectiveValue && name
+            ? [
+                  {
+                      key: name.value,
+                      keyRange: name.valueRange,
+                      value: "",
+                      valueRange: name.valueRange,
+                      secret: true as const,
+                  },
+              ]
+            : mapEnvironmentVariable(variable);
+    });
 }
 
 function mapEnvironmentVariable({ properties }: ParsedEnvironmentVariable) {

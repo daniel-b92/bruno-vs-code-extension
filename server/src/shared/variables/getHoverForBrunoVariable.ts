@@ -14,6 +14,12 @@ import {
 } from "./interfaces";
 import { includesMultipleDistinctVariableTypes } from "./includesMultipleDistinctVariableTypes";
 import { getAllVariableReferences } from "./getAllVariableReferences";
+import {
+    getEnvironmentChain,
+    getPossibleInheritingEnvironments,
+} from "./determineUsedStaticDefinition";
+import { getStaticScriptVariableDefinitionsInDescendants } from "./getMatchingStaticScriptVariableReferences";
+import { getHoverContentForStaticDefinitionsOfReadByName } from "./getHoverContentForStaticDefinitionsOfReadByName";
 
 export function getHoverForBrunoVariable(
     fullRequest: VariableSectionRequest,
@@ -81,20 +87,62 @@ export function getHoverForBrunoVariable(
               variableType,
           );
 
-    const contentForStaticReferences = [
-        getHoverContentForStaticEnvVariables(fromEnvironmentFiles),
-        getHoverContentForStaticEnvVariables(fromGlobalEnvironmentFiles, {
-            isGlobal: true,
-        }),
-    ]
-        .filter((content) => content !== undefined)
-        .join(getLineBreak().repeat(2))
-        .concat(
-            getContentForStaticScriptVarsReferences(
-                staticRefsForScriptVariables,
-                referenceType,
-            ) ?? "",
-        );
+    const isReadByName =
+        variableType == BrunoVariableType.Unknown &&
+        referenceType == VariableReferenceType.Read;
+    const environmentChain = getEnvironmentChain(
+        fullRequest.file.collection,
+        configuredEnvironmentName,
+        fullRequest.request.filePath,
+    );
+    const contentForStaticReferences = isReadByName
+        ? getHoverContentForStaticDefinitionsOfReadByName({
+              scriptVariables: staticRefsForScriptVariables,
+              environmentMatches: fromEnvironmentFiles,
+              globalEnvironmentMatches: fromGlobalEnvironmentFiles,
+              environmentChain,
+              isConfiguredEnvironmentRelevant:
+                  environmentChain?.[0] == configuredEnvironmentName,
+              possibleInheritingEnvironments: getPossibleInheritingEnvironments(
+                  fullRequest.file.collection,
+                  environmentChain,
+                  configuredEnvironmentName,
+                  fullRequest.request.filePath,
+              ),
+              typesOfDynamicWrites: [
+                  ...dynamicRefsWithinSameFile.map(
+                      ({ variableReference }) => variableReference,
+                  ),
+                  ...dynamicRefsFromOtherFiles.map(
+                      ({ mostRelevantReference: { reference } }) => reference,
+                  ),
+              ]
+                  .filter(
+                      (reference) =>
+                          reference.referenceType ==
+                          VariableReferenceType.Write,
+                  )
+                  .map((reference) => reference.variableType),
+              definitionsInDescendants:
+                  getStaticScriptVariableDefinitionsInDescendants(
+                      fullRequest,
+                      variableName,
+                  ),
+          })
+        : [
+              getHoverContentForStaticEnvVariables(fromEnvironmentFiles),
+              getHoverContentForStaticEnvVariables(fromGlobalEnvironmentFiles, {
+                  isGlobal: true,
+              }),
+          ]
+              .filter((content) => content !== undefined)
+              .join(getLineBreak().repeat(2))
+              .concat(
+                  getContentForStaticScriptVarsReferences(
+                      staticRefsForScriptVariables,
+                      referenceType,
+                  ) ?? "",
+              );
 
     const resultingMarkdownString: MarkupContent | undefined =
         contentForDynamicReferences && contentForStaticReferences

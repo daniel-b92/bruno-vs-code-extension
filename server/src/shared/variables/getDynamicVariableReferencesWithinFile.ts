@@ -3,6 +3,7 @@ import {
     getSectionsWithEarlierExecutionGroups,
     getSectionsWithLaterExecutionGroups,
     VariableReferenceType,
+    VariableScopeSectionKind,
 } from "@global_shared";
 import { VariableSectionRequest } from "./interfaces";
 import { filterDynamicReferences } from "./filterDynamicReferences";
@@ -16,14 +17,21 @@ export function getDynamicVariableReferencesWithinFile(
     referenceTypeInSourceFile: VariableReferenceType,
     variableTypeInSourceFile: BrunoVariableType,
 ) {
+    // Bruno resolves the values of pre-request vars together with the request, so after the pre-request scripts.
+    const sourceSectionKind =
+        sectionContainingPosition.kind ==
+            VariableScopeSectionKind.PreRequestVars &&
+        referenceTypeInSourceFile == VariableReferenceType.Read
+            ? VariableScopeSectionKind.Request
+            : sectionContainingPosition.kind;
     const otherRelevantSections =
         referenceTypeInSourceFile != VariableReferenceType.Write
             ? getSectionsWithEarlierExecutionGroups(
-                  sectionContainingPosition.kind,
+                  sourceSectionKind,
                   allSections,
               )
             : getSectionsWithLaterExecutionGroups(
-                  sectionContainingPosition.kind,
+                  sourceSectionKind,
                   allSections,
               );
 
