@@ -40,6 +40,9 @@ jobs:
             - name: Run tests
               run: npm run test
 
+            - name: Check changelog entries
+              run: npm run check-changelog
+
     e2e-tests:
         runs-on: ubuntu-latest
         # Without it, a hanging VS Code instance would block the job until the default timeout of 6 hours.

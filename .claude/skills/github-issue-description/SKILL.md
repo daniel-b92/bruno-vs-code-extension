@@ -18,7 +18,7 @@ Collect what is known from the user's message and the conversation so far. Then 
 - **Check the premise.** The user often writes from memory, so the request may already be (partly) implemented, or the problem may look different than they think. Check this before drafting anything, because an issue for something that already ships wastes everyone's time.
     - If nothing in the spirit of the request is left to do, tell the user where and how it works, and ask whether there is a gap left that they want an issue for, instead of drafting one.
     - If the literal request is done but related work in the same spirit remains, or only part of it is implemented, or the premise is out of date, narrow or reframe the issue to what is actually missing. Say so briefly (one or two sentences) before the code blocks.
-    - For a bug, check whether it is already fixed (in the code and under `## [Unreleased]` in `CHANGELOG.md`) and whether the behavior is actually intended. If it is intended, say why, and offer an enhancement issue instead.
+    - For a bug, check whether it is already fixed (in the code and in the unreleased changelog entries in `changelog.d/`) and whether the behavior is actually intended. If it is intended, say why, and offer an enhancement issue instead.
 - **Describe today's behavior and the scope accurately.** For most issues this doesn't need a full implementation plan (that belongs in the optional details file). The exception is sweep-type tasks ("remove all places where…", "migrate every…"): there, the list of affected places _is_ the scope, so search thoroughly up front.
 - **Look at what the change touches.** Check which existing features the new behavior sits next to or interacts with (e.g. the actions the collection explorer offers for other items, or how a similar completion works for another function). You need this to propose scope options and ways of splitting the request in step 2, and to describe today's behavior correctly.
 - **For a bug, find out where it comes from**, as far as that is possible without much effort: which feature and which code path are affected, and under which conditions it occurs (e.g. only in one collection format or one block type). This keeps the steps to reproduce minimal and correct. You don't need to confirm the exact cause for the issue itself.
@@ -119,7 +119,7 @@ The section gives someone who doesn't know the codebase the entry points, so the
 - **What to build on**: existing functions that provide the data that is needed (e.g. a parsing utility and what it returns), and a similar feature that shows the pattern to follow.
 - **Where new code goes**, if it is a new file or folder, following the conventions in `CLAUDE.md`.
 - **Tests**: the test level from "Test levels" in `CONVENTIONS.md` and the helpers to use (e.g. `createCollectionWithItems` from `shared/_testingUtils`).
-- **Changelog**: whether an entry is needed, and under which heading in `CHANGELOG.md` (`### Features` or `### Fixes / Maintenance`).
+- **Changelog**: whether an entry in `changelog.d/` is needed, and of which type (`.feature.md` or `.fix.md`).
 
 Rules for the section:
 
@@ -170,7 +170,7 @@ Both labels require all of these:
 
 If an issue doesn't qualify, but a small, self-contained part of it would, and the user chose not to split it off in step 2, you may say so in the same line (e.g. "none, but adding the `--insecure` flag alone would be a good first issue"). Recommend the labels sparingly: a newcomer who gets stuck on a mislabeled issue is worse off than one who finds no labeled issue.
 
-Writing an issue changes no code, so the `CHANGELOG.md` rule from `CLAUDE.md` doesn't apply to this reply.
+Writing an issue changes no code, so the changelog rule from `CLAUDE.md` doesn't apply to this reply.
 
 If the user chose to split the request into several issues:
 
@@ -237,7 +237,7 @@ Which tests to add or extend (for a bug, a test that fails without the fix), and
 
 ## Changelog
 
-Whether the change will need a `CHANGELOG.md` entry (one line; the implementer writes the entry itself, following `CLAUDE.md`).
+Whether the change will need an entry in `changelog.d/` (one line; the implementer writes the entry itself, following `CLAUDE.md`).
 
 ## Risks and open points
 ```
@@ -288,7 +288,7 @@ This works in `.bru` files and in `yaml` collections.
 - Hovers are handled by `handleHoverRequest` in `server/src/bruFiles/hover/` and in `server/src/yamlFiles/hover/`. Within code blocks, they currently only show hovers for variables, via `getHoverForVariableInCodeSection` in `server/src/shared/variables/`.
 - `getRunRequestPathLiterals` in `shared/fileParsing/external/shared/codeBlocks/getRunRequestPathLiterals.ts` returns the path literals of all `bru.runRequest` calls in a file, with their ranges. The collection explorer already uses it to update the paths when a request is moved.
 - Tests: handler-level tests with `requestHover` from `server/src/shared/_testingUtils/languageRequestTestUtils.ts` (see "Test levels" in `CONVENTIONS.md`).
-- Add an entry under `### Features` in `CHANGELOG.md`.
+- Add a changelog entry as a `.feature.md` file in `changelog.d/` (see "Changelog" in `CONVENTIONS.md`).
 
 ## Out of scope
 

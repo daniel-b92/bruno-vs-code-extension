@@ -58,6 +58,7 @@
         "compileWithLocalTsPlugin": "cd tsPlugin && tsc --project tsconfig.json && mkdir -p ../node_modules/typescript-for-bruno && cp -r ./out/. ../node_modules/typescript-for-bruno && cd ../client && webpack --mode development && cd ../server && webpack --mode development && cd ..",
         "lint": "eslint \"**/*.ts\"",
         "check-lockfiles": "node .github/scripts/checkLockfiles.mjs",
+        "check-changelog": "node .github/scripts/checkChangelog.mjs",
         "check-types": "tsc -b client server && tsc -p tsPlugin/tsconfig.test.json && tsc -p syntaxes/tsconfig.json && tsc -p e2e/tsconfig.json --noEmit",
         "watch": "cd client && webpack --mode development --watch",
         "package": "cd client && webpack --mode production --devtool hidden-source-map && cd ../server && webpack --mode production --devtool hidden-source-map && cd ..",
@@ -68,7 +69,8 @@
         "test-syntaxes": "jest --selectProjects syntaxes",
         "test-e2e": "npm run compile && node -e \"fs.rmSync('e2e/out', { recursive: true, force: true })\" && tsc -p e2e/tsconfig.json && vscode-test --config vscode-test.config.mjs",
         "test-e2e-headless": "E2E_HEADLESS=true npm run test-e2e",
-        "generate-syntaxes": "jiti syntaxes/generation/generateGrammars.ts"
+        "generate-syntaxes": "jiti syntaxes/generation/generateGrammars.ts",
+        "prepare-changelog": "node .github/scripts/prepareChangelog.mjs"
     },
     "dependencies": {
         "@zentryc5t/ts-plugin-for-bruno": "^5.0.0"
