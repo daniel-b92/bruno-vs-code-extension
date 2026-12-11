@@ -1,0 +1,1 @@
+- No longer suggest a variable within its own value in environment files (e.g. `host` in `host: {{`).

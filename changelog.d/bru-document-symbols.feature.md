@@ -1,0 +1,1 @@
+- Show `.bru` blocks in the Outline, breadcrumbs, and Go to Symbol in Editor.

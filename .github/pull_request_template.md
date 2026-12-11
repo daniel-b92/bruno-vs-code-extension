@@ -12,5 +12,5 @@
 
 - [ ] `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test` pass
 - [ ] Tests were added or updated for the changed behavior (if applicable)
-- [ ] `CHANGELOG.md` has an entry under `## [Unreleased]` for changes that are noticeable for users of the extension (if applicable)
+- [ ] There is an entry in `changelog.d/` for changes that are noticeable for users of the extension (if applicable)
 - [ ] Generated files are up to date, e.g. via `npm run generate-syntaxes` (if applicable)

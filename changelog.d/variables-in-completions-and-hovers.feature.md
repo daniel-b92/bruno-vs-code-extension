@@ -1,0 +1,1 @@
+- Add completions and hovers for request, folder and collection variables in `{{...}}`, with the hover showing which definition Bruno uses. This also works in the values of pre-request variables.
