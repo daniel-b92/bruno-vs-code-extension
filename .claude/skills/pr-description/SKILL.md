@@ -42,7 +42,7 @@ They run on the working tree, so uncommitted changes are included. If they fail,
 
 ### 3. Check the changelog and generated files
 
-- **Changelog**: decide whether the change needs an entry in `changelog.d/`, following the changelog conventions in `CONVENTIONS.md`. If it needs one and there is none in the diff, add it (as `CLAUDE.md` asks for when reviewing a branch) and tell the user that you did, so they can commit it. If the entry exists, check that it matches what the change actually does.
+- **Changelog**: decide whether the change needs an entry in `changelog.d/`, following the changelog conventions in `CONVENTIONS.md`. If it needs one and there is none in the diff, add it (as `CLAUDE.md` asks for when reviewing a branch) and tell the user that you did, so they can commit it. If the entry exists, check that it matches what the change actually does. In both cases, run `npm run check-changelog`, which checks the file name and the format.
 - **Generated files**: if the diff touches `syntaxes/generation/`, the generated `syntaxes/yaml-*.injection.json` files must be part of the diff as well. `npm run test` includes `npm run test-syntaxes`, which fails if they are out of date.
 
 ### 4. Check for sensitive files

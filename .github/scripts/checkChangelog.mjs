@@ -1,6 +1,7 @@
 // Checks that the entries in `changelog.d/` can be merged into `CHANGELOG.md` on release (see `prepareChangelog.mjs`), and
-// that no entries were added to `CHANGELOG.md` directly. It does not check whether an entry is missing, since that
-// depends on whether the change is noticeable for users.
+// that `CHANGELOG.md` has no `[Unreleased]` section. It does not detect entries that were added to the section of a
+// released version. It also does not check whether an entry is missing, since that depends on whether the change is
+// noticeable for users.
 
 import { readFileSync } from "node:fs";
 import {
