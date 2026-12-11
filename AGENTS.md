@@ -42,6 +42,6 @@ When fixing review findings:
 
 # Changelog
 
-- After finishing a change (and when reviewing a branch), check whether it needs a changelog entry according to the changelog conventions above, and if so, add it as a file in `changelog.d/` without being asked. Mention in the reply that the entry was added (or why none was needed).
+- After finishing a change (and when reviewing a branch), check whether it needs a changelog entry according to the changelog conventions in `CONVENTIONS.md`, and if so, add it as a file in `changelog.d/` without being asked. Mention in the reply that the entry was added (or why none was needed).
 - Keep entries concise: focus on the main user-facing point of the change and leave out details like exhaustive lists of affected APIs, keys, actions or edge cases (one or two examples are enough). Prefer a single bullet per change, and use sub-bullets only for genuinely separate aspects of a larger feature.
 - Don't edit the entries of other changes or `CHANGELOG.md` itself, since this causes merge conflicts for other pull requests. The exception is preparing a release: after running `npm run prepare-changelog`, review all entries of the new version section and shorten or combine them as described above. Don't touch entries of versions that are already released.

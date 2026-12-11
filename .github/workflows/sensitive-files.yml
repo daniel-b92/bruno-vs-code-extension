@@ -36,12 +36,13 @@ jobs:
                       (^|/)\.prettierrc
                       (^|/)[^/]*\.config\.[cm]?[jt]s$
                       (^|/)tsconfig[^/]*\.json$
-                      (^|/)(CLAUDE|AGENTS|AGENTS\.override|GEMINI)\.md$
+                      (^|/)(CLAUDE|CLAUDE\.local|AGENTS|AGENTS\.override|GEMINI)\.md$
                       ^CONVENTIONS\.md$
                       ^CONTRIBUTING\.md$
                       (^|/)\.mcp\.json$
                       (^|/)\.claude/
                       (^|/)\.(agents|codex|cursor|gemini)/
+                      (^|/)\.cursorrules$
                       (^|/)\.vscode/
                       \.code-workspace$
                       ^\.devcontainer/
