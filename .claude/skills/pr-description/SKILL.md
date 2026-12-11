@@ -42,7 +42,7 @@ They run on the working tree, so uncommitted changes are included. If they fail,
 
 ### 3. Check the changelog and generated files
 
-- **Changelog**: decide whether the change needs an entry in `CHANGELOG.md` under `## [Unreleased]`, following the changelog conventions in `CONVENTIONS.md`. If it needs one and there is none in the diff, add it (as `CLAUDE.md` asks for when reviewing a branch) and tell the user that you did, so they can commit it. If the entry exists, check that it matches what the change actually does.
+- **Changelog**: decide whether the change needs an entry in `changelog.d/`, following the changelog conventions in `CONVENTIONS.md`. If it needs one and there is none in the diff, add it (as `AGENTS.md` asks for when reviewing a branch) and tell the user that you did, so they can commit it. If the entry exists, check that it matches what the change actually does. In both cases, run `npm run check-changelog`, which checks the file name and the format.
 - **Generated files**: if the diff touches `syntaxes/generation/`, the generated `syntaxes/yaml-*.injection.json` files must be part of the diff as well. `npm run test` includes `npm run test-syntaxes`, which fails if they are out of date.
 
 ### 4. Check for sensitive files
@@ -51,7 +51,7 @@ Read the patterns in `SENSITIVE_FILE_PATTERNS` in `.github/workflows/sensitive-f
 
 Also check whether the diff extends one of the allowlists described in the "Security checks" section of `CONTRIBUTING.md`: install scripts (`.github/scripts/checkInstallScripts.mjs`), package aliases (`.github/scripts/checkLockfiles.mjs`), hidden Unicode characters (`.github/scripts/checkHiddenUnicode.mjs`) or restricted modules (`getAllowedSensitiveImportsConfig(...)` in `eslint.config.ts`).
 
-If neither applies, the "Sensitive files" section is removed. Otherwise, explain for each file or group of files why the change is needed, e.g. "`package.json`, `package-lock.json`: removes the unused dependency `foo` from `tsPlugin/package.json`". The reason has to come from the diff, the commits or the conversation. If you can't tell why a sensitive file was changed, ask the user instead of making something up, using the AskUserQuestion tool if available.
+If neither applies, the "Sensitive files" section is removed. Otherwise, explain for each file or group of files why the change is needed, e.g. "`package.json`, `package-lock.json`: removes the unused dependency `foo` from `tsPlugin/package.json`". The reason has to come from the diff, the commits or the conversation. If you can't tell why a sensitive file was changed, ask the user instead of making something up, using the AskUserQuestion tool if available, otherwise in the chat.
 
 ### 5. Draft the description
 
@@ -108,7 +108,7 @@ Remove the unused dependency `foo` from `tsPlugin/package.json`. It was not impo
 
 - [x] `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test` pass
 - [x] Tests were added or updated for the changed behavior (if applicable): no behavior change
-- [x] `CHANGELOG.md` has an entry under `## [Unreleased]` for changes that are noticeable for users of the extension (if applicable): not noticeable for users
+- [x] There is an entry in `changelog.d/` for changes that are noticeable for users of the extension (if applicable): not noticeable for users
 - [x] Generated files are up to date, e.g. via `npm run generate-syntaxes` (if applicable): no generated files affected
 ````
 
