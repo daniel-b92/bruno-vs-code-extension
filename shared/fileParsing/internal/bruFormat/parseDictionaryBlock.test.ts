@@ -377,7 +377,7 @@ describe("parseDictionaryBlock", () => {
 
     it("parses a description with a colon as a field if the block does not support descriptions", () => {
         const blockContent = `block {
-  @description('https://example.com'): 1
+  @description('https://example.com')
 }`;
         const docHelper = new TextDocumentHelper(blockContent);
         const result = parseDictionaryBlock(
