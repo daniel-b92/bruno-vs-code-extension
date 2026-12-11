@@ -12,6 +12,7 @@ Don't edit [CHANGELOG.md](./CHANGELOG.md) directly. The entries are merged into 
 - The file contains only the entry, as a Markdown bullet without headings or blank lines, e.g. `- Fix highlighting of one-character keys in dictionary blocks.`
 - Write one bullet per change, starting with a verb (e.g. "Fix an issue that caused ...", "Add support for ...", "Show a warning ..."). Put file names, block names and similar in backticks.
 - If there is already an entry in `changelog.d/` for the same change, extend it instead of adding a second one. Leave the entries of other changes as they are.
+- Use `npm run check-changelog` to check the file names and the format. The CI runs it as well, but it can't detect missing entries.
 
 When preparing a release, run `npm run prepare-changelog -- <version>` (e.g. `2.5.0`). It moves all entries into a new version section in `CHANGELOG.md` and deletes their files. Then review the new section as a whole, e.g. shorten, reorder or combine entries.
 
