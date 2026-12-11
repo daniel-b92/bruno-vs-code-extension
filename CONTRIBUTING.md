@@ -48,7 +48,7 @@ VS Code has no API for reading the items of another extension's tree view or tes
 
 ## Conventions
 
-The conventions for changes (changelog entries, tests, type checking, supporting both collection formats and generated syntax grammars) are described in [CONVENTIONS.md](./CONVENTIONS.md).
+The conventions for changes (changelog entries, tests, type checking, supporting both collection formats, formatting and generated syntax grammars) are described in [CONVENTIONS.md](./CONVENTIONS.md).
 
 ## Security checks
 
@@ -62,7 +62,7 @@ This check fails if a pull request changes files that can execute code automatic
 
 - `package.json` and `package-lock.json` files, `.npmrc`
 - config files that are executed by tools (`*.config.js`, `*.config.ts`, `tsconfig*.json`, `.prettierrc*`)
-- editor and AI agent configuration (`.vscode/`, `*.code-workspace`, `.devcontainer/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`; also within subfolders), as well as `CONVENTIONS.md` (imported into `CLAUDE.md`) and `CONTRIBUTING.md` (which `CLAUDE.md` tells AI agents to read)
+- editor and AI agent configuration (`.vscode/`, `*.code-workspace`, `.devcontainer/`, `.claude/`, `.agents/`, `.codex/`, `.cursor/`, `.gemini/`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.mcp.json`; also within subfolders), as well as `CONVENTIONS.md` (which `AGENTS.md` and `CLAUDE.md` make AI agents read) and `CONTRIBUTING.md` (which `AGENTS.md` tells AI agents to read)
 - CI configuration and git settings (`.github/`, `.gitmodules`, `.husky/`)
 
 The complete list is in [sensitive-files.yml](.github/workflows/sensitive-files.yml).

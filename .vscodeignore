@@ -27,6 +27,7 @@ coverage/
 images/
 
 CLAUDE.md
+AGENTS.md
 CONTRIBUTING.md
 CONVENTIONS.md
 yaml-support-open-issues-after-caching.md
