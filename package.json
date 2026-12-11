@@ -68,7 +68,8 @@
         "test-syntaxes": "jest --selectProjects syntaxes",
         "test-e2e": "npm run compile && node -e \"fs.rmSync('e2e/out', { recursive: true, force: true })\" && tsc -p e2e/tsconfig.json && vscode-test --config vscode-test.config.mjs",
         "test-e2e-headless": "E2E_HEADLESS=true npm run test-e2e",
-        "generate-syntaxes": "jiti syntaxes/generation/generateGrammars.ts"
+        "generate-syntaxes": "jiti syntaxes/generation/generateGrammars.ts",
+        "prepare-changelog": "node .github/scripts/prepareChangelog.mjs"
     },
     "dependencies": {
         "@zentryc5t/ts-plugin-for-bruno": "^5.0.0"

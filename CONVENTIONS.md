@@ -4,11 +4,16 @@ These conventions apply to all changes in this repository. For the setup, the pr
 
 ## Changelog
 
-If your change is noticeable for users of the published extension (e.g. new or changed diagnostics, completions, hovers, syntax highlighting, collection explorer or test explorer behavior, fixed bugs), add an entry to [CHANGELOG.md](./CHANGELOG.md) under `## [Unreleased]`. Refactorings, renames, test changes, tooling and documentation need no entry, and neither do changes that only take effect behind a feature toggle that can only be enabled in development mode.
+If your change is noticeable for users of the published extension (e.g. new or changed diagnostics, completions, hovers, syntax highlighting, collection explorer or test explorer behavior, fixed bugs), add an entry as a new file in [changelog.d/](./changelog.d). Refactorings, renames, test changes, tooling and documentation need no entry, and neither do changes that only take effect behind a feature toggle that can only be enabled in development mode.
 
+Don't edit [CHANGELOG.md](./CHANGELOG.md) directly. The entries are merged into it on release, so that pull requests don't cause merge conflicts for each other.
+
+- Name the file after the change, with a suffix for its type: `<short-description>.fix.md` for fixes and small improvements, `<short-description>.feature.md` for larger new functionality (e.g. `one-character-keys.fix.md`).
+- The file contains only the entry, as a Markdown bullet without headings or blank lines, e.g. `- Fix highlighting of one-character keys in dictionary blocks.`
 - Write one bullet per change, starting with a verb (e.g. "Fix an issue that caused ...", "Add support for ...", "Show a warning ..."). Put file names, block names and similar in backticks.
-- Put fixes and small improvements under `### Fixes / Maintenance` and larger new functionality under `### Features`.
-- If there is already an entry in `[Unreleased]` for the same change, extend it instead of adding a second one.
+- If there is already an entry in `changelog.d/` for the same change, extend it instead of adding a second one. Leave the entries of other changes as they are.
+
+When preparing a release, run `npm run prepare-changelog -- <version>` (e.g. `2.5.0`). It moves all entries into a new version section in `CHANGELOG.md` and deletes their files. Then review the new section as a whole, e.g. shorten, reorder or combine entries.
 
 ## Tests
 

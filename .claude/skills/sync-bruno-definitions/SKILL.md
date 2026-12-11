@@ -101,13 +101,13 @@ Use `npm run check-types`, never `tsc` directly (see `CONVENTIONS.md`). If somet
 
 ### 7. Changelog
 
-Updated definitions are noticeable for users (completions, hovers, diagnostics in scripts), so add an entry under `## [Unreleased]` → `### Fixes / Maintenance` in `CHANGELOG.md`, as described in `CONVENTIONS.md`. Write one bullet that names the Bruno version and the most important changes, e.g.:
+Updated definitions are noticeable for users (completions, hovers, diagnostics in scripts), so add an entry as a `.fix.md` file in `changelog.d/`, as described in `CONVENTIONS.md`. Write one bullet that names the Bruno version and the most important changes, e.g.:
 
 ```md
 - Update the type definitions for Bruno scripts and the list of dynamic variables to Bruno vX.Y.Z, e.g. add `bru.getFoo` and `{{$randomFoo}}`, and mark `bru.bar` as deprecated.
 ```
 
-If `[Unreleased]` already has an entry for an earlier sync, extend it. Fixed links and wording that users see need an entry too: the JSDoc of the runtime definitions is shown in hovers and completions, and the setting descriptions in `package.json` in the settings UI. Only changes to text that users don't see (e.g. code comments outside of the runtime definitions, like the source link in `dynamicBrunoVariables.ts`) need no entry.
+If `changelog.d/` already has an entry for an earlier sync, extend it. Fixed links and wording that users see need an entry too: the JSDoc of the runtime definitions is shown in hovers and completions, and the setting descriptions in `package.json` in the settings UI. Only changes to text that users don't see (e.g. code comments outside of the runtime definitions, like the source link in `dynamicBrunoVariables.ts`) need no entry.
 
 ### 8. Report
 
@@ -117,6 +117,6 @@ End with a short report for the user:
 - What you changed, grouped by area (A to E), with file links.
 - What you found but did **not** change, and why: candidates for area B, docs/source mismatches, file format changes, large redesigns you asked about.
 - If you changed files in `tsPlugin/` (areas A and B): that these changes only reach users once a new version of the TS plugin is published as an npm package (`@zentryc5t/ts-plugin-for-bruno`) and the extension's dependency on it is updated. Don't bump any versions yourself.
-- The result of the checks, and that the changelog was updated (or why not).
+- The result of the checks, and that a changelog entry was added (or why not).
 
 Don't commit unless the user asks.
