@@ -13,96 +13,63 @@ export function parseArrayBlock(
     firstContentLine: number,
     lastContentLine: number,
 ) {
+    const lineWithClosingBracketIndex = lastContentLine + 1;
+    const contentRange = getContentRangeForArrayOrDictionaryBlock(
+        firstContentLine,
+        BlockBracket.ClosingBracketForArrayBlock,
+        lineWithClosingBracketIndex,
+        docHelper.getLineByIndex(lineWithClosingBracketIndex),
+    );
+
     const linesWithBlockContent =
         firstContentLine >= docHelper.getLineCount()
-            ? undefined
+            ? []
             : docHelper
                   .getAllLines(firstContentLine)
                   .filter(({ index }) => index <= lastContentLine);
 
-    if (!linesWithBlockContent) {
-        return undefined;
+    const content: (ArrayBlockField | PlainTextWithinBlock)[] = [];
+
+    for (const { index, content: lineContent } of linesWithBlockContent) {
+        // Bruno allows blank lines between the entries and before the closing bracket.
+        if (lineContent.trim().length === 0) {
+            continue;
+        }
+
+        content.push(
+            matchesArrayBlockLinePattern(lineContent)
+                ? getArrayEntryFromLine(index, lineContent)
+                : {
+                      text: lineContent,
+                      range: docHelper.getRangeForLine(index) as Range,
+                  },
+        );
     }
 
-    const nonFinalBlockLines =
-        linesWithBlockContent.length > 0
-            ? linesWithBlockContent.slice(0, linesWithBlockContent.length - 1)
-            : [];
-
-    const nonFinalLinesNotMatchingPattern: PlainTextWithinBlock[] = [];
-
-    const nonFinalLinesMatchingBlockPattern = nonFinalBlockLines.filter(
-        ({ index, content }) => {
-            if (getNonFinalArrayBlockLinePattern().test(content)) {
-                return true;
-            } else {
-                nonFinalLinesNotMatchingPattern.push({
-                    text: content,
-                    range: docHelper.getRangeForLine(index) as Range,
-                });
-                return false;
-            }
-        },
-    );
-
-    const lastLineContent =
-        linesWithBlockContent[linesWithBlockContent.length - 1].content;
-    const doesLastLineMatchBlockPattern =
-        getFinalLinePattern().test(lastLineContent);
-
-    return {
-        content: (
-            nonFinalLinesMatchingBlockPattern.map(({ content, index }) =>
-                getArrayEntryFromLine(index, content, false),
-            ) as (ArrayBlockField | PlainTextWithinBlock)[]
-        )
-            .concat(
-                nonFinalLinesNotMatchingPattern.length > 0
-                    ? nonFinalLinesNotMatchingPattern
-                    : [],
-            )
-            .concat(
-                doesLastLineMatchBlockPattern
-                    ? [
-                          getArrayEntryFromLine(
-                              lastContentLine,
-                              lastLineContent,
-                              true,
-                          ),
-                      ]
-                    : [
-                          {
-                              text: lastLineContent,
-                              range: docHelper.getRangeForLine(
-                                  lastContentLine,
-                              ) as Range,
-                          },
-                      ],
-            ),
-        contentRange: getContentRangeForArrayOrDictionaryBlock(
-            firstContentLine,
-            BlockBracket.ClosingBracketForArrayBlock,
-            lastContentLine + 1,
-            docHelper.getLineByIndex(lastContentLine + 1),
-        ),
-    };
+    return { content, contentRange };
 }
+
+const matchesArrayBlockLinePattern = (lineText: string) => {
+    const trimmed = lineText.trim();
+    return /^~/.test(trimmed) || /^[a-zA-Z0-9-_\\.]+,?$/.test(trimmed);
+};
 
 const getArrayEntryFromLine = (
     lineIndex: number,
     lineText: string,
-    isLastArrayBlockLine: boolean,
 ): ArrayBlockField => {
     const isDisabled = lineText.trimStart().startsWith("~");
     const withTrimmedStart = isDisabled
         ? lineText.trimStart().slice(1)
         : lineText.trimStart();
+    const withTrimmedEnd = withTrimmedStart.trimEnd();
+    // Bruno allows a trailing comma after the last entry.
+    const entry = withTrimmedEnd.endsWith(",")
+        ? withTrimmedEnd.slice(0, -1).trimEnd()
+        : withTrimmedEnd;
 
-    const entry = isLastArrayBlockLine
-        ? withTrimmedStart.trimEnd()
-        : withTrimmedStart.replace(",", "").trimEnd();
-
-    const entryStartIndex = lineText.indexOf(entry);
+    const entryStartIndex =
+        entry.length > 0 ? lineText.indexOf(entry) : lineText.length;
     const entryEndIndex = entryStartIndex + entry.length;
 
     return {
@@ -114,17 +81,3 @@ const getArrayEntryFromLine = (
         ),
     };
 };
-
-const getFinalLinePattern = () =>
-    new RegExp(
-        `(${getPatternForDisabledLine()}|${getCommonPatternStartForEnabledLine()}$)`,
-        "m",
-    );
-const getNonFinalArrayBlockLinePattern = () =>
-    new RegExp(
-        `(${getPatternForDisabledLine()}|${getCommonPatternStartForEnabledLine()},$)`,
-        "m",
-    );
-const getCommonPatternStartForEnabledLine = () =>
-    "^\\s*[a-zA-Z0-9-_\\\\.]*\\s*";
-const getPatternForDisabledLine = () => "^\\s*~.*$";
