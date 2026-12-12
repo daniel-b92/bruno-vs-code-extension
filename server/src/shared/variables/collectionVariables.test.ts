@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { join } from "path";
 import {
     BrunoCollectionSettingsFile,
     BrunoRequestFile,
@@ -135,7 +136,7 @@ describe.each([
 
             expect(hoverText).toContain("Dynamic references");
             expect(hoverText).toContain(
-                `| \`../request.${format == CollectionFormat.Bru ? "bru" : "yml"}\` |`,
+                `| \`${join("..", `request.${format == CollectionFormat.Bru ? "bru" : "yml"}`)}\` |`,
             );
         });
 

@@ -1,4 +1,6 @@
 import { describe, it, expect } from "@jest/globals";
+import { join } from "path";
+import { pathToFileURL } from "url";
 import { CollectionFormat, Position } from "@global_shared";
 import {
     createBrunoWorkspace,
@@ -65,7 +67,7 @@ describe("handleHoverRequest for JS files", () => {
             });
 
             expect(getHoverText(result)).toContain(
-                "| `../..` | `vars:pre-request` |",
+                `| \`${join("..", "..")}\` | \`vars:pre-request\` |`,
             );
         },
     );
@@ -280,7 +282,9 @@ describe("handleHoverRequest for JS files: bru.getProcessEnv", () => {
         });
 
         expect(getHoverText(result)).toContain("`TOKEN`");
-        expect(getHoverText(result)).toContain("file:///ws/colA/.env");
+        expect(getHoverText(result)).toContain(
+            pathToFileURL("/ws/colA/.env").href,
+        );
         expect(getHoverText(result)).not.toContain("collection `");
     });
 
@@ -350,8 +354,8 @@ describe("handleHoverRequest for JS files: bru.getProcessEnv", () => {
         });
 
         const text = getHoverText(result);
-        expect(text).toContain("file:///ws/colA/.env");
-        expect(text).toContain("file:///ws/colB/.env");
+        expect(text).toContain(pathToFileURL("/ws/colA/.env").href);
+        expect(text).toContain(pathToFileURL("/ws/colB/.env").href);
         expect(text).not.toContain("colC");
         expect(text).toContain("collection `colA`");
     });

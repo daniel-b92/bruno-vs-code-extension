@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { join } from "path";
 import {
     BrunoRequestFile,
     CollectionDirectory,
@@ -173,12 +174,12 @@ describe("variables in {{...}} of environment files", () => {
             [
                 "a folder variable",
                 () => folder(["name"]),
-                "the folder variable in `../folder/folder.bru`",
+                `the folder variable in \`${join("..", "folder", "folder.bru")}\``,
             ],
             [
                 "a request variable",
                 () => request(["name"]),
-                "the request variable in `../folder/request.bru`",
+                `the request variable in \`${join("..", "folder", "request.bru")}\``,
             ],
         ])(
             "mentions that %s can override the variable of the environment",
@@ -344,7 +345,10 @@ describe("variables in {{...}} of environment files", () => {
                         labelDetails?.description,
                     ]),
             ).toEqual([
-                ["inDev", "collection variable · ../collection.bru"],
+                [
+                    "inDev",
+                    `collection variable · ${join("..", "collection.bru")}`,
+                ],
                 ["inProd", "Env 'prod'"],
             ]);
         });

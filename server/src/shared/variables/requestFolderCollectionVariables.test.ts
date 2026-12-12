@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { join } from "path";
 import {
     BrunoCollectionSettingsFile,
     BrunoFolderSettingsFile,
@@ -31,6 +32,13 @@ describe.each([
         const outerPath = "/collection/outer";
         const innerPath = "/collection/outer/inner";
         const requestPath = `${innerPath}/request.${extension}`;
+        // Relative paths from the request, as they are shown to the user.
+        const outerFolderSettings = join("..", folderFileName);
+        const collectionSettingsFromRequest = join(
+            "..",
+            "..",
+            collectionFileName,
+        );
         const [requestVarsSection, settingsVarsSection] =
             format == CollectionFormat.Bru
                 ? ["vars:pre-request", "vars:pre-request"]
@@ -74,9 +82,9 @@ describe.each([
                     fromInner: `folder variable · ${folderFileName}`,
                     inFolders: `folder variable · ${folderFileName}`,
                     // The disabled variable of the nearer folder does not hide it.
-                    fromOuter: `folder variable · ../${folderFileName}`,
-                    shared: `folder variable · ../${folderFileName}`,
-                    fromCollection: `collection variable · ../../${collectionFileName}`,
+                    fromOuter: `folder variable · ${outerFolderSettings}`,
+                    shared: `folder variable · ${outerFolderSettings}`,
+                    fromCollection: `collection variable · ${collectionSettingsFromRequest}`,
                 });
             });
 
@@ -89,7 +97,7 @@ describe.each([
                     "request variable",
                 );
                 expect(items?.[0].detail).toBe(
-                    `Overrides the folder variable in ../${folderFileName} and the collection variable in ../../${collectionFileName}.`,
+                    `Overrides the folder variable in ${outerFolderSettings} and the collection variable in ${collectionSettingsFromRequest}.`,
                 );
             });
 
@@ -137,7 +145,7 @@ describe.each([
 
                     expect(getDescriptions(result)).toMatchObject({
                         fromInner: `folder variable · ${folderFileName}`,
-                        fromCollection: `collection variable · ../../${collectionFileName}`,
+                        fromCollection: `collection variable · ${collectionSettingsFromRequest}`,
                     });
                 },
             );
@@ -272,8 +280,8 @@ describe.each([
                 expect(getDescriptions(result)).toEqual({
                     // The content of the open document is used instead of the cached one.
                     unsaved: "folder variable",
-                    fromCollection: `collection variable · ../${collectionFileName}`,
-                    shared: `collection variable · ../${collectionFileName}`,
+                    fromCollection: `collection variable · ${join("..", collectionFileName)}`,
+                    shared: `collection variable · ${join("..", collectionFileName)}`,
                 });
             });
 
@@ -349,7 +357,7 @@ describe.each([
                             .map(
                                 ({ labelDetails }) => labelDetails?.description,
                             ),
-                    ).toEqual([`../other.${extension}`]);
+                    ).toEqual([join("..", `other.${extension}`)]);
                 },
             );
 
@@ -368,7 +376,7 @@ describe.each([
                     result
                         ?.filter(({ label }) => label == "name")
                         .map(({ labelDetails }) => labelDetails?.description),
-                ).toEqual([`../other.${extension}`, "Env 'dev'"]);
+                ).toEqual([join("..", `other.${extension}`), "Env 'dev'"]);
             });
 
             it("only offers the collection variable if another request sets a global variable of the same name", async () => {
@@ -387,7 +395,7 @@ describe.each([
                         ?.filter(({ label }) => label == "name")
                         .map(({ labelDetails }) => labelDetails?.description),
                 ).toEqual([
-                    `collection variable · ../../${collectionFileName}`,
+                    `collection variable · ${collectionSettingsFromRequest}`,
                 ]);
             });
 
@@ -405,7 +413,7 @@ describe.each([
                 const items = result?.filter(({ label }) => label == "name");
                 expect(items).toHaveLength(1);
                 expect(items?.[0].detail).toBe(
-                    `Overrides the collection variable in ../../${collectionFileName}.`,
+                    `Overrides the collection variable in ${collectionSettingsFromRequest}.`,
                 );
             });
 
@@ -431,7 +439,7 @@ describe.each([
                                 labelDetails?.description == "Env 'dev'",
                         )?.detail,
                     ).toBe(
-                        `Overrides the collection variable in ../../${collectionFileName}.`,
+                        `Overrides the collection variable in ${collectionSettingsFromRequest}.`,
                     );
                 });
 
@@ -447,7 +455,7 @@ describe.each([
                     );
                     expect(items).toHaveLength(1);
                     expect(items?.[0].detail).toBe(
-                        `Overrides the collection variable in ../../${collectionFileName} and the global environment variable.`,
+                        `Overrides the collection variable in ${collectionSettingsFromRequest} and the global environment variable.`,
                     );
                 });
 
@@ -660,8 +668,8 @@ describe.each([
                     [
                         `| \`.\` | request | \`${requestVarsSection}\` | &#x2611; |`,
                         `| \`${folderFileName}\` | folder | \`${settingsVarsSection}\` | overridden |`,
-                        `| \`../${folderFileName}\` | folder | \`${settingsVarsSection}\` | overridden |`,
-                        `| \`../../${collectionFileName}\` | collection | \`${settingsVarsSection}\` | overridden |`,
+                        `| \`${outerFolderSettings}\` | folder | \`${settingsVarsSection}\` | overridden |`,
+                        `| \`${collectionSettingsFromRequest}\` | collection | \`${settingsVarsSection}\` | overridden |`,
                     ].join("\n"),
                 );
                 expect(
@@ -734,7 +742,7 @@ describe.each([
                 const text = hover([], [collection()], { brunoWorkspace });
 
                 expect(text).toContain(
-                    `_Overridden by the collection variable in \`../../${collectionFileName}\`._`,
+                    `_Overridden by the collection variable in \`${collectionSettingsFromRequest}\`._`,
                 );
                 expect(text).toContain("| &#x2611; |");
             });
@@ -804,7 +812,7 @@ describe.each([
                     "_Depends on the selected environment._",
                 );
                 expect(text).toContain(
-                    `_Overridden by the collection variable in \`../../${collectionFileName}\`._`,
+                    `_Overridden by the collection variable in \`${collectionSettingsFromRequest}\`._`,
                 );
             });
 
@@ -844,12 +852,12 @@ describe.each([
                     [
                         "a folder variable",
                         () => folder(),
-                        `the folder variable in \`outer/inner/${folderFileName}\``,
+                        `the folder variable in \`${join("outer", "inner", folderFileName)}\``,
                     ],
                     [
                         "a request variable",
                         () => request(requestPath, ["name"]),
-                        `the request variable in \`outer/inner/request.${extension}\``,
+                        `the request variable in \`${join("outer", "inner", `request.${extension}`)}\``,
                     ],
                 ])(
                     "mentions that %s can override the collection variable",
@@ -873,7 +881,7 @@ describe.each([
                     ]);
 
                     expect(text).toContain(
-                        `${noteForDescendants} requests, e.g. by the folder variable in \`inner/${folderFileName}\`._`,
+                        `${noteForDescendants} requests, e.g. by the folder variable in \`${join("inner", folderFileName)}\`._`,
                     );
                 });
 
