@@ -1,0 +1,1 @@
+- Fix an issue that caused `@description` annotations containing a colon (e.g. a URL) in `.bru` dictionary blocks to be treated as fields, which led to false diagnostics and wrong highlighting.

@@ -286,6 +286,116 @@ describe("parseDictionaryBlock", () => {
         });
     });
 
+    it("parses single line descriptions that contain a colon as descriptions", () => {
+        const blockContent = `block {
+  @description('https://example.com/first')
+  first: 1
+  @description("see: docs")
+  second: 2
+}`;
+        const docHelper = new TextDocumentHelper(blockContent);
+        const result = parseDictionaryBlock(
+            { docHelper, firstContentLine: 1, lastContentLine: 4 },
+            {
+                supportsDescriptions: true,
+                supportsMultiLineValues: true,
+                supportsTypeAnnotations: true,
+            },
+        );
+
+        expect(result).toBeDefined();
+        const { content } = result!;
+
+        expect(content).toHaveLength(4);
+        expect(content).toContainEqual({
+            range: new Range(
+                new Position(1, 2),
+                new Position(
+                    1,
+                    2 + "@description('https://example.com/first')".length,
+                ),
+            ),
+        });
+        expect(content).toContainEqual({
+            disabled: false,
+            key: "first",
+            keyRange: getRangeForKey(2, "first", 2),
+            value: "1",
+            valueRange: getRangeForSingleLineValue(2, "first", "1", 2),
+        });
+        expect(content).toContainEqual({
+            range: new Range(
+                new Position(3, 2),
+                new Position(3, 2 + '@description("see: docs")'.length),
+            ),
+        });
+        expect(content).toContainEqual({
+            disabled: false,
+            key: "second",
+            keyRange: getRangeForKey(4, "second", 2),
+            value: "2",
+            valueRange: getRangeForSingleLineValue(4, "second", "2", 2),
+        });
+    });
+
+    it("parses a multiline description with a colon in its opening line as a description", () => {
+        const blockContent = `block {
+  @description('''see: docs
+  https://example.com
+  ''')
+  first: 1
+}`;
+        const docHelper = new TextDocumentHelper(blockContent);
+        const result = parseDictionaryBlock(
+            { docHelper, firstContentLine: 1, lastContentLine: 4 },
+            {
+                supportsDescriptions: true,
+                supportsMultiLineValues: true,
+                supportsTypeAnnotations: true,
+            },
+        );
+
+        expect(result).toBeDefined();
+        const { content } = result!;
+
+        expect(content).toHaveLength(2);
+        expect(isDictionaryBlockDescription(content[0])).toBe(true);
+        expect(content[0]).toMatchObject({
+            range: new Range(
+                new Position(1, "  @description(".length),
+                new Position(3, "  '''".length),
+            ),
+        });
+        expect(content[1]).toEqual({
+            disabled: false,
+            key: "first",
+            keyRange: getRangeForKey(4, "first", 2),
+            value: "1",
+            valueRange: getRangeForSingleLineValue(4, "first", "1", 2),
+        });
+    });
+
+    it("parses a description with a colon as a field if the block does not support descriptions", () => {
+        const blockContent = `block {
+  @description('https://example.com')
+}`;
+        const docHelper = new TextDocumentHelper(blockContent);
+        const result = parseDictionaryBlock(
+            { docHelper, firstContentLine: 1, lastContentLine: 1 },
+            {
+                supportsDescriptions: false,
+                supportsMultiLineValues: true,
+                supportsTypeAnnotations: true,
+            },
+        );
+
+        expect(result).toBeDefined();
+        const { content } = result!;
+
+        expect(content).toHaveLength(1);
+        expect(isDictionaryBlockSimpleField(content[0])).toBe(true);
+    });
+
     it("parses a dictionary block with a multiline description with invalid text in opening and closing line", () => {
         const blockContent = `block {
   @description(''' first line

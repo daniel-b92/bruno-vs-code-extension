@@ -269,6 +269,43 @@ describe("Bru syntax highlighting", () => {
         );
     });
 
+    describe("descriptions in dictionary blocks", () => {
+        it.each([
+            "@description('https://example.com/first')",
+            '@description("see: docs")',
+        ])("highlights '%s' as a description, not as a field", async (line) => {
+            const tokens = await getTokensOfLine(
+                ["vars {", `  ${line}`, "  first: 1", "}"],
+                1,
+            );
+
+            expect(
+                tokens.find(({ text }) => text == "@description")?.scopes,
+            ).toContain("keyword.control.bru");
+            tokens.forEach(({ scopes }) => {
+                expect(scopes).not.toContain("entity.name.tag.bru");
+            });
+        });
+
+        it("highlights a multiline description with a colon in its opening line as a description", async () => {
+            const lines = [
+                "vars {",
+                "  @description('''see: docs",
+                "  more text",
+                "  ''')",
+                "  first: 1",
+                "}",
+            ];
+
+            expect(await getScopesOfToken(lines, 1, "@description")).toContain(
+                "keyword.control.bru",
+            );
+            expect(await getScopesOfToken(lines, 4, "first")).toContain(
+                "entity.name.tag.bru",
+            );
+        });
+    });
+
     describe("secret variables in `vars:secret` blocks", () => {
         it.each(["a", "ab", "my secret"])(
             "highlights the name '%s' as a tag",
