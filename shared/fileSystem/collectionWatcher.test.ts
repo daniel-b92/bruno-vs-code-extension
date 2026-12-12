@@ -1,10 +1,16 @@
-import { describe, it, expect, afterEach } from "@jest/globals";
+import { describe, it, expect, afterEach, jest } from "@jest/globals";
 import { Evt } from "evt";
 import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { CollectionWatcher, FileChangedEvent, normalizePath } from "..";
 import { useTemporaryDirectories, waitUntil } from "../_testingUtils";
 import { getBrunoWorkspacePathKind } from "../fileSystemCache/internal/brunoWorkspaces/brunoWorkspacePaths";
+
+// The events of the watcher usually arrive after ~350 ms (mostly its debounce of 300 ms).
+// On Windows under load (e.g. many parallel tests that use the file system), they took up to ~11 s in CI.
+const watcherEventTimeoutInMs = 15_000;
+// Must exceed the timeout for waiting, so that its error message is shown instead of the generic Jest timeout.
+jest.setTimeout(20_000);
 
 const disposables: { dispose: () => void }[] = [];
 
@@ -54,10 +60,14 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
             "environments/prod.yml",
             "workspace.yml",
         ].map((path) => normalizePath(join(folder, path)));
-        await waitUntil(() =>
-            expectedPaths.every((expected) =>
-                reportedPaths.some((path) => normalizePath(path) == expected),
-            ),
+        await waitUntil(
+            () =>
+                expectedPaths.every((expected) =>
+                    reportedPaths.some(
+                        (path) => normalizePath(path) == expected,
+                    ),
+                ),
+            watcherEventTimeoutInMs,
         );
         expect(
             [
@@ -86,8 +96,9 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         await writeFile(join(folder, "environments/dev.yml"), "name: dev\n");
 
         const expected = normalizePath(join(folder, "environments/dev.yml"));
-        await waitUntil(() =>
-            reportedPaths.some((path) => normalizePath(path) == expected),
+        await waitUntil(
+            () => reportedPaths.some((path) => normalizePath(path) == expected),
+            watcherEventTimeoutInMs,
         );
     });
 
@@ -119,7 +130,10 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         // The change in the watched folder is the signal that events of the stopped one would have arrived as well.
         await writeFile(join(stoppedFolder, ".env"), "KEY=1\n");
         await writeFile(join(folder, ".env"), "KEY=1\n");
-        await waitUntil(() => reportedPaths.length > 0);
+        await waitUntil(
+            () => reportedPaths.length > 0,
+            watcherEventTimeoutInMs,
+        );
 
         expect(reportedPaths.map((path) => normalizePath(path))).toEqual([
             normalizePath(join(folder, ".env")),
