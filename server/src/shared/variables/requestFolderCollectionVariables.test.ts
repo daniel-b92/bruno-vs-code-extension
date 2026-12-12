@@ -11,6 +11,7 @@ import {
     createBrunoWorkspace,
     createEnvironmentFile,
     getHoverText,
+    absolutePath,
 } from "@global_shared/_testingUtils";
 import {
     CURSOR,
@@ -29,9 +30,9 @@ describe.each([
 ])(
     "request, folder and collection variables in {{...}} of %s collections",
     (format, extension, collectionFileName, folderFileName) => {
-        const outerPath = "/collection/outer";
-        const innerPath = "/collection/outer/inner";
-        const requestPath = `${innerPath}/request.${extension}`;
+        const outerPath = absolutePath("collection/outer");
+        const innerPath = absolutePath("collection/outer/inner");
+        const requestPath = join(innerPath, `request.${extension}`);
         // Relative paths from the request, as they are shown to the user.
         const outerFolderSettings = join("..", folderFileName);
         const collectionSettingsFromRequest = join(
@@ -53,7 +54,7 @@ describe.each([
         });
 
         const ancestors = () => [
-            directory("/collection", collectionFileName, [
+            directory(absolutePath("collection"), collectionFileName, [
                 "fromCollection",
                 "shared",
                 { disabled: "disabledInCollection" },
@@ -250,7 +251,7 @@ describe.each([
                     requestWithPostResponseVariable("{{inPostResponse}}"),
                     toTestFile({
                         item: new BrunoRequestFile(
-                            `${innerPath}/last.${extension}`,
+                            join(innerPath, `last.${extension}`),
                             3,
                         ),
                         content:
@@ -270,7 +271,7 @@ describe.each([
                     format,
                     settingsFile(
                         new BrunoFolderSettingsFile(
-                            `${outerPath}/${folderFileName}`,
+                            join(outerPath, `${folderFileName}`),
                         ),
                         ["unsaved"],
                     ),
@@ -290,7 +291,7 @@ describe.each([
                     format,
                     settingsFile(
                         new BrunoCollectionSettingsFile(
-                            `/collection/${collectionFileName}`,
+                            absolutePath(`collection/${collectionFileName}`),
                         ),
                         ["own"],
                     ),
@@ -344,9 +345,11 @@ describe.each([
                     const result = await completionsInUrl(
                         [],
                         [
-                            directory("/collection", collectionFileName, [
-                                "name",
-                            ]),
+                            directory(
+                                absolutePath("collection"),
+                                collectionFileName,
+                                ["name"],
+                            ),
                             ...otherRequestWithScript(code),
                         ],
                     );
@@ -383,7 +386,11 @@ describe.each([
                 const result = await completionsInUrl(
                     [],
                     [
-                        directory("/collection", collectionFileName, ["name"]),
+                        directory(
+                            absolutePath("collection"),
+                            collectionFileName,
+                            ["name"],
+                        ),
                         ...otherRequestWithScript(
                             'bru.setGlobalEnvVar("name", "x");',
                         ),
@@ -403,10 +410,11 @@ describe.each([
                 const result = await completionsInUrl(
                     ["name", "name"],
                     [
-                        directory("/collection", collectionFileName, [
-                            "name",
-                            "name",
-                        ]),
+                        directory(
+                            absolutePath("collection"),
+                            collectionFileName,
+                            ["name", "name"],
+                        ),
                     ],
                 );
 
@@ -419,7 +427,9 @@ describe.each([
 
             describe("with environment variables of the same name", () => {
                 const collectionVariable = () =>
-                    directory("/collection", collectionFileName, ["name"]);
+                    directory(absolutePath("collection"), collectionFileName, [
+                        "name",
+                    ]);
                 const devEnvironment = () => environment("dev", ["name"]);
 
                 it("offers the environment variable instead of a collection variable that the configured environment overrides", async () => {
@@ -649,7 +659,9 @@ describe.each([
         describe("hovers", () => {
             const devEnvironment = () => environment("dev", ["name"]);
             const collection = () =>
-                directory("/collection", collectionFileName, ["name"]);
+                directory(absolutePath("collection"), collectionFileName, [
+                    "name",
+                ]);
             const folder = () => directory(innerPath, folderFileName, ["name"]);
 
             it("lists all definitions and marks the request variable as used", () => {
@@ -834,7 +846,7 @@ describe.each([
                 const collectionSettings = () =>
                     settingsFile(
                         new BrunoCollectionSettingsFile(
-                            `/collection/${collectionFileName}`,
+                            absolutePath(`collection/${collectionFileName}`),
                         ),
                         ["name"],
                         `{{na${CURSOR}me}}`,
@@ -842,7 +854,7 @@ describe.each([
                 const folderSettings = () =>
                     settingsFile(
                         new BrunoFolderSettingsFile(
-                            `${outerPath}/${folderFileName}`,
+                            join(outerPath, `${folderFileName}`),
                         ),
                         ["name"],
                         `{{na${CURSOR}me}}`,
@@ -919,7 +931,7 @@ describe.each([
                         [],
                         [
                             collection(),
-                            request(`${innerPath}/other.${extension}`, [
+                            request(join(innerPath, `other.${extension}`), [
                                 "name",
                             ]),
                         ],
@@ -1074,7 +1086,7 @@ describe.each([
             return {
                 item: new CollectionDirectory(
                     path,
-                    `${path}/${settingsFileName}`,
+                    join(path, settingsFileName),
                 ),
                 content: settingsContent(variables),
             };
@@ -1143,7 +1155,7 @@ describe.each([
                 directory(innerPath, folderFileName, []),
                 toTestFile({
                     item: new BrunoRequestFile(
-                        `${innerPath}/other.${extension}`,
+                        join(innerPath, `other.${extension}`),
                         1,
                     ),
                     content: scriptContent(code),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
-import { join, relative } from "path";
+import { basename, join, relative, sep } from "path";
 import {
     BrunoCollectionSettingsFile,
     BrunoFolderSettingsFile,
@@ -11,14 +11,17 @@ import {
     Position,
     Range,
 } from "@global_shared";
-import { createCollectionWithItems } from "@global_shared/_testingUtils";
+import {
+    absolutePath,
+    createCollectionWithItems,
+} from "@global_shared/_testingUtils";
 import { TypedCollectionItemProvider } from "@shared";
 import {
     getEditsForRunRequestPaths,
     PathRename,
 } from "./getEditsForRunRequestPaths";
 
-const root = join("/", "collection");
+const root = absolutePath("collection");
 
 describe("getEditsForRunRequestPaths", () => {
     describe.each([
@@ -159,11 +162,11 @@ describe("getEditsForRunRequestPaths", () => {
         });
 
         it.each([
-            ["the collection root", join(root), join("/", "renamed"), false],
+            ["the collection root", root, absolutePath("renamed"), false],
             [
                 "a move into another collection",
                 join(root, "users"),
-                join("/", "other", "users"),
+                absolutePath("other", "users"),
                 false,
             ],
             [
@@ -397,7 +400,7 @@ runtime:
                 collection,
                 [renameOf("b/b.bru", "b/0010_b.bru")],
                 async (path) =>
-                    relative(root, path) == "b/caller.bru"
+                    relativeToRoot(path) == "b/caller.bru"
                         ? requestFile(format, call("b/b"))
                         : undefined,
                 undefined,
@@ -419,7 +422,7 @@ runtime:
                 [
                     {
                         sourcePath: join(root, "a"),
-                        targetPath: join("/", "other-collection", "a"),
+                        targetPath: absolutePath("other-collection", "a"),
                         isFile: false,
                     },
                 ],
@@ -465,7 +468,7 @@ async function getEdits(
                         ({ isFile, sourcePath }) =>
                             isFile &&
                             !(
-                                relative(root, sourcePath) in
+                                relativeToRoot(sourcePath) in
                                 filesByRelativePath
                             ),
                     )
@@ -479,14 +482,19 @@ async function getEdits(
     return await getEditsForRunRequestPaths(
         collection,
         renames,
-        async (path) => filesByRelativePath[relative(root, path)],
+        async (path) => filesByRelativePath[relativeToRoot(path)],
         log ? ({ info: log } as never) : undefined,
         { previousRenames },
     );
 }
 
+/** The path relative to the collection root with `/` as separator, like the keys of the file contents. */
+function relativeToRoot(path: string) {
+    return relative(root, path).split(sep).join("/");
+}
+
 function createItem(path: string, extension: string): CollectionItem {
-    const name = path.substring(path.lastIndexOf("/") + 1);
+    const name = basename(path);
 
     if (name == "collection.bru" || name == "opencollection.yml") {
         return new BrunoCollectionSettingsFile(path);
@@ -506,7 +514,7 @@ function summarize(
 ) {
     return sortedSummary(
         edits.map(({ filePath, newText }) => [
-            relative(root, filePath),
+            relativeToRoot(filePath),
             newText,
         ]),
     );

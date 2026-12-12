@@ -16,6 +16,7 @@ import {
     applyCompletionItem,
     createCollectionWithItems,
     createItemProviderStub,
+    absolutePath,
 } from "@global_shared/_testingUtils";
 import {
     CancellationToken,
@@ -28,10 +29,10 @@ import { TypedCollectionItemProvider } from "../../shared";
 import { YamlFormatDiagnosticsProvider } from "../yamlFormatDiagnosticsProvider";
 import { handleCompletionRequest } from "./handleCompletionRequest";
 
-const requestPath = "/collection/request.yml";
-const environmentPath = "/collection/environments/Dev.yml";
-const folderSettingsPath = "/collection/folder/folder.yml";
-const collectionSettingsPath = "/collection/opencollection.yml";
+const requestPath = absolutePath("collection/request.yml");
+const environmentPath = absolutePath("collection/environments/Dev.yml");
+const folderSettingsPath = absolutePath("collection/folder/folder.yml");
+const collectionSettingsPath = absolutePath("collection/opencollection.yml");
 
 describe("handleCompletionRequest for yaml files", () => {
     describe("key completions", () => {
@@ -180,7 +181,7 @@ describe("handleCompletionRequest for yaml files", () => {
                 requestPath,
                 "http:\n  method: GET\n",
                 new Position(2, 0),
-                [new BrunoRequestFile("/collection/other.yml", 4)],
+                [new BrunoRequestFile(absolutePath("collection/other.yml"), 4)],
             );
 
             expect(
@@ -378,7 +379,7 @@ describe("handleCompletionRequest for yaml files", () => {
                 requestPath,
                 "info:\n  \n",
                 new Position(1, 2),
-                [new BrunoRequestFile("/collection/other.yml", 1)],
+                [new BrunoRequestFile(absolutePath("collection/other.yml"), 1)],
             );
 
             expect(result?.[0]).toMatchObject({
@@ -434,7 +435,7 @@ describe("handleCompletionRequest for yaml files", () => {
                 requestPath,
                 "info:\n  name: Foo\n  type: http\n  seq: \n",
                 new Position(3, 7),
-                [new BrunoRequestFile("/collection/other.yml", 4)],
+                [new BrunoRequestFile(absolutePath("collection/other.yml"), 4)],
             );
 
             expect(result?.map(({ label }) => label)).toEqual(["5"]);
@@ -765,7 +766,7 @@ describe("handleCompletionRequest for yaml files", () => {
         describe("diagnostics after applying the completion", () => {
             const provider = new YamlFormatDiagnosticsProvider(
                 createItemProviderStub<TypedCollectionItemProvider>(
-                    "/collection",
+                    absolutePath("collection"),
                     CollectionFormat.Yaml,
                 ),
             );
@@ -890,7 +891,12 @@ describe("handleCompletionRequest for yaml files", () => {
             requestPath,
             "info:\n  name: Foo\n  tags:\n    - a\n    - \n",
             new Position(4, 6),
-            [new BrunoRequestFile("/collection/other.yml", 1, ["a", "b"])],
+            [
+                new BrunoRequestFile(absolutePath("collection/other.yml"), 1, [
+                    "a",
+                    "b",
+                ]),
+            ],
         );
 
         expect(result?.map(({ label }) => label)).toEqual(["b"]);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
-import { join } from "path";
+import { absolutePath } from "@global_shared/_testingUtils";
 import { getPathAfterRenames } from "./getEditsForRunRequestPaths";
 import { getPathDepth } from "./applyRenamesToPath";
 
@@ -65,5 +65,5 @@ describe("getPathDepth", () => {
 
 /** The given path within a collection root. */
 function p(path: string) {
-    return join("/", "collection", path);
+    return absolutePath("collection", path);
 }

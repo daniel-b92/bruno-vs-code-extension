@@ -5,15 +5,18 @@ import {
     CollectionFormat,
     TextDocumentHelper,
 } from "@global_shared";
-import { createCollectionWithItems } from "@global_shared/_testingUtils";
+import {
+    createCollectionWithItems,
+    absolutePath,
+} from "@global_shared/_testingUtils";
 import { Position, Range, SymbolKind } from "vscode-languageserver";
 import { handleDocumentSymbolRequest } from "./handleDocumentSymbolRequest";
 
 describe("Bru document symbols", () => {
-    const requestPath = "/collection/task.bru";
-    const folderPath = "/collection/tasks/folder.bru";
-    const settingsPath = "/collection/collection.bru";
-    const environmentPath = "/collection/environments/dev.bru";
+    const requestPath = absolutePath("collection/task.bru");
+    const folderPath = absolutePath("collection/tasks/folder.bru");
+    const settingsPath = absolutePath("collection/collection.bru");
+    const environmentPath = absolutePath("collection/environments/dev.bru");
     const { collection } = createCollectionWithItems(
         [
             new BrunoRequestFile(requestPath),
@@ -118,7 +121,7 @@ describe("Bru document symbols", () => {
         expect(
             handleDocumentSymbolRequest(
                 doc,
-                "/collection/unknown.bru",
+                absolutePath("collection/unknown.bru"),
                 collection,
             ),
         ).toEqual([]);

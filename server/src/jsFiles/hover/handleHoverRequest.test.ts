@@ -7,6 +7,7 @@ import {
     createCollectionWithEnvironments,
     createCollectionWithTenantAndFolderVariables,
     getHoverText,
+    absolutePath,
 } from "@global_shared/_testingUtils";
 import { getJsBaseRequest } from "../../shared/_testingUtils/languageRequestTestUtils";
 import {
@@ -60,7 +61,7 @@ describe("handleHoverRequest for JS files", () => {
             const result = handleHoverRequest({
                 baseRequest: getBaseRequest(
                     `bru.${functionName}("tenant")`,
-                    "/collection/lib/script.js",
+                    absolutePath("collection/lib/script.js"),
                 ),
                 collection: createCollectionWithTenantAndFolderVariables(),
                 itemProvider: {} as TypedCollectionItemProvider,
@@ -76,7 +77,7 @@ describe("handleHoverRequest for JS files", () => {
         const result = handleHoverRequest({
             baseRequest: getBaseRequest(
                 'bru.getCollectionVar("folderVar")',
-                "/collection/lib/script.js",
+                absolutePath("collection/lib/script.js"),
             ),
             collection: createCollectionWithTenantAndFolderVariables(),
             itemProvider: {} as TypedCollectionItemProvider,

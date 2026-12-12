@@ -9,6 +9,7 @@ import {
     createBrunoWorkspace,
     createEnvironmentFile,
     getHoverText,
+    absolutePath,
 } from "@global_shared/_testingUtils";
 import {
     CURSOR,
@@ -389,8 +390,8 @@ function hover(
 function collection(variables: string[]): TestFile {
     return {
         item: new CollectionDirectory(
-            "/collection",
-            "/collection/collection.bru",
+            absolutePath("collection"),
+            absolutePath("collection/collection.bru"),
         ),
         content: `vars:pre-request {\n${toFields(variables)}}\n`,
     };
@@ -399,8 +400,8 @@ function collection(variables: string[]): TestFile {
 function folder(variables: string[]): TestFile {
     return {
         item: new CollectionDirectory(
-            "/collection/folder",
-            "/collection/folder/folder.bru",
+            absolutePath("collection/folder"),
+            absolutePath("collection/folder/folder.bru"),
         ),
         content: `vars:pre-request {\n${toFields(variables)}}\n`,
     };
@@ -408,7 +409,9 @@ function folder(variables: string[]): TestFile {
 
 function request(variables: string[]) {
     return toTestFile({
-        item: new BrunoRequestFile("/collection/folder/request.bru"),
+        item: new BrunoRequestFile(
+            absolutePath("collection/folder/request.bru"),
+        ),
         content: `vars:pre-request {\n${toFields(variables)}}\n`,
     });
 }
