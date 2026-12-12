@@ -11,6 +11,7 @@ import {
     createRequestFileItem as file,
     createTestTree,
     testTreeRoot as root,
+    inTestTreeRoot,
 } from "../../../_testingUtils";
 import { setStatusForDescendantItems } from "./setStatusForDescendantItems";
 
@@ -20,23 +21,23 @@ describe("setStatusForDescendantItems", () => {
     it("marks failed files and their directories as failed and all other items as passed", async () => {
         const { statuses, run } = await setStatuses(
             [
-                dir("/collection/folder"),
-                file("/collection/folder/failed.bru"),
-                file("/collection/folder/passed.bru"),
-                file("/collection/other.bru"),
+                dir(inTestTreeRoot("folder")),
+                file(inTestTreeRoot("folder/failed.bru")),
+                file(inTestTreeRoot("folder/passed.bru")),
+                file(inTestTreeRoot("other.bru")),
             ],
             ["folder/failed.bru"],
         );
 
         expect(statuses).toEqual({
-            "/collection/folder": "failed",
-            "/collection/folder/failed.bru": "failed",
-            "/collection/folder/passed.bru": "passed",
-            "/collection/other.bru": "passed",
+            [inTestTreeRoot("folder")]: "failed",
+            [inTestTreeRoot("folder/failed.bru")]: "failed",
+            [inTestTreeRoot("folder/passed.bru")]: "passed",
+            [inTestTreeRoot("other.bru")]: "passed",
         });
         expect(getFailureMessages(run)).toEqual({
-            "/collection/folder": "A test in the directory failed.",
-            "/collection/folder/failed.bru":
+            [inTestTreeRoot("folder")]: "A test in the directory failed.",
+            [inTestTreeRoot("folder/failed.bru")]:
                 expect.stringContaining("error: Failure"),
         });
     });
@@ -44,50 +45,53 @@ describe("setStatusForDescendantItems", () => {
     it("does not mark a directory as failed, whose name is only a prefix of the failed directory", async () => {
         const { statuses } = await setStatuses(
             [
-                dir("/collection/user"),
-                file("/collection/user/get.bru"),
-                dir("/collection/users"),
-                file("/collection/users/get.bru"),
+                dir(inTestTreeRoot("user")),
+                file(inTestTreeRoot("user/get.bru")),
+                dir(inTestTreeRoot("users")),
+                file(inTestTreeRoot("users/get.bru")),
             ],
             ["users/get.bru"],
         );
 
         expect(statuses).toEqual({
-            "/collection/user": "passed",
-            "/collection/user/get.bru": "passed",
-            "/collection/users": "failed",
-            "/collection/users/get.bru": "failed",
+            [inTestTreeRoot("user")]: "passed",
+            [inTestTreeRoot("user/get.bru")]: "passed",
+            [inTestTreeRoot("users")]: "failed",
+            [inTestTreeRoot("users/get.bru")]: "failed",
         });
     });
 
     it("only marks the reported file as failed, if the names of other files contain its path", async () => {
         const { statuses } = await setStatuses(
             [
-                file("/collection/metadata.bru"),
-                dir("/collection/folder"),
-                file("/collection/folder/data.bru"),
-                file("/collection/data.bru"),
+                file(inTestTreeRoot("metadata.bru")),
+                dir(inTestTreeRoot("folder")),
+                file(inTestTreeRoot("folder/data.bru")),
+                file(inTestTreeRoot("data.bru")),
             ],
             ["data.bru"],
         );
 
         expect(statuses).toEqual({
-            "/collection/metadata.bru": "passed",
-            "/collection/folder": "passed",
-            "/collection/folder/data.bru": "passed",
-            "/collection/data.bru": "failed",
+            [inTestTreeRoot("metadata.bru")]: "passed",
+            [inTestTreeRoot("folder")]: "passed",
+            [inTestTreeRoot("folder/data.bru")]: "passed",
+            [inTestTreeRoot("data.bru")]: "failed",
         });
     });
 
     it("marks all items as skipped if there is no report file", async () => {
         const { statuses, items, run } = await setStatuses(
-            [dir("/collection/folder"), file("/collection/folder/a.bru")],
+            [
+                dir(inTestTreeRoot("folder")),
+                file(inTestTreeRoot("folder/a.bru")),
+            ],
             undefined,
         );
 
         expect(statuses).toEqual({
-            "/collection/folder": "skipped",
-            "/collection/folder/a.bru": "skipped",
+            [inTestTreeRoot("folder")]: "skipped",
+            [inTestTreeRoot("folder/a.bru")]: "skipped",
         });
         expect(items.map(({ busy }) => busy)).toEqual([false, false]);
         expect(run.appendOutput).toHaveBeenCalled();
@@ -95,11 +99,11 @@ describe("setStatusForDescendantItems", () => {
 
     it("marks all items as skipped if the report does not have any entry", async () => {
         const { statuses } = await setStatuses(
-            [file("/collection/a.bru")],
+            [file(inTestTreeRoot("a.bru"))],
             "emptyReport",
         );
 
-        expect(statuses).toEqual({ "/collection/a.bru": "skipped" });
+        expect(statuses).toEqual({ [inTestTreeRoot("a.bru")]: "skipped" });
     });
 
     /**

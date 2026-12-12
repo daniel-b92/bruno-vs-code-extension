@@ -1,6 +1,6 @@
 import { describe, it, expect } from "@jest/globals";
 import { basename, join } from "path";
-import { useTemporaryDirectories } from "../../_testingUtils";
+import { absolutePath, useTemporaryDirectories } from "../../_testingUtils";
 import { CollectionFormat } from "../../baseModel/interfaces";
 import { CollectionDirectory } from "../../baseModel/collectionDirectory";
 import { NonBrunoFile } from "../../baseModel/files/nonBrunoFile";
@@ -164,7 +164,7 @@ describe("getAllCollectionRootDirectories", () => {
 });
 
 describe("isCollectionRootFile", () => {
-    const root = join("/workspace", "collection");
+    const root = absolutePath("workspace", "collection");
 
     it.each([
         [CollectionFormat.Bru, "bruno.json"],

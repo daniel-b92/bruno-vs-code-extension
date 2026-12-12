@@ -3,6 +3,7 @@ import { CollectionFormat } from "../../../../../baseModel/interfaces";
 import {
     createBrunoWorkspace,
     createCollectionWithEnvironments,
+    absolutePath,
 } from "../../../../../_testingUtils";
 import { getMatchingDefinitionsFromEnvFiles } from "./getMatchingDefinitionsFromEnvFiles";
 
@@ -52,7 +53,7 @@ describe("getMatchingDefinitionsFromEnvFiles", () => {
 
         expect(result).toEqual([
             expect.objectContaining({
-                file: "/collection/environments/Base.bru",
+                file: absolutePath("collection/environments/Base.bru"),
                 isConfiguredEnv: false,
                 inheritedByEnvironmentName: "Dev",
             }),
@@ -79,7 +80,7 @@ describe("getMatchingDefinitionsFromEnvFiles", () => {
 
         expect(result).toEqual([
             expect.objectContaining({
-                file: "/collection/environments/Other.bru",
+                file: absolutePath("collection/environments/Other.bru"),
                 isConfiguredEnv: false,
                 inheritedByEnvironmentName: undefined,
             }),
@@ -138,12 +139,12 @@ describe("getMatchingDefinitionsFromEnvFiles", () => {
             })),
         ).toEqual([
             {
-                file: "/workspace/environments/dev.yml",
+                file: absolutePath("workspace/environments/dev.yml"),
                 values: [{ value: "dev-token", secret: undefined }],
                 isConfiguredEnv: false,
             },
             {
-                file: "/workspace/environments/prod.yml",
+                file: absolutePath("workspace/environments/prod.yml"),
                 values: [{ value: "", secret: true }],
                 isConfiguredEnv: false,
             },
@@ -166,7 +167,7 @@ describe("getMatchingDefinitionsFromEnvFiles", () => {
 
         expect(result).toEqual([
             expect.objectContaining({
-                file: "/workspace/environments/base.yml",
+                file: absolutePath("workspace/environments/base.yml"),
                 inheritedByEnvironmentName: "dev",
             }),
         ]);

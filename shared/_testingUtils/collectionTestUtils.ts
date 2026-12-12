@@ -8,6 +8,8 @@ import { getItemTypeForParsing } from "../fileSystemCache/internal/getAdditional
 import { CollectionDirectory } from "../baseModel/collectionDirectory";
 import { BrunoEnvironmentFile } from "../baseModel/files/brunoEnvironmentFile";
 import { getDummyRange } from "./documentTestUtils";
+import { absolutePath } from "./pathTestUtils";
+import { join } from "path";
 
 export interface CollectionOptions {
     /** If set, the collection has a `.env` file in its root directory with these keys. */
@@ -36,10 +38,14 @@ export interface BrunoWorkspaceOptions {
 export function createEnvironmentFile(
     { name, extends: extendsName, variables = [] }: EnvironmentFileOptions,
     format: CollectionFormat,
-    rootDirectory = "/collection",
+    rootDirectory = absolutePath("collection"),
 ) {
     return new BrunoEnvironmentFile(
-        `${rootDirectory}/environments/${name}${getFileExtensionForFormat(format)}`,
+        join(
+            rootDirectory,
+            "environments",
+            `${name}${getFileExtensionForFormat(format)}`,
+        ),
         variables.map(({ key, value, secret }) => ({
             key,
             value: value ?? "",
@@ -53,7 +59,7 @@ export function createEnvironmentFile(
 
 /** Creates a Bruno workspace (not the VS Code workspace) with global environments. Pass it as option to the collection helpers to link it to the collection. */
 export function createBrunoWorkspace({
-    rootDirectory = "/workspace",
+    rootDirectory = absolutePath("workspace"),
     name,
     globalEnvironments = [],
     processEnvKeys,
@@ -62,7 +68,7 @@ export function createBrunoWorkspace({
 
     if (processEnvKeys) {
         workspace.setProcessEnvFile({
-            path: `${rootDirectory}/.env`,
+            path: join(rootDirectory, ".env"),
             variables: processEnvKeys.map((key) => ({
                 key,
                 keyRange: getDummyRange(),
@@ -86,7 +92,7 @@ export function createBrunoWorkspace({
 export function createCollectionWithEnvironments(
     environments: EnvironmentFileOptions[],
     format: CollectionFormat,
-    rootDirectory = "/collection",
+    rootDirectory = absolutePath("collection"),
     { processEnvKeys, brunoWorkspace }: CollectionOptions = {},
 ) {
     // Tests can store arbitrary additional data in the items.
@@ -99,7 +105,7 @@ export function createCollectionWithEnvironments(
 
     if (processEnvKeys) {
         collection.setProcessEnvFile({
-            path: `${rootDirectory}/.env`,
+            path: join(rootDirectory, ".env"),
             variables: processEnvKeys.map((key) => ({
                 key,
                 keyRange: getDummyRange(),
@@ -182,7 +188,7 @@ export interface ParsedCollectionFile {
 export function createCollectionWithParsedFiles<TProvider>(
     files: ParsedCollectionFile[],
     format: CollectionFormat,
-    rootDirectory = "/collection",
+    rootDirectory = absolutePath("collection"),
     options?: CollectionOptions,
 ) {
     const { collection, itemProvider } = createCollectionWithItems<TProvider>(
@@ -236,24 +242,27 @@ export function createCollectionWithParsedFiles<TProvider>(
  * Creates a Bru collection whose settings define the variable `tenant` and whose folder `lib` defines the variable `folderVar`.
  */
 export function createCollectionWithTenantAndFolderVariables() {
+    const root = absolutePath("collection");
+
     return createCollectionWithParsedFiles(
         [
             {
                 item: new CollectionDirectory(
-                    "/collection",
-                    "/collection/collection.bru",
+                    root,
+                    join(root, "collection.bru"),
                 ),
                 content: "vars:pre-request {\n  tenant: acme\n}\n",
             },
             {
                 item: new CollectionDirectory(
-                    "/collection/lib",
-                    "/collection/lib/folder.bru",
+                    join(root, "lib"),
+                    join(root, "lib", "folder.bru"),
                     1,
                 ),
                 content: "vars:pre-request {\n  folderVar: x\n}\n",
             },
         ],
         CollectionFormat.Bru,
+        root,
     ).collection;
 }

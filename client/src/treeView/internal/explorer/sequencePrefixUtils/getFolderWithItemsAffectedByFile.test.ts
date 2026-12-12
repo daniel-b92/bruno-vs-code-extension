@@ -7,14 +7,17 @@ import {
     ItemType,
     NonBrunoSpecificItemType,
 } from "@global_shared";
-import { createItemProviderStub } from "@global_shared/_testingUtils";
+import {
+    absolutePath,
+    createItemProviderStub,
+} from "@global_shared/_testingUtils";
 import { TypedCollectionItemProvider } from "@shared";
 import { getFolderWithItemsAffectedByFile } from "./getFolderWithItemsAffectedByFile";
 
 describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
     "getFolderWithItemsAffectedByFile (%s)",
     (format) => {
-        const root = "/collection";
+        const root = absolutePath("collection");
         const settingsFile = getFolderSettingsFileName(format);
 
         it.each<[string, ItemType, string[], string | undefined]>([

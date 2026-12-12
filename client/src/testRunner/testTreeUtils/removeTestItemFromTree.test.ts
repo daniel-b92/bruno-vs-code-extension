@@ -6,81 +6,82 @@ import {
     createTestTree,
     getTestTreePaths,
     testTreeRoot as root,
+    inTestTreeRoot,
 } from "../../_testingUtils";
 import { removeTestItemFromTree } from "./removeTestItemFromTree";
 
 describe("removeTestItemFromTree", () => {
     it("removes a deleted directory together with its descendants", () => {
         const { controller, collection } = createTestTree([
-            dir("/collection/folder"),
-            file("/collection/folder/a.bru"),
-            file("/collection/b.bru"),
+            dir(inTestTreeRoot("folder")),
+            file(inTestTreeRoot("folder/a.bru")),
+            file(inTestTreeRoot("b.bru")),
         ]);
         // The cache has already dropped the deleted directory and everything in it
-        collection.removeTestItemAndDescendants(dir("/collection/folder"));
+        collection.removeTestItemAndDescendants(dir(inTestTreeRoot("folder")));
 
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf("/collection/folder"),
+            uriOf(inTestTreeRoot("folder")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([
             root,
-            "/collection/b.bru",
+            inTestTreeRoot("b.bru"),
         ]);
     });
 
     it("removes the parent directory when its last test is removed", () => {
         const { controller, collection } = createTestTree([
-            dir("/collection/folder"),
-            file("/collection/folder/a.bru"),
-            file("/collection/b.bru"),
+            dir(inTestTreeRoot("folder")),
+            file(inTestTreeRoot("folder/a.bru")),
+            file(inTestTreeRoot("b.bru")),
         ]);
 
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf("/collection/folder/a.bru"),
+            uriOf(inTestTreeRoot("folder/a.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([
             root,
-            "/collection/b.bru",
+            inTestTreeRoot("b.bru"),
         ]);
     });
 
     it("keeps the parent directory if other tests are left in it", () => {
         const { controller, collection } = createTestTree([
-            dir("/collection/folder"),
-            file("/collection/folder/a.bru"),
-            file("/collection/folder/b.bru"),
+            dir(inTestTreeRoot("folder")),
+            file(inTestTreeRoot("folder/a.bru")),
+            file(inTestTreeRoot("folder/b.bru")),
         ]);
 
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf("/collection/folder/a.bru"),
+            uriOf(inTestTreeRoot("folder/a.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([
             root,
-            "/collection/folder",
-            "/collection/folder/b.bru",
+            inTestTreeRoot("folder"),
+            inTestTreeRoot("folder/b.bru"),
         ]);
     });
 
     it("removes all ancestors that become empty, but not the collection root", () => {
         const { controller, collection } = createTestTree([
-            dir("/collection/outer"),
-            dir("/collection/outer/inner"),
-            file("/collection/outer/inner/a.bru"),
+            dir(inTestTreeRoot("outer")),
+            dir(inTestTreeRoot("outer/inner")),
+            file(inTestTreeRoot("outer/inner/a.bru")),
         ]);
 
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf("/collection/outer/inner/a.bru"),
+            uriOf(inTestTreeRoot("outer/inner/a.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([root]);
@@ -88,22 +89,22 @@ describe("removeTestItemFromTree", () => {
 
     it("stops removing ancestors at the first one that still has other children", () => {
         const { controller, collection } = createTestTree([
-            dir("/collection/outer"),
-            dir("/collection/outer/inner"),
-            file("/collection/outer/inner/a.bru"),
-            file("/collection/outer/b.bru"),
+            dir(inTestTreeRoot("outer")),
+            dir(inTestTreeRoot("outer/inner")),
+            file(inTestTreeRoot("outer/inner/a.bru")),
+            file(inTestTreeRoot("outer/b.bru")),
         ]);
 
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf("/collection/outer/inner/a.bru"),
+            uriOf(inTestTreeRoot("outer/inner/a.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([
             root,
-            "/collection/outer",
-            "/collection/outer/b.bru",
+            inTestTreeRoot("outer"),
+            inTestTreeRoot("outer/b.bru"),
         ]);
     });
 
@@ -117,18 +118,18 @@ describe("removeTestItemFromTree", () => {
 
     it("does nothing for an item that is not part of the tree", () => {
         const { controller, collection } = createTestTree([
-            file("/collection/b.bru"),
+            file(inTestTreeRoot("b.bru")),
         ]);
 
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf("/collection/unknown/c.bru"),
+            uriOf(inTestTreeRoot("unknown/c.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([
             root,
-            "/collection/b.bru",
+            inTestTreeRoot("b.bru"),
         ]);
     });
 });

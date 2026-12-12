@@ -3,6 +3,7 @@ import { CollectionFormat } from "@global_shared";
 import {
     createBrunoWorkspace,
     createCollectionWithEnvironments,
+    absolutePath,
 } from "@global_shared/_testingUtils";
 import { getProcessEnvKeysForCollections } from "./getProcessEnvKeysForCollections";
 
@@ -10,10 +11,14 @@ describe("getProcessEnvKeysForCollections", () => {
     it("returns the keys of the collection first and then the ones of its Bruno workspace", () => {
         const result = getProcessEnvKeysForCollections([
             {
-                collection: getCollection("/ws/a", ["A", "SHARED"], {
-                    processEnvKeys: ["W", "SHARED"],
-                    name: "My workspace",
-                }),
+                collection: getCollection(
+                    absolutePath("ws/a"),
+                    ["A", "SHARED"],
+                    {
+                        processEnvKeys: ["W", "SHARED"],
+                        name: "My workspace",
+                    },
+                ),
             },
         ]);
 
@@ -21,15 +26,21 @@ describe("getProcessEnvKeysForCollections", () => {
             {
                 key: "A",
                 sources: [
-                    { envFilePath: "/ws/a/.env", isBrunoWorkspaceFile: false },
+                    {
+                        envFilePath: absolutePath("ws/a/.env"),
+                        isBrunoWorkspaceFile: false,
+                    },
                 ],
             },
             {
                 key: "SHARED",
                 sources: [
-                    { envFilePath: "/ws/a/.env", isBrunoWorkspaceFile: false },
                     {
-                        envFilePath: "/workspace/.env",
+                        envFilePath: absolutePath("ws/a/.env"),
+                        isBrunoWorkspaceFile: false,
+                    },
+                    {
+                        envFilePath: absolutePath("workspace/.env"),
                         isBrunoWorkspaceFile: true,
                     },
                 ],
@@ -38,7 +49,7 @@ describe("getProcessEnvKeysForCollections", () => {
                 key: "W",
                 sources: [
                     {
-                        envFilePath: "/workspace/.env",
+                        envFilePath: absolutePath("workspace/.env"),
                         isBrunoWorkspaceFile: true,
                     },
                 ],
@@ -49,7 +60,7 @@ describe("getProcessEnvKeysForCollections", () => {
     it("passes the name of the Bruno workspace to the sources of its file", () => {
         const result = getProcessEnvKeysForCollections([
             {
-                collection: getCollection("/ws/a", [], {
+                collection: getCollection(absolutePath("ws/a"), [], {
                     processEnvKeys: ["W"],
                 }),
                 brunoWorkspaceName: "My workspace",
@@ -58,7 +69,7 @@ describe("getProcessEnvKeysForCollections", () => {
 
         expect(result[0].sources).toEqual([
             {
-                envFilePath: "/workspace/.env",
+                envFilePath: absolutePath("workspace/.env"),
                 isBrunoWorkspaceFile: true,
                 brunoWorkspaceName: "My workspace",
             },
@@ -69,14 +80,26 @@ describe("getProcessEnvKeysForCollections", () => {
         const workspace = createBrunoWorkspace({ processEnvKeys: ["W"] });
 
         const [{ sources }] = getProcessEnvKeysForCollections([
-            { collection: getCollection("/ws/a", ["W"], workspace) },
-            { collection: getCollection("/ws/b", ["W"], workspace) },
+            {
+                collection: getCollection(
+                    absolutePath("ws/a"),
+                    ["W"],
+                    workspace,
+                ),
+            },
+            {
+                collection: getCollection(
+                    absolutePath("ws/b"),
+                    ["W"],
+                    workspace,
+                ),
+            },
         ]);
 
         expect(sources.map(({ envFilePath }) => envFilePath)).toEqual([
-            "/ws/a/.env",
-            "/ws/b/.env",
-            "/workspace/.env",
+            absolutePath("ws/a/.env"),
+            absolutePath("ws/b/.env"),
+            absolutePath("workspace/.env"),
         ]);
     });
 
@@ -97,7 +120,7 @@ describe("getProcessEnvKeysForCollections", () => {
     it("returns nothing for collections without any '.env' file", () => {
         expect(
             getProcessEnvKeysForCollections([
-                { collection: getCollection("/ws/a") },
+                { collection: getCollection(absolutePath("ws/a")) },
             ]),
         ).toEqual([]);
     });

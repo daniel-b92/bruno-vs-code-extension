@@ -40,10 +40,9 @@ module.exports = {
             displayName: "client",
             testEnvironment: "node",
             rootDir: path.resolve(__dirname, "client"),
-            transformIgnorePatterns: [
-                path.resolve(__dirname, "node_modules") +
-                    "/(?!(watcher|dettle)/)",
-            ],
+            // Contains no absolute path, since the backslashes and dots of a Windows path could be read as regex escapes.
+            // Jest converts the slashes to the separator of the platform.
+            transformIgnorePatterns: ["/node_modules/(?!(watcher|dettle)/)"],
             transform: {
                 "^.+\\.[tj]s$": [
                     "ts-jest",

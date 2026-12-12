@@ -5,7 +5,10 @@ import { dirname, join, resolve } from "path";
 import * as ts from "typescript/lib/tsserverlibrary";
 // Imported from the files directly, since the index also exports utilities that need more transforms than configured for this project.
 import { waitUntil } from "../../shared/_testingUtils/waitUntil";
-import { writeFilesSync } from "../../shared/_testingUtils/temporaryDirectoryUtils";
+import {
+    removalOptionsForTemporaryDirectories,
+    writeFilesSync,
+} from "../../shared/_testingUtils/temporaryDirectoryUtils";
 import init = require("./index");
 
 const waitTimeoutInMs = 10_000;
@@ -395,7 +398,7 @@ class TypescriptServer {
         this.timeouts.forEach((timeout) => clearTimeout(timeout));
         this.timeouts.clear();
         this.watchers.forEach((watcher) => watcher.close());
-        rmSync(this.folder, { recursive: true, force: true });
+        rmSync(this.folder, removalOptionsForTemporaryDirectories);
     }
 
     private execute(command: string, args: object) {

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
+import { join } from "path";
 import {
     BrunoCollectionSettingsFile,
     BrunoRequestFile,
     CollectionDirectory,
     CollectionFormat,
 } from "@global_shared";
-import { getHoverText } from "@global_shared/_testingUtils";
+import { getHoverText, absolutePath } from "@global_shared/_testingUtils";
 import {
     CURSOR,
     requestCompletions,
@@ -20,7 +21,7 @@ describe.each([
 ])(
     "variables of the collection settings in %s collections",
     (format, settingsFileName) => {
-        const settingsPath = `/collection/${settingsFileName}`;
+        const settingsPath = absolutePath(`collection/${settingsFileName}`);
 
         it.each([
             "getCollectionVar",
@@ -135,7 +136,7 @@ describe.each([
 
             expect(hoverText).toContain("Dynamic references");
             expect(hoverText).toContain(
-                `| \`../request.${format == CollectionFormat.Bru ? "bru" : "yml"}\` |`,
+                `| \`${join("..", `request.${format == CollectionFormat.Bru ? "bru" : "yml"}`)}\` |`,
             );
         });
 
@@ -184,7 +185,10 @@ ${
         /** The additional data of the collection settings are stored in the root directory. */
         function settingsDirectory(): TestFile {
             return {
-                item: new CollectionDirectory("/collection", settingsPath),
+                item: new CollectionDirectory(
+                    absolutePath("collection"),
+                    settingsPath,
+                ),
                 content: settingsContent("tenant"),
             };
         }
@@ -198,7 +202,9 @@ ${
         ) {
             return toTestFile({
                 item: new BrunoRequestFile(
-                    `/collection/${name}.${format == CollectionFormat.Bru ? "bru" : "yml"}`,
+                    absolutePath(
+                        `collection/${name}.${format == CollectionFormat.Bru ? "bru" : "yml"}`,
+                    ),
                     seq,
                 ),
                 content: scriptContent(code),

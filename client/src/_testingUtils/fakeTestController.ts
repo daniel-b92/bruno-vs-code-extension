@@ -1,6 +1,6 @@
 import { jest } from "@jest/globals";
 import { TestController, TestItem, TestRun, Uri } from "vscode";
-import { dirname } from "path";
+import { dirname, join } from "path";
 import {
     BrunoRequestFile,
     Collection,
@@ -8,9 +8,15 @@ import {
     CollectionFormat,
     CollectionItem,
 } from "@global_shared";
+import { absolutePath } from "@global_shared/_testingUtils";
 import { TypedCollection } from "@shared";
 
-export const testTreeRoot = "/collection";
+export const testTreeRoot = absolutePath("collection");
+
+/** Returns the path of an item within the root of the test tree. */
+export function inTestTreeRoot(relativePath: string) {
+    return join(testTreeRoot, relativePath);
+}
 
 type FakeTestItem = TestItem & {
     children: FakeTestItemCollection;

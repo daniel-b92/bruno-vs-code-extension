@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { join } from "path";
 import {
     BrunoCollectionSettingsFile,
     BrunoFolderSettingsFile,
@@ -6,7 +7,7 @@ import {
     CollectionDirectory,
     CollectionFormat,
 } from "@global_shared";
-import { getHoverText } from "@global_shared/_testingUtils";
+import { getHoverText, absolutePath } from "@global_shared/_testingUtils";
 import {
     CURSOR,
     requestCompletions,
@@ -264,14 +265,14 @@ function bruRequests() {
     return {
         login: ((parts) =>
             bruRequest(
-                "/collection/login.bru",
+                absolutePath("collection/login.bru"),
                 1,
                 parts,
                 true,
             )) as RequestFactory,
         getUser: ((parts) =>
             bruRequest(
-                "/collection/get-user.bru",
+                absolutePath("collection/get-user.bru"),
                 2,
                 parts,
                 false,
@@ -284,14 +285,14 @@ function yamlRequests() {
     return {
         login: ((parts) =>
             yamlRequest(
-                "/collection/login.yml",
+                absolutePath("collection/login.yml"),
                 1,
                 parts,
                 true,
             )) as RequestFactory,
         getUser: ((parts) =>
             yamlRequest(
-                "/collection/get-user.yml",
+                absolutePath("collection/get-user.yml"),
                 2,
                 parts,
                 false,
@@ -323,12 +324,14 @@ function settingsScenario(format: CollectionFormat, level: SettingsLevel) {
     const isBru = format == CollectionFormat.Bru;
     const extension = isBru ? ".bru" : ".yml";
     const isFolder = level == "folder";
-    const directoryPath = isFolder ? "/collection/folder" : "/collection";
+    const directoryPath = isFolder
+        ? absolutePath("collection/folder")
+        : absolutePath("collection");
     const settingsPath = isFolder
-        ? `${directoryPath}/folder${extension}`
+        ? join(directoryPath, `folder${extension}`)
         : isBru
-          ? "/collection/collection.bru"
-          : "/collection/opencollection.yml";
+          ? absolutePath("collection/collection.bru")
+          : absolutePath("collection/opencollection.yml");
     const getContent = (tokenName: string) =>
         isBru
             ? `meta {\n  name: settings\n}\n\nvars:post-response {\n  ${tokenName}: res.body.token\n}\n`
@@ -356,14 +359,14 @@ ${yamlSetVariableAction(tokenName)}
         }),
         child: ((parts) =>
             request(
-                `${directoryPath}/child${extension}`,
+                join(directoryPath, `child${extension}`),
                 1,
                 parts,
                 false,
             )) as RequestFactory,
         beforeFolder: ((parts) =>
             request(
-                `/collection/before-folder${extension}`,
+                absolutePath(`collection/before-folder${extension}`),
                 0,
                 parts,
                 false,

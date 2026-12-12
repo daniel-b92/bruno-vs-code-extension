@@ -5,6 +5,17 @@ import { tmpdir } from "os";
 import { dirname, join } from "path";
 
 /**
+ * On Windows, removing a directory fails with `EBUSY`, `EPERM` or `ENOTEMPTY`, as long as a file watcher (or another
+ * process) still holds a handle to it, e.g. shortly after the watcher was closed. Node retries the removal in these cases.
+ */
+export const removalOptionsForTemporaryDirectories = {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 100,
+};
+
+/**
  * Has to be called within a `describe` block (or at the top level of a test file).
  * All directories that were created via the returned function are removed after each test.
  *
@@ -18,7 +29,7 @@ export function useTemporaryDirectories() {
         await Promise.all(
             createdDirectories
                 .splice(0)
-                .map((dir) => rm(dir, { recursive: true, force: true })),
+                .map((dir) => rm(dir, removalOptionsForTemporaryDirectories)),
         );
     });
 

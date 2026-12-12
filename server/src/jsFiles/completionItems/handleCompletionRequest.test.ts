@@ -5,6 +5,7 @@ import {
     createCollectionWithEnvironments,
     createCollectionWithTenantAndFolderVariables,
     getDocumentation,
+    absolutePath,
 } from "@global_shared/_testingUtils";
 import { getJsBaseRequest } from "../../shared/_testingUtils/languageRequestTestUtils";
 import {
@@ -92,7 +93,7 @@ describe("handleCompletionRequest for JS files", () => {
             const result = await handleCompletionRequest({
                 baseRequest: getRequestWithCursorInFirstString(
                     `bru.${functionName}("")`,
-                    "/collection/lib/script.js",
+                    absolutePath("collection/lib/script.js"),
                 ),
                 collection: createCollectionWithTenantAndFolderVariables(),
                 itemProvider: {} as TypedCollectionItemProvider,
@@ -107,7 +108,7 @@ describe("handleCompletionRequest for JS files", () => {
         const result = await handleCompletionRequest({
             baseRequest: getRequestWithCursorInFirstString(
                 'bru.setCollectionVar("", "x")',
-                "/collection/lib/script.js",
+                absolutePath("collection/lib/script.js"),
             ),
             collection: createCollectionWithTenantAndFolderVariables(),
             itemProvider: {} as TypedCollectionItemProvider,

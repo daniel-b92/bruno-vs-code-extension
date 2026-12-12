@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { pathToFileURL } from "url";
 import { CollectionFormat, Position, Range } from "@global_shared";
 import { getHoverText } from "@global_shared/_testingUtils";
 import {
@@ -123,7 +124,9 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
 
             const text = getHoverText(result);
             expect(text).toContain("`API_URL`");
-            expect(text).toContain("[`.env`](file:///collection/.env)");
+            expect(text).toContain(
+                `[\`.env\`](${pathToFileURL("/collection/.env").href})`,
+            );
         });
 
         it.each(["process.env['a.b']", 'process.env["a.b"]'])(
