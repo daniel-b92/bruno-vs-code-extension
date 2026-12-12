@@ -10,7 +10,6 @@ import {
     getScriptSectionsForPreRequestVars,
     getSectionRuntimeExecutionGroup,
     getSectionsWithEarlierExecutionGroups,
-    getSectionsWithLaterExecutionGroups,
     hasVariableSupport,
     isCodeSection,
     getVariableTypeAndScopeForScriptVars,
@@ -61,12 +60,6 @@ describe("variableScopeSectionHelpers", () => {
                 sections,
             ),
         ).toEqual([sections[0]]);
-        expect(
-            getSectionsWithLaterExecutionGroups(
-                VariableScopeSectionKind.Request,
-                sections,
-            ),
-        ).toEqual([sections[2]]);
     });
 
     it("identifies script vars sections", () => {

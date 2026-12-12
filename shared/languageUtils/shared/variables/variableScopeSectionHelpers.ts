@@ -30,16 +30,6 @@ export function getSectionsWithEarlierExecutionGroups<
     );
 }
 
-export function getSectionsWithLaterExecutionGroups<
-    T extends Pick<VariableScopeSection, "kind">,
->(referenceKind: VariableScopeSectionKind, allSections: T[]) {
-    const referenceGroup = getSectionRuntimeExecutionGroup(referenceKind);
-
-    return allSections.filter(
-        ({ kind }) => getSectionRuntimeExecutionGroup(kind) > referenceGroup,
-    );
-}
-
 export function isCodeSection(kind: VariableScopeSectionKind) {
     return codeKinds().includes(kind);
 }
