@@ -18,7 +18,7 @@ describe.each([
             const text = getHoverText(
                 requestHover(
                     format,
-                    requestWithScript(
+                    requestWithScriptAndPreRequestVars(
                         format,
                         "before-request",
                         `bru.setVar("to${CURSOR}ken", "1");`,
@@ -33,7 +33,7 @@ describe.each([
         it("suggests the variable of the pre-request variables for the name in a write in a pre-request script", async () => {
             const result = await requestCompletions(
                 format,
-                requestWithScript(
+                requestWithScriptAndPreRequestVars(
                     format,
                     "before-request",
                     `bru.setVar("${CURSOR}", "1");`,
@@ -47,7 +47,7 @@ describe.each([
             const hoverText = getHoverText(
                 requestHover(
                     format,
-                    requestWithScript(
+                    requestWithScriptAndPreRequestVars(
                         format,
                         "after-response",
                         `bru.setVar("to${CURSOR}ken", "1");`,
@@ -59,7 +59,7 @@ describe.each([
 
             const result = await requestCompletions(
                 format,
-                requestWithScript(
+                requestWithScriptAndPreRequestVars(
                     format,
                     "after-response",
                     `bru.setVar("${CURSOR}", "1");`,
@@ -71,7 +71,7 @@ describe.each([
     },
 );
 
-function requestWithScript(
+function requestWithScriptAndPreRequestVars(
     format: CollectionFormat,
     scriptType: "before-request" | "after-response",
     code: string,
