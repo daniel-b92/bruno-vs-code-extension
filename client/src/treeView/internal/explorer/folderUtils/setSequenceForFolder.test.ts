@@ -131,29 +131,36 @@ describe("setSequenceForFolder", () => {
             ).toBe('info:\n  name: "123"\n  type: folder\n  seq: 5\n');
         });
 
-        it("quotes the folder name for a folder name with special characters", async () => {
-            const directory = await createTemporaryDirectory({
-                "API: v2 #1/request.yml": "",
-            });
+        it.each([
+            "API #1",
+            // Windows doesn't allow `:` in names.
+            ...(process.platform == "win32" ? [] : ["API: v2"]),
+        ])(
+            "quotes the folder name for a folder name with special characters ('%s')",
+            async (folderName) => {
+                const directory = await createTemporaryDirectory({
+                    [`${folderName}/request.yml`]: "",
+                });
 
-            await setSequenceForFolder(
-                join(directory, "API: v2 #1"),
-                5,
-                CollectionFormat.Yaml,
-            );
+                await setSequenceForFolder(
+                    join(directory, folderName),
+                    5,
+                    CollectionFormat.Yaml,
+                );
 
-            const parsed = parse(
-                await readFile(
-                    join(directory, "API: v2 #1", "folder.yml"),
-                    "utf-8",
-                ),
-            );
-            expect(parsed.info).toEqual({
-                name: "API: v2 #1",
-                type: "folder",
-                seq: 5,
-            });
-        });
+                const parsed = parse(
+                    await readFile(
+                        join(directory, folderName, "folder.yml"),
+                        "utf-8",
+                    ),
+                );
+                expect(parsed.info).toEqual({
+                    name: folderName,
+                    type: "folder",
+                    seq: 5,
+                });
+            },
+        );
 
         it("only replaces the sequence, if there is one", async () => {
             const content =
