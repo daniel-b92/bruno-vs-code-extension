@@ -12,6 +12,39 @@ import {
 import { parseDictionaryBlock } from "./parseDictionaryBlock";
 
 describe("parseDictionaryBlock", () => {
+    it.each([
+        ["  host \t: https://example.test", "host", 2, false, "https://example.test", 10],
+        ["  ~host  : host", "host", 3, true, "host", 11],
+        ["  marker : :", "marker", 2, false, ":", 11],
+        ["  empty : ", "empty", 2, false, "", 8],
+    ])(
+        "excludes whitespace before the colon from the key in %p",
+        (line, key, keyStart, disabled, value, valueStart) => {
+            const docHelper = new TextDocumentHelper(`block {\n${line}\n}`);
+            const result = parseDictionaryBlock(
+                { docHelper, firstContentLine: 1, lastContentLine: 1 },
+                {
+                    supportsDescriptions: true,
+                    supportsMultiLineValues: true,
+                    supportsTypeAnnotations: true,
+                },
+            );
+
+            expect(result?.content).toEqual([
+                {
+                    disabled,
+                    key,
+                    keyRange: getRangeForKey(1, key, keyStart),
+                    value,
+                    valueRange: new Range(
+                        new Position(1, valueStart),
+                        new Position(1, valueStart + value.length),
+                    ),
+                },
+            ]);
+        },
+    );
+
     it("parses a dictionary block with a simple field, that has a description and a type annotation and one without", () => {
         const blockContent = `block {
   key1: value 1
