@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { join } from "path";
 import {
     BrunoRequestFile,
     CollectionDirectory,
@@ -8,6 +9,7 @@ import {
     createBrunoWorkspace,
     createEnvironmentFile,
     getHoverText,
+    absolutePath,
 } from "@global_shared/_testingUtils";
 import {
     CURSOR,
@@ -173,12 +175,12 @@ describe("variables in {{...}} of environment files", () => {
             [
                 "a folder variable",
                 () => folder(["name"]),
-                "the folder variable in `../folder/folder.bru`",
+                `the folder variable in \`${join("..", "folder", "folder.bru")}\``,
             ],
             [
                 "a request variable",
                 () => request(["name"]),
-                "the request variable in `../folder/request.bru`",
+                `the request variable in \`${join("..", "folder", "request.bru")}\``,
             ],
         ])(
             "mentions that %s can override the variable of the environment",
@@ -344,7 +346,10 @@ describe("variables in {{...}} of environment files", () => {
                         labelDetails?.description,
                     ]),
             ).toEqual([
-                ["inDev", "collection variable · ../collection.bru"],
+                [
+                    "inDev",
+                    `collection variable · ${join("..", "collection.bru")}`,
+                ],
                 ["inProd", "Env 'prod'"],
             ]);
         });
@@ -385,8 +390,8 @@ function hover(
 function collection(variables: string[]): TestFile {
     return {
         item: new CollectionDirectory(
-            "/collection",
-            "/collection/collection.bru",
+            absolutePath("collection"),
+            absolutePath("collection/collection.bru"),
         ),
         content: `vars:pre-request {\n${toFields(variables)}}\n`,
     };
@@ -395,8 +400,8 @@ function collection(variables: string[]): TestFile {
 function folder(variables: string[]): TestFile {
     return {
         item: new CollectionDirectory(
-            "/collection/folder",
-            "/collection/folder/folder.bru",
+            absolutePath("collection/folder"),
+            absolutePath("collection/folder/folder.bru"),
         ),
         content: `vars:pre-request {\n${toFields(variables)}}\n`,
     };
@@ -404,7 +409,9 @@ function folder(variables: string[]): TestFile {
 
 function request(variables: string[]) {
     return toTestFile({
-        item: new BrunoRequestFile("/collection/folder/request.bru"),
+        item: new BrunoRequestFile(
+            absolutePath("collection/folder/request.bru"),
+        ),
         content: `vars:pre-request {\n${toFields(variables)}}\n`,
     });
 }

@@ -4,7 +4,7 @@ import {
     CollectionFormat,
     VariableReferenceType,
 } from "@global_shared";
-import { getHoverText } from "@global_shared/_testingUtils";
+import { getHoverText, absolutePath } from "@global_shared/_testingUtils";
 import {
     CURSOR,
     requestCompletions,
@@ -246,7 +246,7 @@ function getFile(
     let filePath: string;
     switch (format) {
         case CollectionFormat.Bru:
-            filePath = `/collection/${requestName}.bru`;
+            filePath = absolutePath(`collection/${requestName}.bru`);
             text = `script:pre-request {
   ${before}
 }
@@ -256,7 +256,7 @@ script:post-response {
 `;
             break;
         case CollectionFormat.Yaml:
-            filePath = `/collection/${requestName}.yml`;
+            filePath = absolutePath(`collection/${requestName}.yml`);
             text = `runtime:
   scripts:
     - type: before-request

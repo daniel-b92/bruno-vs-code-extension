@@ -43,12 +43,12 @@ describe("updateSequencesAfterMovingFolder", () => {
             expect(
                 await getFolderSequences(directory, CollectionFormat.Bru),
             ).toEqual({
-                "target/s1": 1,
-                "target/s2": 5,
+                [join("target", "s1")]: 1,
+                [join("target", "s2")]: 5,
                 // The sequence of the moved folder from its old parent must not be considered.
-                "target/moved": 6,
-                "old/a": 2,
-                "old/b": 5,
+                [join("target", "moved")]: 6,
+                [join("old", "a")]: 2,
+                [join("old", "b")]: 5,
             });
             expect(await getModifiedFiles(unmodifiedFolders)).toEqual([]);
         });
@@ -61,7 +61,7 @@ describe("updateSequencesAfterMovingFolder", () => {
 
             expect(
                 (await getFolderSequences(directory, CollectionFormat.Bru))[
-                    "target/moved"
+                    join("target", "moved")
                 ],
             ).toBe(15);
         });
@@ -78,11 +78,11 @@ describe("updateSequencesAfterMovingFolder", () => {
             expect(
                 await getFolderSequences(directory, CollectionFormat.Bru),
             ).toEqual({
-                "target/s1": 10,
-                "target/s2": 20,
-                "target/moved": 30,
-                "old/a": 10,
-                "old/b": 20,
+                [join("target", "s1")]: 10,
+                [join("target", "s2")]: 20,
+                [join("target", "moved")]: 30,
+                [join("old", "a")]: 10,
+                [join("old", "b")]: 20,
             });
         });
     });

@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, jest } from "@jest/globals";
 import { mkdir, rm, writeFile } from "fs/promises";
 import { Evt } from "evt";
-import { basename, join } from "path";
+import { basename, join, sep } from "path";
 import {
     AdditionalCollectionDataProviderType,
     BrunoAppFile,
@@ -332,7 +332,7 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
         );
         const shared = join(workspace, "shared");
         first.setAdditionalContextRoots([shared, join(workspace, "other")]);
-        second.setAdditionalContextRoots([`${shared}/`]);
+        second.setAdditionalContextRoots([`${shared}${sep}`]);
         third.setAdditionalContextRoots([shared]);
 
         expect(provider.getUniqueAdditionalContextRoots()).toEqual([
@@ -364,7 +364,7 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
         ]);
         const shared = join(workspace, "shared");
         colA.setAdditionalContextRoots([shared]);
-        colB.setAdditionalContextRoots([`${shared}/`]);
+        colB.setAdditionalContextRoots([`${shared}${sep}`]);
         // Roots above or below the folder are not an exact match.
         colC.setAdditionalContextRoots([join(shared, "nested")]);
         colD.setAdditionalContextRoots([workspace]);

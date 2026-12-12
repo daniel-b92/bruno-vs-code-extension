@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
+import { join } from "path";
+import { pathToFileURL } from "url";
 import {
     BrunoRequestFile,
     CollectionDirectory,
@@ -191,7 +193,7 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
                 const text = getHoverText(result);
                 expect(text).toContain("`folder-token`");
                 expect(text).toContain(
-                    `[\`lib/${getFolderSettingsFileName(format)}\`](file:///collection/lib/${getFolderSettingsFileName(format)}#L${getTokenLine(format)})`,
+                    `[\`${join("lib", getFolderSettingsFileName(format))}\`](${pathToFileURL(`/collection/lib/${getFolderSettingsFileName(format)}`).href}#L${getTokenLine(format)})`,
                 );
                 expect(text).toContain(
                     format == CollectionFormat.Bru

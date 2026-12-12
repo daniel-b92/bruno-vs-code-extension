@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { pathToFileURL } from "url";
 import { CollectionFormat } from "@global_shared";
 import {
     createBrunoWorkspace,
@@ -300,11 +301,11 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
             );
 
             const text = getHoverText(result);
-            expect(text).toContain("file:///collection/.env");
-            expect(text).toContain("file:///workspace/.env");
-            expect(text.indexOf("file:///collection/.env")).toBeLessThan(
-                text.indexOf("file:///workspace/.env"),
-            );
+            expect(text).toContain(pathToFileURL("/collection/.env").href);
+            expect(text).toContain(pathToFileURL("/workspace/.env").href);
+            expect(
+                text.indexOf(pathToFileURL("/collection/.env").href),
+            ).toBeLessThan(text.indexOf(pathToFileURL("/workspace/.env").href));
             // The name of the workspace is not relevant for a single collection.
             expect(text).toContain("(workspace)");
             expect(text).not.toContain("My workspace");
@@ -321,7 +322,9 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
                 options,
             );
 
-            expect(getHoverText(result)).toContain("file:///workspace/.env");
+            expect(getHoverText(result)).toContain(
+                pathToFileURL("/workspace/.env").href,
+            );
         });
 
         it("shows no hover for a key that is not defined in any file", () => {

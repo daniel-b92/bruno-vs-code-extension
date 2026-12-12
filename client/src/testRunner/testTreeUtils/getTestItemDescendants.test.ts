@@ -4,16 +4,17 @@ import {
     createRequestFileItem as file,
     createTestTree,
     testTreeRoot as root,
+    inTestTreeRoot,
 } from "../../_testingUtils";
 import { getTestItemDescendants } from "./getTestItemDescendants";
 
 describe("getTestItemDescendants", () => {
     it("returns the descendants of all levels, ordered by depth", () => {
         const { getTestItem } = createTestTree([
-            dir("/collection/outer"),
-            dir("/collection/outer/inner"),
-            file("/collection/outer/inner/a.bru"),
-            file("/collection/b.bru"),
+            dir(inTestTreeRoot("outer")),
+            dir(inTestTreeRoot("outer/inner")),
+            file(inTestTreeRoot("outer/inner/a.bru")),
+            file(inTestTreeRoot("b.bru")),
         ]);
 
         expect(
@@ -21,18 +22,18 @@ describe("getTestItemDescendants", () => {
                 ({ uri }) => uri!.fsPath,
             ),
         ).toEqual([
-            "/collection/outer",
-            "/collection/b.bru",
-            "/collection/outer/inner",
-            "/collection/outer/inner/a.bru",
+            inTestTreeRoot("outer"),
+            inTestTreeRoot("b.bru"),
+            inTestTreeRoot("outer/inner"),
+            inTestTreeRoot("outer/inner/a.bru"),
         ]);
     });
 
     it("returns nothing for an item without children", () => {
-        const { getTestItem } = createTestTree([file("/collection/a.bru")]);
+        const { getTestItem } = createTestTree([file(inTestTreeRoot("a.bru"))]);
 
         expect(
-            getTestItemDescendants(getTestItem("/collection/a.bru")),
+            getTestItemDescendants(getTestItem(inTestTreeRoot("a.bru"))),
         ).toEqual([]);
     });
 });
