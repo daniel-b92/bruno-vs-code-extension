@@ -1,1 +1,0 @@
-- Show the secret variables of collection environments in completions and hovers, as for global environments.

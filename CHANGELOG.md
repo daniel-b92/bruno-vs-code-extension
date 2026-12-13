@@ -1,3 +1,20 @@
+## [2.5.0] (2026-12-13)
+
+### Features
+
+- Add completions and hovers for request, folder and collection variables in `{{...}}`, with the hover showing which definition Bruno uses.
+- Add completions and hovers for `bru.*` variable calls (e.g. `bru.getVar("x")`) in assertions and post-response variables.
+- Show the inherited auth in a hover on `inherit`.
+- Show `.bru` blocks and their entries in the Outline, breadcrumbs and Go to Symbol in Editor.
+
+### Fixes / Maintenance
+
+- Show the secret variables of collection environments in completions and hovers.
+- Fix missing information in variable hovers and completions, e.g. usages in pre-request variables or values set in post-response scripts.
+- Fix issues in `.bru` dictionary blocks with colons in `@description` annotations (e.g. URLs) and with whitespace before the colon (e.g. `host : x`).
+- No longer treat `{{...}}` in post-response variable values as variables, since Bruno evaluates these values as expressions.
+- No longer suggest a variable within its own value in environment files.
+
 ## [2.4.0] (2026-12-06)
 
 ### Features
