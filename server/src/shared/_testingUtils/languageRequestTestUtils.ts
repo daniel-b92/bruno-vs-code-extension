@@ -39,7 +39,7 @@ export interface TestFile extends ParsedCollectionFile {
 export function requestCompletions(
     format: CollectionFormat,
     source: TestFile,
-    otherFiles: TestFile[] = [],
+    otherFiles: ParsedCollectionFile[] = [],
     options?: RequestOptions,
 ) {
     const params = getLanguageRequest(format, source, otherFiles, options);
@@ -53,7 +53,7 @@ export function requestCompletions(
 export function requestHover(
     format: CollectionFormat,
     source: TestFile,
-    otherFiles: TestFile[] = [],
+    otherFiles: ParsedCollectionFile[] = [],
     options?: RequestOptions,
 ) {
     const params = getLanguageRequest(format, source, otherFiles, options);
@@ -128,7 +128,7 @@ export function getJsBaseRequest(
 function getLanguageRequest(
     format: CollectionFormat,
     source: TestFile,
-    otherFiles: TestFile[],
+    otherFiles: ParsedCollectionFile[],
     options?: RequestOptions,
 ) {
     const { collection, itemProvider } =

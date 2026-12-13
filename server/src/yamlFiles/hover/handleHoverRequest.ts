@@ -6,6 +6,8 @@ import {
     parseFolderSettingsFile,
     parseRequestFile,
     parseYamlDocument,
+    Range,
+    TextDocumentHelper,
 } from "@global_shared";
 import { Document } from "yaml";
 import { Hover } from "vscode-languageserver";
@@ -17,6 +19,7 @@ import { getHoverForExistingTag } from "../../shared/getHoverForExistingTag";
 import { getHoverForVariableInCodeSection } from "../../shared/variables/getHoverForVariableInCodeSection";
 import { getHoverForVariableInNonCodeSection } from "../../shared/variables/getHoverForVariableInNonCodeSection";
 import { getHoverForYamlKey } from "./getHoverForYamlKey";
+import { getHoverForInheritedAuthInYaml } from "./getHoverForInheritedAuthInYaml";
 import { getYamlFileTypeForEditorContent } from "../getYamlFileTypeForEditorContent";
 import { getVariableSectionRequest } from "../getVariableSectionRequest";
 
@@ -47,17 +50,24 @@ export function handleHoverRequest({
         itemType == BrunoFileType.RequestFile ||
         itemType == BrunoFileType.FolderSettingsFile
     ) {
-        const tagHover = getHoverForTag(
-            {
-                baseRequest,
-                itemProvider,
-                collection,
-            },
+        const { info, auths } = getTagsAndAuths(
+            documentHelper,
             itemType,
             parsed.document,
         );
-        if (tagHover) {
-            return tagHover;
+        const hover =
+            getHoverForTag(
+                { baseRequest, itemProvider, collection },
+                info?.properties.tags?.value ?? [],
+            ) ??
+            getHoverForInheritedAuthInYaml(
+                { baseRequest, collection },
+                itemType,
+                auths,
+            );
+
+        if (hover) {
+            return hover;
         }
     }
 
@@ -103,6 +113,36 @@ function getHoverForKey(
         : undefined;
 }
 
+function getTagsAndAuths(
+    documentHelper: TextDocumentHelper,
+    itemType: BrunoFileType.RequestFile | BrunoFileType.FolderSettingsFile,
+    parsedDocument: Document,
+) {
+    const parsingOptions = { continueOnSyntaxErrors: true, parsedDocument };
+
+    if (itemType == BrunoFileType.RequestFile) {
+        const properties = parseRequestFile(documentHelper, parsingOptions)
+            .result?.properties;
+
+        return {
+            info: properties?.info,
+            auths: [
+                properties?.http,
+                properties?.graphql,
+                properties?.websocket,
+            ].map((section) => section?.properties.auth),
+        };
+    }
+
+    const properties = parseFolderSettingsFile(documentHelper, parsingOptions)
+        .result?.properties;
+
+    return {
+        info: properties?.info,
+        auths: [properties?.request?.properties.auth],
+    };
+}
+
 function getHoverForTag(
     {
         baseRequest: { documentHelper, filePath, position },
@@ -112,17 +152,8 @@ function getHoverForTag(
         LanguageRequestWithTestEnvironmentInfo,
         "baseRequest" | "itemProvider" | "collection"
     >,
-    itemType: BrunoFileType.RequestFile | BrunoFileType.FolderSettingsFile,
-    parsedDocument: Document,
+    tags: { value: string; range: Range }[],
 ) {
-    const parsingOptions = { continueOnSyntaxErrors: true, parsedDocument };
-    const info =
-        itemType == BrunoFileType.RequestFile
-            ? parseRequestFile(documentHelper, parsingOptions).result
-                  ?.properties.info
-            : parseFolderSettingsFile(documentHelper, parsingOptions).result
-                  ?.properties.info;
-    const tags = info?.properties.tags?.value ?? [];
     const tagAtPosition = tags.find(({ range }) => range.contains(position));
 
     if (!tagAtPosition) {
