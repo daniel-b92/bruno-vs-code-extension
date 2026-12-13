@@ -15,6 +15,8 @@ export interface Block {
         | (ArrayBlockField | PlainTextWithinBlock)[];
     contentRange: Range;
     variableReferences?: BrunoVariableReference[];
+    /** Ranges of JavaScript expressions within a non-code block, in which `bru.*` calls are recognized. */
+    expressionRanges?: Range[];
 }
 
 export interface DictionaryBlock {
@@ -107,5 +109,10 @@ export enum BlockRuntimeExecutionGroup {
     Request = 2,
     /** Bruno evaluates the post-response variables (and `set-variable` actions) before running the post-response script. */
     PostResponseVars = 3,
+    /** E.g. the post-response script. */
     PostResponse = 4,
+    /** Bruno evaluates the assertions after running the post-response script. */
+    Assertions = 5,
+    /** Bruno runs the tests after evaluating the assertions. */
+    Tests = 6,
 }

@@ -360,6 +360,114 @@ request:
         expect(sections.length).toBeGreaterThan(0);
     });
 
+    it("finds 'bru.*' calls in the expressions of active assertions", () => {
+        const section = findSection(
+            getSections(
+                BrunoFileType.RequestFile,
+                `runtime:
+  assertions:
+    - expression: bru.getVar("plain")
+    - expression: 'bru.getVar("singleQuoted")'
+    - expression: "bru.getVar('doubleQuoted')"
+    - expression: |-
+        bru.getVar("block")
+    - expression: "bru.getVar(\\"escaped\\")"
+    - expression: >-
+        bru.getVar("folded")
+    - expression: bru.getVar("disabled")
+      disabled: true
+    - expression: res.body
+      value: bru.getVar("expectedValue")
+`,
+            ),
+            "runtime.assertions",
+        );
+
+        expect(
+            section.variableReferences.map(
+                ({ variableName, variableNameRange: { start } }) => ({
+                    variableName,
+                    line: start.line,
+                    character: start.character,
+                }),
+            ),
+        ).toEqual([
+            { variableName: "plain", line: 2, character: 30 },
+            { variableName: "singleQuoted", line: 3, character: 31 },
+            { variableName: "doubleQuoted", line: 4, character: 31 },
+            { variableName: "block", line: 6, character: 20 },
+        ]);
+    });
+
+    it.each([
+        [BrunoFileType.RequestFile, "runtime"],
+        [BrunoFileType.FolderSettingsFile, "request"],
+        [BrunoFileType.CollectionSettingsFile, "request"],
+    ])(
+        "finds 'bru.*' calls in the selector expressions of active 'set-variable' actions (%s)",
+        (itemType, containerKey) => {
+            const section = findSection(
+                getSections(
+                    itemType,
+                    `${containerKey}:
+  actions:
+    - type: set-variable
+      selector:
+        expression: bru.getVar("read") + bru.setVar("written", 1)
+      variable:
+        name: target
+    - type: other-action
+      selector:
+        expression: bru.getVar("otherType")
+    - type: set-variable
+      disabled: true
+      selector:
+        expression: bru.getVar("disabled")
+`,
+                ),
+                `${containerKey}.actions`,
+            );
+
+            expect(
+                section.variableReferences.map(
+                    ({ variableName, referenceType }) => ({
+                        variableName,
+                        referenceType,
+                    }),
+                ),
+            ).toEqual([
+                {
+                    variableName: "target",
+                    referenceType: VariableReferenceType.Write,
+                },
+                {
+                    variableName: "read",
+                    referenceType: VariableReferenceType.Read,
+                },
+                {
+                    variableName: "written",
+                    referenceType: VariableReferenceType.Write,
+                },
+            ]);
+        },
+    );
+
+    it("ignores 'bru.*' calls in assertions of settings files, since Bruno only supports assertions on requests", () => {
+        const section = findSection(
+            getSections(
+                BrunoFileType.FolderSettingsFile,
+                `request:
+  assertions:
+    - expression: bru.getVar("a")
+`,
+            ),
+            "request.assertions",
+        );
+
+        expect(section.variableReferences).toEqual([]);
+        expect(section.expressionRanges).toEqual([]);
+    });
+
     it("returns no sections for unsupported file types", () => {
         expect(
             getSections(BrunoFileType.EnvironmentFile, "name: test\n"),

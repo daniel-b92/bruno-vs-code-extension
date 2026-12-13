@@ -263,7 +263,12 @@ function getCompletionsForVariableNameValue(
                     ({ referenceType, variableNameRange }) =>
                         // Variables that are only read in the section (e.g. in `value`) are not defined by it.
                         referenceType == VariableReferenceType.Write &&
-                        variableNameRange.start.line != replaceRange.start.line,
+                        variableNameRange.start.line !=
+                            replaceRange.start.line &&
+                        // Variables that are set via `bru.*` calls in expressions are not defined by an entry of the section.
+                        !section.expressionRanges?.some((range) =>
+                            range.contains(variableNameRange.start),
+                        ),
                 )
                 .map(({ variableName }) => variableName),
             getTextEdit: (variableName, rangeToReplace) => ({

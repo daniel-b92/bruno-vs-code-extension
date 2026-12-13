@@ -27,8 +27,12 @@ import { getBrunoVariableReferencesInCodeBlock } from "../shared/codeBlocks/getB
 import { getReadReferences } from "../../internal/variables/getBrunoVariableReferencesInNonCodeBlock";
 import { getBlockScalarContentRange } from "./getBlockScalarContentRange";
 import { getScriptBlocksFromYamlFile } from "./getScriptBlocksFromYamlFile";
-import { ActionType } from "./constants/actionConstants";
-import { ScriptType } from "./constants/sharedConstants";
+import {
+    ActionProperty,
+    ActionSelectorProperty,
+    ActionType,
+} from "./constants/actionConstants";
+import { AssertionMapProperty, ScriptType } from "./constants/sharedConstants";
 import { ParsedYamlDocument, parseYamlDocument } from "./parseYamlDocument";
 
 /**
@@ -36,6 +40,7 @@ import { ParsedYamlDocument, parseYamlDocument } from "./parseYamlDocument";
  *
  * Read references (`{{var}}`) are only found in single-line plain/quoted scalars and in block scalars.
  * Scripts are only considered, if they are defined as literal block scalars or single-line plain scalars.
+ * `bru.*` calls in assertions and `set-variable` actions are only found in expressions, that are defined as literal block scalars or single-line plain/quoted scalars.
  */
 export function getVariableScopeSectionsFromYamlFile(
     docHelper: TextDocumentHelper,
@@ -95,7 +100,7 @@ function getScriptSections(
     );
 }
 
-function mapScriptTypeToKind(type: ScriptType) {
+export function mapScriptTypeToKind(type: ScriptType) {
     switch (type) {
         case ScriptType.BeforeRequest:
             return VariableScopeSectionKind.PreRequestScript;
@@ -188,6 +193,7 @@ function createSection(
 ): VariableScopeSection {
     const { lineCounter } = context;
     const range = node.range ?? [0, 0, 0];
+    const expressionRanges = getExpressionRanges(node, kind, context);
 
     return {
         kind,
@@ -196,8 +202,95 @@ function createSection(
             toPosition(range[0], lineCounter),
             getEndOfContent(range[1], context),
         ),
-        variableReferences: getReferencesInSection(node, kind, context),
+        variableReferences: getReferencesInSection(node, kind, context).concat(
+            expressionRanges.flatMap((expressionRange) =>
+                getBrunoVariableReferencesInCodeBlock(
+                    context.docHelper,
+                    expressionRange,
+                ),
+            ),
+        ),
+        expressionRanges,
     };
+}
+
+/** The ranges of the JavaScript expressions in the section, in which Bruno makes `bru` available. */
+function getExpressionRanges(
+    node: Node,
+    kind: VariableScopeSectionKind,
+    context: Context,
+): Range[] {
+    // Bruno only supports assertions on requests.
+    const isAssertions =
+        kind == VariableScopeSectionKind.Assertions &&
+        context.itemType == BrunoFileType.RequestFile;
+
+    if (
+        (!isAssertions && kind != VariableScopeSectionKind.PostResponseVars) ||
+        !isSeq(node)
+    ) {
+        return [];
+    }
+
+    return node.items.flatMap((item) => {
+        if (!isMap(item) || item.get("disabled") === true) {
+            return [];
+        }
+
+        const expressionNode = isAssertions
+            ? item.get(AssertionMapProperty.Expression, true)
+            : item.get(ActionProperty.Type) == ActionType.SetVariable
+              ? item.getIn(
+                    [
+                        ActionProperty.Selector,
+                        ActionSelectorProperty.Expression,
+                    ],
+                    true,
+                )
+              : undefined;
+        const range = isScalar(expressionNode)
+            ? getExpressionRange(expressionNode, context)
+            : undefined;
+
+        return range ? [range] : [];
+    });
+}
+
+function getExpressionRange(scalar: Scalar, context: Context) {
+    if (scalar.type != Scalar.BLOCK_LITERAL || !scalar.range) {
+        return getSingleLineScalarValueRange(scalar, context);
+    }
+
+    const { docHelper, lineCounter } = context;
+
+    return getBlockScalarContentRange(
+        toPosition(scalar.range[0], lineCounter).line,
+        toPosition(scalar.range[1], lineCounter),
+        docHelper,
+    );
+}
+
+/**
+ * @returns The range of the value within the document (without quotes),
+ * or `undefined`, if it cannot be mapped reliably to the text in the document (e.g. due to escape sequences or line breaks).
+ */
+function getSingleLineScalarValueRange(
+    { value, type, range }: Scalar,
+    { docHelper, lineCounter }: Context,
+) {
+    if (typeof value != "string" || !range) {
+        return undefined;
+    }
+
+    const quoteLength =
+        type == Scalar.QUOTE_DOUBLE || type == Scalar.QUOTE_SINGLE ? 1 : 0;
+    const start = toPosition(range[0] + quoteLength, lineCounter);
+    const end = toPosition(range[1] - quoteLength, lineCounter);
+    const valueRange = new Range(start, end);
+
+    return start.line == end.line && docHelper.getText(valueRange) == value
+        ? valueRange
+        : undefined;
 }
 
 function getReferencesInSection(
@@ -287,7 +380,7 @@ function getWriteReferences(
     kind:
         | VariableScopeSectionKind.PreRequestVars
         | VariableScopeSectionKind.PostResponseVars,
-    { docHelper, lineCounter, itemType }: Context,
+    context: Context,
 ): BrunoVariableReference[] {
     if (!isSeq(node)) {
         return [];
@@ -305,36 +398,20 @@ function getWriteReferences(
                   ? item.getIn(["variable", "name"], true)
                   : undefined;
 
-        if (
-            !isScalar(nameNode) ||
-            typeof nameNode.value != "string" ||
-            !nameNode.range
-        ) {
-            return [];
-        }
+        const variableNameRange = isScalar(nameNode)
+            ? getSingleLineScalarValueRange(nameNode, context)
+            : undefined;
 
-        const [startOffset, endOffset] = nameNode.range;
-        const isQuoted =
-            nameNode.type == Scalar.QUOTE_DOUBLE ||
-            nameNode.type == Scalar.QUOTE_SINGLE;
-        const start = toPosition(startOffset + (isQuoted ? 1 : 0), lineCounter);
-        const end = toPosition(endOffset - (isQuoted ? 1 : 0), lineCounter);
-        const variableNameRange = new Range(start, end);
-
-        // Names that need to be escaped cannot be mapped reliably to the text in the document.
-        if (
-            start.line != end.line ||
-            docHelper.getText(variableNameRange) != nameNode.value
-        ) {
+        if (!variableNameRange) {
             return [];
         }
 
         return [
             {
                 referenceType: VariableReferenceType.Write,
-                variableName: nameNode.value,
+                variableName: context.docHelper.getText(variableNameRange),
                 variableNameRange,
-                ...getVariableTypeAndScopeForScriptVars(kind, itemType),
+                ...getVariableTypeAndScopeForScriptVars(kind, context.itemType),
             },
         ];
     });
