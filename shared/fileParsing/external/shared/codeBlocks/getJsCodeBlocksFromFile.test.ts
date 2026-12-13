@@ -62,7 +62,7 @@ runtime:
         ).toEqual([
             [BlockRuntimeExecutionGroup.PreRequest, false],
             [BlockRuntimeExecutionGroup.PostResponse, false],
-            [BlockRuntimeExecutionGroup.PostResponse, true],
+            [BlockRuntimeExecutionGroup.Tests, true],
         ]);
     });
 });

@@ -17,6 +17,7 @@ import {
     isDictionaryBlockSimpleField,
     parseBruFile,
 } from "../../../..";
+import { mapScriptTypeToKind } from "../../yamlFormat/getVariableScopeSectionsFromYamlFile";
 
 export interface JsCodeBlock {
     /** Unique within the file. */
@@ -90,10 +91,9 @@ function getBlocksFromYamlFile(
                 name,
                 content,
                 contentRange,
-                executionGroup:
-                    scriptType == ScriptType.BeforeRequest
-                        ? BlockRuntimeExecutionGroup.PreRequest
-                        : BlockRuntimeExecutionGroup.PostResponse,
+                executionGroup: getSectionRuntimeExecutionGroup(
+                    mapScriptTypeToKind(scriptType),
+                ),
                 isTestsBlock: scriptType == ScriptType.Tests,
                 isSingleLinePlainScalar,
             }),

@@ -11,13 +11,23 @@ import {
 export function getSectionRuntimeExecutionGroup(
     kind: VariableScopeSectionKind,
 ) {
-    return preRequestKinds().includes(kind)
-        ? BlockRuntimeExecutionGroup.PreRequest
-        : kind == VariableScopeSectionKind.PostResponseVars
-          ? BlockRuntimeExecutionGroup.PostResponseVars
-          : postResponseKinds().includes(kind)
-            ? BlockRuntimeExecutionGroup.PostResponse
-            : BlockRuntimeExecutionGroup.Request;
+    if (preRequestKinds().includes(kind)) {
+        return BlockRuntimeExecutionGroup.PreRequest;
+    }
+    if (postResponseKinds().includes(kind)) {
+        return BlockRuntimeExecutionGroup.PostResponse;
+    }
+
+    switch (kind) {
+        case VariableScopeSectionKind.PostResponseVars:
+            return BlockRuntimeExecutionGroup.PostResponseVars;
+        case VariableScopeSectionKind.Assertions:
+            return BlockRuntimeExecutionGroup.Assertions;
+        case VariableScopeSectionKind.Tests:
+            return BlockRuntimeExecutionGroup.Tests;
+        default:
+            return BlockRuntimeExecutionGroup.Request;
+    }
 }
 
 export function getSectionsWithEarlierExecutionGroups<
@@ -109,8 +119,6 @@ function postResponseKinds() {
         VariableScopeSectionKind.PostResponseScript,
         VariableScopeSectionKind.GrpcAfterMessageReceiveScript,
         VariableScopeSectionKind.GrpcAfterCallEndScript,
-        VariableScopeSectionKind.Tests,
-        VariableScopeSectionKind.Assertions,
     ];
 }
 

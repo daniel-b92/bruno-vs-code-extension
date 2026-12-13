@@ -36,13 +36,14 @@ describe("variableScopeSectionHelpers", () => {
             BlockRuntimeExecutionGroup.PostResponse,
         ],
         [
-            VariableScopeSectionKind.Tests,
+            VariableScopeSectionKind.GrpcAfterMessageReceiveScript,
             BlockRuntimeExecutionGroup.PostResponse,
         ],
         [
             VariableScopeSectionKind.Assertions,
-            BlockRuntimeExecutionGroup.PostResponse,
+            BlockRuntimeExecutionGroup.Assertions,
         ],
+        [VariableScopeSectionKind.Tests, BlockRuntimeExecutionGroup.Tests],
     ])("determines the execution group for kind %s", (kind, expected) => {
         expect(getSectionRuntimeExecutionGroup(kind)).toBe(expected);
     });

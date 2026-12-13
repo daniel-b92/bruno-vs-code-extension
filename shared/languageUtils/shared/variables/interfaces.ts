@@ -27,4 +27,6 @@ export interface VariableScopeSection {
     name: string;
     range: Range;
     variableReferences: BrunoVariableReference[];
+    /** Ranges of JavaScript expressions within a non-code section (e.g. the left side of assertions), in which `bru.*` calls are recognized. */
+    expressionRanges?: Range[];
 }
