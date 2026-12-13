@@ -175,14 +175,14 @@ export function createCollectionWithItems<TProvider>(
 export interface ParsedCollectionFile {
     item: CollectionItem;
     /**
-     * If defined, the variable references and OAuth2 token configs of the content are stored as additional data of the item (like it is done for collections that are loaded from disk).
+     * If defined, the variable references, OAuth2 token configs and auth of the content are stored as additional data of the item (like it is done for collections that are loaded from disk).
      * For directories, it is the content of their settings file.
      */
     content?: string;
 }
 
 /**
- * Like `createCollectionWithItems`, but stores the variable references and OAuth2 token configs of the file contents as additional data of the items.
+ * Like `createCollectionWithItems`, but stores the variable references, OAuth2 token configs and auth of the file contents as additional data of the items.
  *  * The root directory is always registered by the collection itself, so an entry for it only sets its additional data.
  */
 export function createCollectionWithParsedFiles<TProvider>(
@@ -223,6 +223,7 @@ export function createCollectionWithParsedFiles<TProvider>(
                     })),
             ),
             oAuth2TokenConfigs: parsedFile.oAuth2TokenConfigs,
+            auth: parsedFile.auth,
         };
         const existingData = collection.getStoredDataForPath(item.getPath());
 
