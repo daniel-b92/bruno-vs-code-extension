@@ -338,15 +338,11 @@ function getKeyAndValueStartingInLine(
             return undefined;
         }
 
-        const {
-            keyRange: {
-                end: { character: keyEndIndex },
-            },
-        } = keyWithRange;
-
+        const separatorIndex = firstLineText.indexOf(":");
         const value = matches[2];
-        const valueStartIndex =
-            keyEndIndex + firstLineText.substring(keyEndIndex).indexOf(value);
+        const valueStartIndex = value
+            ? firstLineText.indexOf(value, separatorIndex + 1)
+            : separatorIndex;
 
         return {
             ...keyWithRange,
@@ -382,12 +378,9 @@ function getKeyFromLine(lineContent: string, lineIndex: number) {
         return undefined;
     }
 
-    const isDisabled = matches[1].startsWith("~");
-    const key = isDisabled
-        ? matches[1].length > 1
-            ? matches[1].substring(1)
-            : ""
-        : matches[1];
+    const rawKey = matches[1].trimEnd();
+    const isDisabled = rawKey.startsWith("~");
+    const key = isDisabled ? rawKey.substring(1) : rawKey;
     const keyStartIndex = lineContent.indexOf(key);
     const keyEndIndex = keyStartIndex + key.length;
 
