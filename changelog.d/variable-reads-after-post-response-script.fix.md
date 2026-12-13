@@ -1,0 +1,1 @@
+- Show variables that are set in a post-response script in the hovers for variable reads in the tests and assertions of the same request.

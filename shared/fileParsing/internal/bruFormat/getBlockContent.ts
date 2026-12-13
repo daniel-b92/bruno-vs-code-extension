@@ -14,6 +14,7 @@ import {
     doesDictionaryBlockSupportTypeAnnotations,
 } from "../../..";
 import { getBrunoVariableReferencesInNonCodeBlock } from "../variables/getBrunoVariableReferencesInNonCodeBlock";
+import { getExpressionRangesOfBlock } from "../variables/getExpressionRangesOfBlock";
 import { getBrunoVariableReferencesInCodeBlock } from "../../external/shared/codeBlocks/getBrunoVariableReferencesInCodeBlock";
 import { parseArrayBlock } from "./parseArrayBlock";
 import { parseDictionaryBlock } from "./parseDictionaryBlock";
@@ -44,6 +45,7 @@ export function getBlockContent(
           content: ParsedBlockContent;
           contentRange: Range;
           variableRerences?: BrunoVariableReference[];
+          expressionRanges?: Range[];
       }
     | undefined {
     const {
@@ -77,21 +79,37 @@ export function getBlockContent(
                         doesDictionaryBlockSupportTypeAnnotations(blockName),
                 },
             );
-            return dictionaryBlockWithoutParsedVars &&
-                dataForSearchingVariableReferences
-                ? {
-                      ...dictionaryBlockWithoutParsedVars,
-                      variableRerences: getBrunoVariableReferences(
-                          docHelper,
-                          dataForSearchingVariableReferences,
-                          blockType,
-                          {
-                              ...dictionaryBlockWithoutParsedVars,
-                              name: blockName,
-                          },
-                      ),
-                  }
-                : dictionaryBlockWithoutParsedVars;
+            if (
+                !dictionaryBlockWithoutParsedVars ||
+                !dataForSearchingVariableReferences
+            ) {
+                return dictionaryBlockWithoutParsedVars;
+            }
+
+            const parsedDictionaryBlock = {
+                ...dictionaryBlockWithoutParsedVars,
+                name: blockName,
+            };
+            const expressionRanges = getExpressionRangesOfBlock(
+                docHelper,
+                dataForSearchingVariableReferences,
+                parsedDictionaryBlock,
+            );
+
+            return {
+                ...dictionaryBlockWithoutParsedVars,
+                expressionRanges,
+                variableRerences: getBrunoVariableReferences(
+                    docHelper,
+                    dataForSearchingVariableReferences,
+                    blockType,
+                    parsedDictionaryBlock,
+                ).concat(
+                    expressionRanges.flatMap((range) =>
+                        getBrunoVariableReferencesInCodeBlock(docHelper, range),
+                    ),
+                ),
+            };
 
         case BlockType.Code:
         case BlockType.Json:

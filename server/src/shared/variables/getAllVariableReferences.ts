@@ -5,6 +5,7 @@ import {
     getMatchingDefinitionsFromEnvFiles,
     getScriptSectionsForPreRequestVars,
     getVariableTypeAndScopeForScriptVars,
+    isCodeSection,
     ItemType,
     Logger,
     normalizePath,
@@ -61,7 +62,11 @@ export function getAllVariableReferences(
         // Reads by name in the values (e.g. `{{baseUrl}}`) are handled like reads in any other non-code section.
         // (Post-response vars are runtime variables, so they are handled like any other dynamic variable.)
         const refs = getVariableRefsForPreRequestVarsSection(
-            getScriptSectionsForPreRequestVars(),
+            // Assertions and post-response vars can only read these variables via `bru.*` calls in their expressions.
+            getScriptSectionsForPreRequestVars().concat(
+                VariableScopeSectionKind.Assertions,
+                VariableScopeSectionKind.PostResponseVars,
+            ),
             fullRequest,
             sourceReference,
         );
@@ -224,9 +229,11 @@ function getVariableRefsForPreRequestVarsSection(
         sectionsToCheck.includes(kind),
     );
     const refsWithinSameFile = relevantSectionsWithinSameFile.flatMap(
-        ({ name, variableReferences }) =>
+        ({ kind, name, variableReferences }) =>
             filterDynamicReferences(
-                variableReferences,
+                variableReferences.filter((reference) =>
+                    isListedForPreRequestVar(reference, kind),
+                ),
                 referenceType,
                 variableType,
             ).map((ref) => ({ blockName: name, variableReference: ref })),
@@ -254,8 +261,10 @@ function getVariableRefsForPreRequestVarsSection(
     const relevantRefsForDescendants = descendantItems.flatMap(
         ({ item, additionalData }) => {
             const refsInRelevantSection =
-                additionalData?.variableReferences.filter(({ sectionKind }) =>
-                    sectionsToCheck.includes(sectionKind),
+                additionalData?.variableReferences.filter(
+                    ({ reference, sectionKind }) =>
+                        sectionsToCheck.includes(sectionKind) &&
+                        isListedForPreRequestVar(reference, sectionKind),
                 );
             return !refsInRelevantSection || refsInRelevantSection.length == 0
                 ? []
@@ -293,6 +302,16 @@ function getVariableRefsForPreRequestVarsSection(
             },
         ),
     };
+}
+
+/** In non-code sections, only the typed references are from `bru.*` calls. The other ones (e.g. `{{baseUrl}}`) are not listed. */
+function isListedForPreRequestVar(
+    { variableType }: BrunoVariableReference,
+    sectionKind: VariableScopeSectionKind,
+) {
+    return (
+        isCodeSection(sectionKind) || variableType != BrunoVariableType.Unknown
+    );
 }
 
 function addLogEntryForCancellation(logger?: Logger) {

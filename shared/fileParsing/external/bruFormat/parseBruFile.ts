@@ -159,7 +159,8 @@ function tryToParseBlock(
         };
     }
 
-    const { contentRange, content, variableRerences } = blockContent;
+    const { contentRange, content, variableRerences, expressionRanges } =
+        blockContent;
 
     return {
         name: blockName,
@@ -177,6 +178,7 @@ function tryToParseBlock(
             string | DictionaryBlockSimpleField[] | ArrayBlockField[],
         contentRange,
         variableReferences: variableRerences,
+        expressionRanges,
     };
 }
 
