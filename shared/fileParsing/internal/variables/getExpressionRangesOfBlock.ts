@@ -3,6 +3,7 @@ import {
     DictionaryBlockSimpleField,
     isDictionaryBlockSimpleField,
     ItemType,
+    PlainTextWithinBlock,
     Position,
     Range,
     RequestFileBlockName,
@@ -36,10 +37,27 @@ export function getExpressionRangesOfBlock(
         .filter(({ disabled }) => !disabled);
 
     return isAssertBlock
-        ? activeFields.map(({ keyRange }) => keyRange)
+        ? activeFields
+              .map(({ keyRange }) => keyRange)
+              .concat(getRangesOfIncompleteAssertions(content))
         : activeFields
               .map((field) => getValueRange(docHelper, field))
               .filter((range) => range != undefined);
+}
+
+/**
+ * While a new assertion is typed, its line has no `:` yet (e.g. `bru.getVar("")`), so it is not parsed as a field.
+ * The whole line is then the left side of the assertion.
+ */
+function getRangesOfIncompleteAssertions(
+    content: Exclude<ParsedBlockContent, string>,
+) {
+    return content
+        .filter(
+            (field): field is PlainTextWithinBlock =>
+                "text" in field && !field.text.trimStart().startsWith("~"),
+        )
+        .map(({ range }) => range);
 }
 
 /** For multi-line values, the lines with the surrounding `'''` are not part of the expression. */

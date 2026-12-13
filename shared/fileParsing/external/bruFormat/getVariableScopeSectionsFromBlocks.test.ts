@@ -126,6 +126,30 @@ describe("getVariableScopeSectionsFromBlocks", () => {
         ]);
     });
 
+    it("finds 'bru.*' calls in active assertions that have no ':' yet", () => {
+        const section = parseSection(
+            BrunoFileType.RequestFile,
+            `assert {
+  bru.getVar("typing")
+  ~bru.getVar("disabled")
+}
+`,
+        );
+
+        expect(section.variableReferences).toEqual([
+            expect.objectContaining({
+                variableName: "typing",
+                variableNameRange: new Range(
+                    new Position(1, 14),
+                    new Position(1, 20),
+                ),
+            }),
+        ]);
+        expect(section.expressionRanges).toEqual([
+            new Range(new Position(1, 0), new Position(1, 22)),
+        ]);
+    });
+
     it.each([
         BrunoFileType.RequestFile,
         BrunoFileType.FolderSettingsFile,

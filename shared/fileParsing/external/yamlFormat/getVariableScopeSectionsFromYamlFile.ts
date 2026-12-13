@@ -232,8 +232,12 @@ function getExpressionRanges(
         return [];
     }
 
+    const disabledProperty = isAssertions
+        ? AssertionMapProperty.Disabled
+        : ActionProperty.Disabled;
+
     return node.items.flatMap((item) => {
-        if (!isMap(item) || item.get("disabled") === true) {
+        if (!isMap(item) || item.get(disabledProperty) === true) {
             return [];
         }
 

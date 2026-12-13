@@ -277,6 +277,25 @@ describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
             },
         );
 
+        it("offers only variables in a variable function of an assertion that has no operator yet", async () => {
+            const source = toTestFile({
+                item: new BrunoRequestFile(
+                    absolutePath(
+                        `collection/request.${format == CollectionFormat.Bru ? "bru" : "yml"}`,
+                    ),
+                    1,
+                ),
+                content:
+                    format == CollectionFormat.Bru
+                        ? `vars:pre-request {\n  userId: 42\n}\n\nassert {\n  bru.getRequestVar("${CURSOR}")\n}\n`
+                        : `runtime:\n  variables:\n    - name: userId\n      value: "42"\n  assertions:\n    - expression: bru.getRequestVar("${CURSOR}")\n`,
+            });
+
+            const completions = await requestCompletions(format, source);
+
+            expect(completions?.map(({ label }) => label)).toEqual(["userId"]);
+        });
+
         it("offers nothing outside of variable functions in a post-response var", async () => {
             const labels = await completeInCollection(format, {
                 postResponseValue: 'bru.getVar("token") + res.bo§dy',
