@@ -1,1 +1,0 @@
-- Fix completions and hovers for variables with whitespace before the colon in `.bru` dictionary blocks (e.g. `host : x`).

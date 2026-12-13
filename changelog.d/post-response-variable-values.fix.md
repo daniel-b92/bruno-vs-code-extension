@@ -1,1 +1,0 @@
-- No longer treat `{{...}}` in the values of post-response variables as variables (e.g. in hovers), since Bruno evaluates these values as expressions.

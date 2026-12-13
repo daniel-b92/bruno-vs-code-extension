@@ -1,1 +1,0 @@
-- Add completions and hovers for `bru.*` variable calls (e.g. `bru.getVar("x")`) in assertions and post-response variables.
