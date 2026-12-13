@@ -1,0 +1,1 @@
+- Show the auth that is inherited from a parent folder or the collection in a hover on `inherit`.

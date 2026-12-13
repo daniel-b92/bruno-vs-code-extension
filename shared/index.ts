@@ -75,6 +75,9 @@ export * from "./fileParsing/external/bruFormat/getVariableScopeSectionsFromBloc
 export * from "./fileParsing/external/shared/getParsedFileData";
 export * from "./fileParsing/external/bruFormat/getOAuth2TokenConfigsFromBruBlocks";
 export * from "./fileParsing/external/yamlFormat/getOAuth2TokenConfigsFromYamlFile";
+export * from "./fileParsing/external/bruFormat/getAuthDefinitionFromBruBlocks";
+export * from "./fileParsing/external/yamlFormat/getAuthDefinitionFromYamlFile";
+export * from "./fileParsing/external/yamlFormat/isInheritedAuth";
 export * from "./fileParsing/external/yamlFormat/getBlocksWithoutLineCommentsFromYamlFile";
 export * from "./fileParsing/external/shared/codeBlocks/getJsCodeBlocksFromFile";
 export * from "./fileParsing/external/yamlFormat/getInfoTypeFromYamlContent";
@@ -101,6 +104,7 @@ export * from "./baseModel/collectionDirectory";
 export * from "./baseModel/brunoWorkspace";
 export * from "./baseModel/environmentInheritance";
 export * from "./baseModel/interfaces";
+export * from "./baseModel/authDefinition";
 export * from "./fileSystemCache/internal/getAdditionalCollectionData";
 export * from "./baseModel/files/brunoRequestFile";
 export * from "./baseModel/files/brunoEnvironmentFile";

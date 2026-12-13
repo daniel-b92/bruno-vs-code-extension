@@ -1,10 +1,19 @@
 import { describe, expect, it } from "@jest/globals";
-import { Position, Range } from "@global_shared";
+import {
+    BrunoFileType,
+    CollectionFormat,
+    getParsedFileData,
+    Position,
+    Range,
+} from "@global_shared";
 import { AdditionalCollectionData } from ".";
 import { getAdditionalCollectionDataProvider } from "./helpersProvider";
 
 describe("additional collection data provider", () => {
-    const { isAdditionalDataOutdated } = getAdditionalCollectionDataProvider();
+    const {
+        isAdditionalDataOutdated,
+        callbacksForItemsRequiringFullParsing: { getData },
+    } = getAdditionalCollectionDataProvider();
 
     it("reports the data as up to date, if nothing changed", () => {
         expect(
@@ -20,6 +29,38 @@ describe("additional collection data provider", () => {
         ["an added file", undefined, createData("a", 1)],
     ])("reports the data as outdated, if %s changed", (_, oldData, newData) => {
         expect(isAdditionalDataOutdated(oldData, newData)).toBe(true);
+    });
+
+    it("stores the auth of a settings file", () => {
+        expect(getData(parseFolderSettings("bearer", "abc"))?.auth).toEqual(
+            expect.objectContaining({
+                mode: "bearer",
+                fields: [{ key: "token", value: "abc" }],
+            }),
+        );
+    });
+
+    it("reports the data as up to date, if the auth didn't change", () => {
+        expect(
+            isAdditionalDataOutdated(
+                getData(parseFolderSettings("bearer", "abc")),
+                getData(parseFolderSettings("bearer", "abc")),
+            ),
+        ).toBe(false);
+    });
+
+    it.each([
+        ["the mode", parseFolderSettings("basic", "abc")],
+        ["the value of a field", parseFolderSettings("bearer", "xyz")],
+        ["the line of the mode", parseFolderSettings("bearer", "abc", "\n")],
+        ["a removed auth", getParsedFileData("", ...folderSettingsType())],
+    ])("reports the data as outdated, if %s changed", (_, newParsedData) => {
+        expect(
+            isAdditionalDataOutdated(
+                getData(parseFolderSettings("bearer", "abc")),
+                getData(newParsedData),
+            ),
+        ).toBe(true);
     });
 });
 
@@ -40,4 +81,22 @@ function createData(tokenId?: string, line?: number): AdditionalCollectionData {
                   ]
                 : [],
     };
+}
+
+function parseFolderSettings(mode: string, token: string, prefix = "") {
+    return getParsedFileData(
+        `${prefix}auth {
+  mode: ${mode}
+}
+
+auth:${mode} {
+  token: ${token}
+}
+`,
+        ...folderSettingsType(),
+    );
+}
+
+function folderSettingsType() {
+    return [BrunoFileType.FolderSettingsFile, CollectionFormat.Bru] as const;
 }

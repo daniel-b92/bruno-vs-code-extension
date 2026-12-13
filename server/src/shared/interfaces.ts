@@ -1,4 +1,5 @@
 import {
+    AuthDefinition,
     CollectionData,
     CollectionItemProvider,
     Position,
@@ -29,6 +30,8 @@ export type AdditionalCollectionData =
               sectionName: string;
           }[];
           oAuth2TokenConfigs: OAuth2TokenConfig[];
+          /** Only set for directories with a settings file that defines an auth. */
+          auth?: AuthDefinition;
       }
     | undefined;
 

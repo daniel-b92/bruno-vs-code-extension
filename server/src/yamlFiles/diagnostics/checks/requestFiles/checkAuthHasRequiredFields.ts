@@ -1,4 +1,9 @@
-import { AuthType, ParsedAuth, YamlMapDescriptor } from "@global_shared";
+import {
+    AuthType,
+    isAuthWithType,
+    ParsedAuth,
+    YamlMapDescriptor,
+} from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
 import { findAuthMapDescriptor } from "../../shared/findAuthMapDescriptor";
 
@@ -13,8 +18,7 @@ export function checkAuthHasRequiredFields(
     auth: ParsedAuth | undefined,
     mapDescriptors: YamlMapDescriptor[],
 ): Diagnostic | undefined {
-    // Auth that is inherited has no properties.
-    if (!auth || !("properties" in auth.value)) {
+    if (!auth || !isAuthWithType(auth)) {
         return undefined;
     }
     const { properties } = auth.value;

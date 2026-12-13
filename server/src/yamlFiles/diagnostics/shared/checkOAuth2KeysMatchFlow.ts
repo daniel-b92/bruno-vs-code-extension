@@ -1,6 +1,7 @@
 import {
     getIgnoredKeysForOAuth2Flow,
     AuthType,
+    isAuthWithType,
     ParsedAuth,
     Range,
     YamlMapDescriptor,
@@ -23,8 +24,7 @@ export function checkOAuth2KeysMatchFlow(
     auth: ParsedAuth | undefined,
     mapDescriptors: YamlMapDescriptor[],
 ): Diagnostic[] {
-    // Auth that is inherited has no properties.
-    if (!auth || !("properties" in auth.value)) {
+    if (!auth || !isAuthWithType(auth)) {
         return [];
     }
     const { properties } = auth.value;

@@ -13,6 +13,7 @@ import {
     BlockRequestWithAdditionalData,
     toVariableSectionRequest,
 } from "../shared/interfaces";
+import { getHoverForInheritedAuthInBlock } from "./getHoverForInheritedAuthInBlock";
 
 export function getHoverForNonCodeBlock(
     itemProvider: TypedCollectionItemProvider,
@@ -21,10 +22,11 @@ export function getHoverForNonCodeBlock(
 ) {
     return params.file.blockContainingPosition.name == RequestFileBlockName.Meta
         ? getHoverForTagsInMetaBlock(itemProvider, params)
-        : getHoverForVariableInNonCodeSection(
-              toVariableSectionRequest(params),
-              configuredEnvironmentName,
-          );
+        : (getHoverForInheritedAuthInBlock(params) ??
+              getHoverForVariableInNonCodeSection(
+                  toVariableSectionRequest(params),
+                  configuredEnvironmentName,
+              ));
 }
 
 function getHoverForTagsInMetaBlock(

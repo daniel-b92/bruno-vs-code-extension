@@ -1,4 +1,5 @@
 import {
+    AuthDefinition,
     BrunoEnvironmentFile,
     DotEnvKey,
     OAuth2TokenConfig,
@@ -105,6 +106,8 @@ export interface AdditionalCollectionComplexDataProvider<T> {
 export interface ParsedFileDataForComplexProvider {
     sections: VariableScopeSection[];
     oAuth2TokenConfigs: OAuth2TokenConfig[];
+    /** The auth that is defined in a folder or collection settings file. */
+    auth?: AuthDefinition;
 }
 
 export type CollectionData<T> = {

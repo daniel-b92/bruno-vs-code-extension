@@ -9,6 +9,7 @@ import {
     NonBrunoSpecificItemType,
     areVariableReferencesEquivalent,
     areOAuth2TokenConfigsEquivalent,
+    areAuthDefinitionsEquivalent,
     CollectionDirectory,
 } from "@global_shared";
 import { Evt } from "evt";
@@ -77,6 +78,7 @@ export function getAdditionalCollectionDataProvider(): AdditionalCollectionCompl
                                   })),
                           ),
                           oAuth2TokenConfigs: parsedData.oAuth2TokenConfigs,
+                          auth: parsedData.auth,
                       }
                     : undefined;
             },
@@ -100,7 +102,8 @@ export function getAdditionalCollectionDataProvider(): AdditionalCollectionCompl
                 !areOAuth2TokenConfigsEquivalent(
                     oldData?.oAuth2TokenConfigs ?? [],
                     newData?.oAuth2TokenConfigs ?? [],
-                )
+                ) ||
+                !areAuthDefinitionsEquivalent(oldData?.auth, newData?.auth)
             );
         },
     };

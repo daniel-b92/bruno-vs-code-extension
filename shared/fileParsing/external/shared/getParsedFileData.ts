@@ -1,5 +1,7 @@
 import {
     CollectionFormat,
+    getAuthDefinitionFromBruBlocks,
+    getAuthDefinitionFromYamlFile,
     getFileContent,
     getOAuth2TokenConfigsFromBruBlocks,
     getOAuth2TokenConfigsFromYamlFile,
@@ -31,6 +33,7 @@ export function getParsedFileData(
             return {
                 sections: getVariableScopeSectionsFromBlocks(blocks),
                 oAuth2TokenConfigs: getOAuth2TokenConfigsFromBruBlocks(blocks),
+                auth: getAuthDefinitionFromBruBlocks(blocks, itemType),
             };
         }
         case CollectionFormat.Yaml: {
@@ -43,6 +46,11 @@ export function getParsedFileData(
                     parsed,
                 ),
                 oAuth2TokenConfigs: getOAuth2TokenConfigsFromYamlFile(
+                    docHelper,
+                    itemType,
+                    parsed,
+                ),
+                auth: getAuthDefinitionFromYamlFile(
                     docHelper,
                     itemType,
                     parsed,

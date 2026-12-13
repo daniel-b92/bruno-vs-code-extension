@@ -1,4 +1,4 @@
-import { AuthType, ParsedAuth } from "@global_shared";
+import { AuthType, isAuthWithType, ParsedAuth } from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
 
 /**
@@ -8,8 +8,7 @@ import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
 export function checkAuthHasValidValues(
     auth: ParsedAuth | undefined,
 ): Diagnostic | undefined {
-    // Auth that is inherited has no properties.
-    if (!auth || !("properties" in auth.value)) {
+    if (!auth || !isAuthWithType(auth)) {
         return undefined;
     }
     const { properties } = auth.value;
