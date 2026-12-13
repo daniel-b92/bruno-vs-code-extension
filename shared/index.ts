@@ -77,6 +77,7 @@ export * from "./fileParsing/external/bruFormat/getOAuth2TokenConfigsFromBruBloc
 export * from "./fileParsing/external/yamlFormat/getOAuth2TokenConfigsFromYamlFile";
 export * from "./fileParsing/external/bruFormat/getAuthDefinitionFromBruBlocks";
 export * from "./fileParsing/external/yamlFormat/getAuthDefinitionFromYamlFile";
+export * from "./fileParsing/external/yamlFormat/isInheritedAuth";
 export * from "./fileParsing/external/yamlFormat/getBlocksWithoutLineCommentsFromYamlFile";
 export * from "./fileParsing/external/shared/codeBlocks/getJsCodeBlocksFromFile";
 export * from "./fileParsing/external/yamlFormat/getInfoTypeFromYamlContent";

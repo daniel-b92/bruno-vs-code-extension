@@ -98,19 +98,6 @@ describe.each([Bru, Yaml])("Hover on an inherited auth (%s)", (format) => {
         expect(getMarkdown(hover)).toContain("token: outer");
     });
 
-    it("should show that there is no auth, if a folder sets the mode `none`", () => {
-        const hover = hoverForRequest(
-            format,
-            ["users"],
-            [
-                folder(format, "users", { mode: "none" }),
-                collectionSettings(format, bearer("collection")),
-            ],
-        );
-
-        expectNoAuth(hover, format, "users");
-    });
-
     it("should use the auth of the collection for a request in the root directory", () => {
         const hover = hoverForRequest(
             format,
@@ -135,7 +122,6 @@ describe.each([Bru, Yaml])("Hover on an inherited auth (%s)", (format) => {
     });
 
     it.each([
-        ["sets the mode `none`", { mode: "none" }],
         ["defines no auth", undefined],
         ["sets the invalid mode `inherit`", { mode: "inherit" }],
     ])("should show that there is no auth, if the collection %s", (_, auth) => {
@@ -205,6 +191,30 @@ describe("Hover on an inherited auth in a Bru file", () => {
         });
 
         expect(requestHover(Bru, source)).toBeUndefined();
+    });
+
+    // In Yaml, there is no mode `none`, but an auth that is left out (see the tests for Yaml files).
+    it("should show that there is no auth, if a folder sets the mode `none`", () => {
+        const hover = hoverForRequest(
+            Bru,
+            ["users"],
+            [
+                folder(Bru, "users", { mode: "none" }),
+                collectionSettings(Bru, bearer("collection")),
+            ],
+        );
+
+        expectNoAuth(hover, Bru, "users");
+    });
+
+    it("should show that there is no auth, if the collection sets the mode `none`", () => {
+        const hover = hoverForRequest(
+            Bru,
+            [],
+            [collectionSettings(Bru, { mode: "none" })],
+        );
+
+        expectNoAuth(hover, Bru, "");
     });
 
     it("should skip folders without an `auth` block", () => {

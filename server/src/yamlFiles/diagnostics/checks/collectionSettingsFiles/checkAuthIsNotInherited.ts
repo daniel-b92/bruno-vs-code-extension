@@ -1,4 +1,4 @@
-import { ParsedCollectionSettingsFile } from "@global_shared";
+import { isInheritedAuth, ParsedCollectionSettingsFile } from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
 
 export function checkAuthIsNotInherited(
@@ -6,8 +6,7 @@ export function checkAuthIsNotInherited(
         ParsedCollectionSettingsFile["properties"]["request"]
     >["properties"]["auth"],
 ): Diagnostic | undefined {
-    // Auth that is inherited has no properties.
-    if (!auth || "properties" in auth.value) {
+    if (!auth || !isInheritedAuth(auth)) {
         return undefined;
     }
 

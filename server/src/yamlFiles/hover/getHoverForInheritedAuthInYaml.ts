@@ -1,10 +1,12 @@
-import { BrunoFileType, Position, Range } from "@global_shared";
+import {
+    BrunoFileType,
+    isInheritedAuth,
+    ParsedAuth,
+    Position,
+} from "@global_shared";
 import { dirname } from "path";
 import { LanguageRequestWithTestEnvironmentInfo } from "../../shared";
 import { getHoverForInheritedAuth } from "../../shared/auth/getHoverForInheritedAuth";
-
-/** The parts of a parsed auth that are needed for the hover. */
-type ParsedAuth = { value: object; valueRange: Range };
 
 /** Returns `undefined`, if the position is not on an inherited auth. */
 export function getHoverForInheritedAuthInYaml(
@@ -35,10 +37,9 @@ export function getHoverForInheritedAuthInYaml(
 }
 
 function isInheritedAt(auth: ParsedAuth | undefined, position: Position) {
-    // Auth that is inherited has no properties.
     return (
         auth !== undefined &&
-        !("properties" in auth.value) &&
+        isInheritedAuth(auth) &&
         auth.valueRange.contains(position)
     );
 }
