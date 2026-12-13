@@ -29,6 +29,8 @@ import {
     toVariableSectionRequest,
 } from "../shared/interfaces";
 import { VariableSectionRequest } from "../../shared/variables/interfaces";
+import { getCompletionsForVariableInCodeSection } from "../../shared/variables/getCompletionsForVariableInCodeSection";
+import { isAtBrunoCallInExpression } from "../../shared/variables/isAtBrunoCallInExpression";
 import { getCompletionsForReadOnlyVariablesInNonCodeSection } from "../../shared/variables/getCompletionsForReadOnlyVariablesInNonCodeSection";
 import { getCompletionsForWriteOnlyVariablesInNonCodeSection } from "../../shared/variables/getCompletionsForWriteOnlyVariablesInNonCodeSection";
 import { getMetaBlockContentCompletions } from "./dictionaryBlocks/specificBlocks/getMetaBlockContentCompletions";
@@ -52,8 +54,21 @@ export async function getCompletionsForNonCodeBlock(
     } = fullRequest;
 
     const variableRequest = toVariableSectionRequest(fullRequest);
-    const { kind: sectionKind } =
-        variableRequest.file.sectionContainingPosition;
+    const { sectionContainingPosition } = variableRequest.file;
+
+    if (
+        isAtBrunoCallInExpression(
+            sectionContainingPosition,
+            baseRequest.position,
+        )
+    ) {
+        return getCompletionsForVariableInCodeSection(
+            variableRequest,
+            configuredEnvironment,
+        );
+    }
+
+    const { kind: sectionKind } = sectionContainingPosition;
     const blockHasVariableSupport = hasVariableSupport(sectionKind);
     // The keys of script variable blocks set variables. Only the values of pre-request vars can read variables by name.
     const isPositionInValueOfPreRequestVar =

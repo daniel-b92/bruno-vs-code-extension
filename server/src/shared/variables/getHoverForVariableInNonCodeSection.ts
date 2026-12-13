@@ -1,4 +1,5 @@
 import {
+    BrunoVariableType,
     getProcessEnvKeyFromVariableName,
     isOAuth2VariableName,
     hasVariableSupport,
@@ -8,6 +9,7 @@ import {
 import { Hover } from "vscode-languageserver";
 import { getHoverForDynamicBrunoVariable } from "./dynamicBrunoVariables/getHoverForDynamicBrunoVariable";
 import { getHoverForBrunoVariable } from "./getHoverForBrunoVariable";
+import { getHoverForVariableInCodeSection } from "./getHoverForVariableInCodeSection";
 import { VariableSectionRequest } from "./interfaces";
 import { getCollectionWithOAuth2Configs } from "./oAuth2Credentials/getOAuth2TokenIdsForCollections";
 import { getHoverForOAuth2Reference } from "./oAuth2Credentials/getHoverForOAuth2Variable";
@@ -38,6 +40,14 @@ export function getHoverForVariableInNonCodeSection(
     if (token.isCancellationRequested) {
         addLogEntryForCancellation(logger);
         return undefined;
+    }
+
+    // Typed references (e.g. `bru.*` calls in expressions) don't depend on the name syntax of `{{...}}` references.
+    if (variableReference.variableType != BrunoVariableType.Unknown) {
+        return getHoverForVariableInCodeSection(
+            fullRequest,
+            configuredEnvironmentName,
+        );
     }
 
     const processEnvKey =

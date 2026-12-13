@@ -31,6 +31,7 @@ import { getCompletionsForReadOnlyVariablesInNonCodeSection } from "../../shared
 import { getCompletionsForVariableInCodeSection } from "../../shared/variables/getCompletionsForVariableInCodeSection";
 import { getCompletionsForWriteOnlyVariablesInNonCodeSection } from "../../shared/variables/getCompletionsForWriteOnlyVariablesInNonCodeSection";
 import { VariableSectionRequest } from "../../shared/variables/interfaces";
+import { isAtBrunoCallInExpression } from "../../shared/variables/isAtBrunoCallInExpression";
 import { getVariableSectionRequest } from "../getVariableSectionRequest";
 import { getYamlFileTypeForEditorContent } from "../getYamlFileTypeForEditorContent";
 import { getKeyCompletions } from "./getKeyCompletions";
@@ -70,8 +71,14 @@ export async function handleCompletionRequest({
     if (variableRequest) {
         const { kind } = variableRequest.file.sectionContainingPosition;
 
-        if (isCodeSection(kind)) {
-            // Within code sections, only variables are relevant.
+        if (
+            isCodeSection(kind) ||
+            isAtBrunoCallInExpression(
+                variableRequest.file.sectionContainingPosition,
+                position,
+            )
+        ) {
+            // Within code sections and `bru.*` calls, only variables are relevant.
             return getCompletionsForVariableInCodeSection(
                 variableRequest,
                 configuredEnvironmentName,
