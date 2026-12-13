@@ -13,7 +13,14 @@ import { parseDictionaryBlock } from "./parseDictionaryBlock";
 
 describe("parseDictionaryBlock", () => {
     it.each([
-        ["  host \t: https://example.test", "host", 2, false, "https://example.test", 10],
+        [
+            "  host \t: https://example.test",
+            "host",
+            2,
+            false,
+            "https://example.test",
+            10,
+        ],
         ["  ~host  : host", "host", 3, true, "host", 11],
         ["  marker : :", "marker", 2, false, ":", 11],
         ["  empty : ", "empty", 2, false, "", 8],

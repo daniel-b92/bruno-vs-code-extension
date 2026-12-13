@@ -1,1 +1,0 @@
-- Ignore whitespace before the colon in Bru dictionary keys, so completions insert the correct variable name.
