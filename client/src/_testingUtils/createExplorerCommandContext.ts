@@ -49,13 +49,19 @@ export function createExplorerCommandContext(
     const typedItemProvider = Object.assign(itemProvider, {
         getRegisteredItem: (_collection: unknown, path: string) =>
             collection.getStoredDataForPath(path),
+        getRegisteredItemAndCollection: (path: string) => {
+            const data = collection.getStoredDataForPath(path);
+            return data && { collection, data };
+        },
         subscribeToUpdates: () => {},
         subscribeToAdditionalContextRootChanges: () => {},
     }) as unknown as TypedCollectionItemProvider;
     const context: ExplorerCommandContext = {
         treeViewId: "brunoCollectionsView",
         itemProvider: typedItemProvider,
-        cacheSyncingHelper: {} as FileSystemCacheSyncingHelper,
+        cacheSyncingHelper: {
+            waitForFileToBeRegisteredInCache: () => Promise.resolve(true),
+        } as unknown as FileSystemCacheSyncingHelper,
         contextRootProvider: new ContextRootItemProvider(
             typedItemProvider,
             directory,
