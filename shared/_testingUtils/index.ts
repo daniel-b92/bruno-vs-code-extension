@@ -10,3 +10,4 @@ export * from "./requestFileTestUtils";
 export * from "./folderSettingsTestUtils";
 export * from "./completionTestUtils";
 export * from "./pathTestUtils";
+export * from "./notificationTestUtils";

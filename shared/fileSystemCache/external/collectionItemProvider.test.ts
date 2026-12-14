@@ -1655,22 +1655,21 @@ function createProvider(
     const collectionWatcher = new CollectionWatcher(fileChangedEmitter, [
         workspace,
     ]);
-    const provider = new CollectionItemProvider<undefined>(
+    const provider = new CollectionItemProvider<undefined>({
         collectionWatcher,
-        [workspace],
-        {
+        workspaceFolders: [workspace],
+        additionalDataProvider: {
             paramType:
                 AdditionalCollectionDataProviderType.SimpleCollectionItem,
             callback: options?.callback ?? (() => undefined),
             isAdditionalDataOutdated:
                 options?.isAdditionalDataOutdated ?? (() => false),
         },
-        [],
-        options?.cacheRefreshNotifier,
-        options?.logger,
-        undefined,
-        options?.runInitialCacheLoad,
-    );
+        filePathsToIgnore: [],
+        cacheRefreshNotifier: options?.cacheRefreshNotifier,
+        logger: options?.logger,
+        runInitialCacheLoad: options?.runInitialCacheLoad,
+    });
     disposables.push(provider, collectionWatcher);
 
     return provider;

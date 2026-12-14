@@ -31,16 +31,14 @@ export class HelpersProvider {
             getDefaultLogger(),
         );
         this.itemProvider =
-            new CollectionItemProvider<AdditionalCollectionData>(
-                this.collectionWatcher,
+            new CollectionItemProvider<AdditionalCollectionData>({
+                collectionWatcher: this.collectionWatcher,
                 workspaceFolders,
-                getAdditionalCollectionDataProvider(),
-                getPathsToIgnoreForCollections(),
-                undefined,
-                getDefaultLogger(),
-                undefined,
+                additionalDataProvider: getAdditionalCollectionDataProvider(),
+                filePathsToIgnore: getPathsToIgnoreForCollections(),
+                logger: getDefaultLogger(),
                 runInitialCacheLoad,
-            );
+            });
     }
 
     private fileChangedEmitter: Evt<FileChangedEvent>;
