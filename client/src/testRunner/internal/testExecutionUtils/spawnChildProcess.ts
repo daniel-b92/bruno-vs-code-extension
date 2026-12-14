@@ -1,5 +1,6 @@
 import { TestRunChildProcessData, TestRunUserInputData } from "../interfaces";
 import { spawn } from "child_process";
+import { getEnvironmentForCliProcess } from "./getEnvironmentForCliProcess";
 
 export function spawnChildProcess(childProcessData: TestRunChildProcessData) {
     const { collectionRootDirectory, reportingAndOptionalData } =
@@ -7,17 +8,20 @@ export function spawnChildProcess(childProcessData: TestRunChildProcessData) {
 
     const { command, commandArguments } = getCommandForCli(childProcessData);
 
+    const environment = getEnvironmentForCliProcess(process.env);
+
     reportingAndOptionalData.logger?.debug(
         `Using command '${command}' and command arguments ${JSON.stringify(
             commandArguments,
             null,
             2,
-        )} for triggering test run via CLI.`,
+        )} and FORCE_COLOR '${environment.FORCE_COLOR}' for triggering test run via CLI.`,
     );
 
     const childProcess = spawn(command, commandArguments as string[], {
         cwd: collectionRootDirectory,
         shell: true,
+        env: environment,
     });
 
     return { childProcess };
