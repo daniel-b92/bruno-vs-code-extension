@@ -40,6 +40,10 @@ describe("ProcessEnvFileUpdater", () => {
         const collection = createCollection(root);
         const updater = new ProcessEnvFileUpdater();
         const { readProcessEnvFile } = processEnvFileReading;
+        let firstReadHasReadFile = () => {};
+        const fileWasReadByFirstRead = new Promise<void>(
+            (resolve) => (firstReadHasReadFile = resolve),
+        );
         let finishFirstRead = () => {};
         const firstReadMayFinish = new Promise<void>(
             (resolve) => (finishFirstRead = resolve),
@@ -49,11 +53,14 @@ describe("ProcessEnvFileUpdater", () => {
             "readProcessEnvFile",
         ).mockImplementationOnce(async (directory) => {
             const file = await readProcessEnvFile(directory);
+            firstReadHasReadFile();
             await firstReadMayFinish;
             return file;
         });
 
         const firstUpdate = updater.updateProcessEnvFile(collection);
+        // Otherwise, the first read could already see the new content.
+        await fileWasReadByFirstRead;
         writeFilesSync(root, { ".env": "NEW=1\n" });
         await updater.updateProcessEnvFile(collection);
         finishFirstRead();
