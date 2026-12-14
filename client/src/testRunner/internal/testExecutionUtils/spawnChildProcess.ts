@@ -15,7 +15,7 @@ export function spawnChildProcess(childProcessData: TestRunChildProcessData) {
             commandArguments,
             null,
             2,
-        )} and FORCE_COLOR '${environment.FORCE_COLOR}' for triggering test run via CLI.`,
+        )}, FORCE_COLOR '${environment.FORCE_COLOR}' and NO_COLOR '${environment.NO_COLOR}' for triggering test run via CLI.`,
     );
 
     const childProcess = spawn(command, commandArguments as string[], {
