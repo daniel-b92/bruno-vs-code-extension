@@ -44,21 +44,25 @@ import { assignBrunoWorkspacesToCollections } from "../internal/brunoWorkspaces/
 import { createGlobalEnvironmentFileInstance } from "../internal/yamlFormat/createYamlCollectionItems";
 import { LatestReadTracker } from "../internal/latestReadTracker";
 
+export interface CollectionItemProviderOptions<T> {
+    collectionWatcher: CollectionWatcher;
+    workspaceFolders: string[];
+    additionalDataProvider: AdditionalCollectionDataProvider<T>;
+    filePathsToIgnore: RegExp[];
+    /** Posted before the cache is reloaded, but not for the initial cache load. */
+    cacheRefreshNotifier?: Evt<void>;
+    logger?: Logger;
+    onConflictingCollectionRootFiles?: (
+        conflicts: ConflictingCollectionRootFiles[],
+    ) => void;
+    /** Wraps the initial cache load, e.g. to show its progress. */
+    runInitialCacheLoad?: (load: () => Promise<void>) => Promise<void>;
+}
+
 export class CollectionItemProvider<T> {
-    constructor(
-        collectionWatcher: CollectionWatcher,
-        private workspaceFolders: string[],
-        private additionalDataProvider: AdditionalCollectionDataProvider<T>,
-        private filePathsToIgnore: RegExp[],
-        private cacheRefreshNotifier?: Evt<void>,
-        private logger?: Logger,
-        private onConflictingCollectionRootFiles?: (
-            conflicts: ConflictingCollectionRootFiles[],
-        ) => void,
-        private runInitialCacheLoad?: (
-            load: () => Promise<void>,
-        ) => Promise<void>,
-    ) {
+    constructor(private readonly options: CollectionItemProviderOptions<T>) {
+        const { collectionWatcher } = options;
+
         this.collectionRegistry = new CollectionRegistry(collectionWatcher);
         this.brunoWorkspaceRegistry = new BrunoWorkspaceRegistry(
             collectionWatcher,
@@ -94,7 +98,7 @@ export class CollectionItemProvider<T> {
                     fileChangeType == FileChangeType.Deleted &&
                     !this.shouldPathBeIgnored(path)
                 ) {
-                    this.logger?.info(
+                    this.options.logger?.info(
                         `${this.commonPreMessageForLogging} Handling deletion of collection '${path}'.`,
                     );
                     this.handleCollectionDeletion(
@@ -111,7 +115,7 @@ export class CollectionItemProvider<T> {
                     fileChangeType == FileChangeType.Created &&
                     !this.shouldPathBeIgnored(path)
                 ) {
-                    this.logger?.info(
+                    this.options.logger?.info(
                         `${this.commonPreMessageForLogging} creation of item '${
                             path
                         }' in collection '${basename(
@@ -125,7 +129,7 @@ export class CollectionItemProvider<T> {
                     fileChangeType == FileChangeType.Deleted &&
                     !this.shouldPathBeIgnored(path)
                 ) {
-                    this.logger?.info(
+                    this.options.logger?.info(
                         `${this.commonPreMessageForLogging} deletion of item '${
                             path
                         }' in collection '${basename(
@@ -142,7 +146,7 @@ export class CollectionItemProvider<T> {
                     fileChangeType == FileChangeType.Modified &&
                     !this.shouldPathBeIgnored(path)
                 ) {
-                    this.logger?.info(
+                    this.options.logger?.info(
                         `${this.commonPreMessageForLogging} modification of item '${
                             path
                         }' in collection '${basename(
@@ -217,7 +221,10 @@ export class CollectionItemProvider<T> {
      * Whether opening or editing the given file requires the cache to be loaded.
      */
     public isFileRelevantForCollections(filePath: string) {
-        return isFileRelevantForCollections(filePath, this.workspaceFolders);
+        return isFileRelevantForCollections(
+            filePath,
+            this.options.workspaceFolders,
+        );
     }
 
     public getRegisteredCollections() {
@@ -252,7 +259,7 @@ export class CollectionItemProvider<T> {
                     registered.isRootDirectory(collection.getRootDirectory()),
                 )
         ) {
-            this.logger?.warn(
+            this.options.logger?.warn(
                 `Given collection with root directory '${collection.getRootDirectory()}' is not registered. Cannot search for registered items within the given collection.`,
             );
             return undefined;
@@ -346,8 +353,8 @@ export class CollectionItemProvider<T> {
         // Avoids two interleaving file system scans.
         await this.initialCacheLoad;
 
-        if (this.cacheRefreshNotifier) {
-            this.cacheRefreshNotifier.post();
+        if (this.options.cacheRefreshNotifier) {
+            this.options.cacheRefreshNotifier.post();
         }
 
         await this.loadCache();
@@ -358,7 +365,7 @@ export class CollectionItemProvider<T> {
             this.getAncestorFullCollectionForPath(collectionRoot);
 
         if (!collection || !collection.isRootDirectory(collectionRoot)) {
-            this.logger?.warn(
+            this.options.logger?.warn(
                 `${this.commonPreMessageForLogging} Reloading collection root item '${collectionRoot}' failed because no matching registered collection was found.`,
             );
             return;
@@ -369,7 +376,7 @@ export class CollectionItemProvider<T> {
         const newData = await addOrReplaceItemInCollection({
             collection,
             fileSystemData: collectionRoot,
-            additionalDataProvider: this.additionalDataProvider,
+            additionalDataProvider: this.options.additionalDataProvider,
         });
 
         if (oldData && newData) {
@@ -382,7 +389,7 @@ export class CollectionItemProvider<T> {
             } = isModifiedItemOutdated(
                 oldData,
                 newData,
-                this.additionalDataProvider,
+                this.options.additionalDataProvider,
             );
 
             await this.handleOutboundNotification({
@@ -410,8 +417,8 @@ export class CollectionItemProvider<T> {
     }
 
     private async loadInitially() {
-        if (this.runInitialCacheLoad) {
-            await this.runInitialCacheLoad(() => this.loadCache());
+        if (this.options.runInitialCacheLoad) {
+            await this.options.runInitialCacheLoad(() => this.loadCache());
         } else {
             await this.loadCache();
         }
@@ -442,15 +449,15 @@ export class CollectionItemProvider<T> {
         await registerMissingCollectionsAndTheirItems(
             this.collectionRegistry,
             this.brunoWorkspaceRegistry,
-            this.workspaceFolders,
-            this.filePathsToIgnore,
-            this.additionalDataProvider,
-            this.logger,
-            this.onConflictingCollectionRootFiles,
+            this.options.workspaceFolders,
+            this.options.filePathsToIgnore,
+            this.options.additionalDataProvider,
+            this.options.logger,
+            this.options.onConflictingCollectionRootFiles,
         );
 
         const endTime = performance.now();
-        this.logger?.info(
+        this.options.logger?.info(
             `${this.commonPreMessageForLogging} Cache refresh duration: ${Math.round(
                 endTime - startTime,
             )} ms`,
@@ -479,7 +486,7 @@ export class CollectionItemProvider<T> {
         const collectionData = await addOrReplaceItemInCollection({
             collection: registeredCollection,
             fileSystemData: itemPath,
-            additionalDataProvider: this.additionalDataProvider,
+            additionalDataProvider: this.options.additionalDataProvider,
         });
         if (!collectionData) {
             return;
@@ -618,7 +625,7 @@ export class CollectionItemProvider<T> {
             const newData = await replaceItemInCollection({
                 collection: collectionForItem,
                 fileSystemData: itemPath,
-                additionalDataProvider: this.additionalDataProvider,
+                additionalDataProvider: this.options.additionalDataProvider,
             });
 
             if (!newData) {
@@ -634,7 +641,7 @@ export class CollectionItemProvider<T> {
             } = isModifiedItemOutdated(
                 collectionData,
                 newData,
-                this.additionalDataProvider,
+                this.options.additionalDataProvider,
             );
 
             await this.handleOutboundNotification({
@@ -680,7 +687,7 @@ export class CollectionItemProvider<T> {
             return false;
         }
 
-        this.logger?.info(
+        this.options.logger?.info(
             `${this.commonPreMessageForLogging} Type of item '${item.getPath()}' changed from '${oldType}' to '${newType}'.`,
         );
 
@@ -706,7 +713,7 @@ export class CollectionItemProvider<T> {
         const newCollectionData = await addOrReplaceItemInCollection({
             collection,
             fileSystemData: folderPath,
-            additionalDataProvider: this.additionalDataProvider,
+            additionalDataProvider: this.options.additionalDataProvider,
         });
         if (!newCollectionData) {
             return;
@@ -717,7 +724,7 @@ export class CollectionItemProvider<T> {
         } = isModifiedItemOutdated(
             oldFolderData,
             newCollectionData,
-            this.additionalDataProvider,
+            this.options.additionalDataProvider,
         );
 
         this.handleOutboundNotification({
@@ -772,7 +779,7 @@ export class CollectionItemProvider<T> {
                     .splice(0)
                     .sort(compareNotificationsForBatch);
 
-                this.logger?.debug(
+                this.options.logger?.debug(
                     `${this.commonPreMessageForLogging} Firing event for a batch of ${notificationData.length} updated items.`,
                 );
 
@@ -821,7 +828,7 @@ export class CollectionItemProvider<T> {
         const { workspace, kind } = match;
         const isDeletion = changeType == FileChangeType.Deleted;
 
-        this.logger?.info(
+        this.options.logger?.info(
             `${this.commonPreMessageForLogging} ${changeType} event for '${path}' in Bruno workspace '${workspace.getName()}'.`,
         );
 
@@ -888,7 +895,7 @@ export class CollectionItemProvider<T> {
             (parsed) => {
                 // An unreadable or invalid file (e.g. in the middle of an edit) keeps the last known state.
                 if (!parsed) {
-                    this.logger?.debug(
+                    this.options.logger?.debug(
                         `${this.commonPreMessageForLogging} Ignoring the change of '${workspaceFilePath}', since it is unreadable or not valid. Keeping the last known state of the Bruno workspace.`,
                     );
                     return;
@@ -910,12 +917,12 @@ export class CollectionItemProvider<T> {
         assignBrunoWorkspacesToCollections(
             this.collectionRegistry.getRegisteredCollections(),
             this.brunoWorkspaceRegistry.getRegisteredBrunoWorkspaces(),
-            this.logger,
+            this.options.logger,
         );
     }
 
     private shouldPathBeIgnored(path: string) {
-        return this.filePathsToIgnore.some((patternToIgnore) =>
+        return this.options.filePathsToIgnore.some((patternToIgnore) =>
             path.match(patternToIgnore),
         );
     }

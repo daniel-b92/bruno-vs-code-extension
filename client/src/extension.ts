@@ -197,16 +197,20 @@ function createNeededHandlers(context: ExtensionContext) {
                   ),
     );
     const collectionItemProvider =
-        new CollectionItemProvider<AdditionalCollectionData>(
+        new CollectionItemProvider<AdditionalCollectionData>({
             collectionWatcher,
-            workspace.workspaceFolders?.map((folder) => folder.uri.fsPath) ??
-                [],
-            getAdditionalCollectionDataProvider(testRunnerDataHelper),
-            getPathsToIgnoreForCollections(),
+            workspaceFolders:
+                workspace.workspaceFolders?.map(
+                    (folder) => folder.uri.fsPath,
+                ) ?? [],
+            additionalDataProvider:
+                getAdditionalCollectionDataProvider(testRunnerDataHelper),
+            filePathsToIgnore: getPathsToIgnoreForCollections(),
             cacheRefreshNotifier,
             logger,
-            (conflicts) => void warnAboutConflictingCollectionRoots(conflicts),
-            async (load) =>
+            onConflictingCollectionRootFiles: (conflicts) =>
+                void warnAboutConflictingCollectionRoots(conflicts),
+            runInitialCacheLoad: async (load) =>
                 await window.withProgress(
                     {
                         location: ProgressLocation.Window,
@@ -214,7 +218,7 @@ function createNeededHandlers(context: ExtensionContext) {
                     },
                     load,
                 ),
-        );
+        });
 
     const cacheSyncingHelper = new FileSystemCacheSyncingHelper(
         collectionItemProvider,
