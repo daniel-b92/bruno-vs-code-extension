@@ -163,6 +163,8 @@ const window = {
     showInputBox: (_options?: unknown): Promise<string | undefined> =>
         Promise.resolve(undefined),
     createQuickPick: (): unknown => ({}),
+    showQuickPick: (_items: unknown, _options?: unknown): Promise<unknown> =>
+        Promise.resolve(undefined),
     createTreeView: (_viewId: string, _options: unknown) => ({
         visible: false,
         selection: [],
@@ -189,6 +191,10 @@ const commands = {
         Promise.resolve(undefined),
 };
 
+const ViewColumn = {
+    Beside: -2,
+};
+
 const ConfigurationTarget = {
     Global: 1,
     Workspace: 2,
@@ -206,6 +212,7 @@ const env = {
 
 export {
     ConfigurationTarget,
+    ViewColumn,
     extensions,
     env,
     TreeItemCollapsibleState,

@@ -1,82 +1,35 @@
 import { describe, it, expect, jest, afterEach } from "@jest/globals";
 import { readdir, readFile } from "fs/promises";
 import { join } from "path";
-import {
-    CancellationToken,
-    commands,
-    DataTransfer,
-    EventEmitter,
-    Uri,
-    window,
-    workspace,
-} from "vscode";
+import { CancellationToken, DataTransfer, window, workspace } from "vscode";
 import {
     BrunoRequestFile,
     CollectionDirectory,
     CollectionFormat,
     CollectionItem,
-    isCollectionItemWithSequence,
 } from "@global_shared";
 import {
-    createCollectionWithItems,
     createFolderItem,
     folderSettingsContent,
     requestContent,
     runRequestBlock,
     useTemporaryDirectories,
 } from "@global_shared/_testingUtils";
+import { DialogOptionLabelEnum } from "@shared";
 import {
-    BrunoTreeItem,
-    DialogOptionLabelEnum,
-    FileSystemCacheSyncingHelper,
-    TypedCollectionItemProvider,
-} from "@shared";
-import { applyWorkspaceEdit, mockVsCodeSettings } from "../../_testingUtils";
-import { CollectionExplorer } from "./collectionExplorer";
-import { getMessageForNameUsedBySibling } from "./explorer/validateEnteredName";
-import { FolderDropInsertionOption } from "./explorer/folderDropInsertionOptionEnum";
+    applyWorkspaceEdit,
+    createExplorerCommandContext,
+    mockVsCodeSettings,
+} from "../../../_testingUtils";
+import { CollectionDragAndDropController } from "./collectionDragAndDropController";
+import { getMessageForNameUsedBySibling } from "./validateEnteredName";
+import { FolderDropInsertionOption } from "./folderDropInsertionOptionEnum";
 
-describe("CollectionExplorer", () => {
+describe("CollectionDragAndDropController", () => {
     const createTemporaryDirectory = useTemporaryDirectories();
 
     afterEach(() => {
         jest.restoreAllMocks();
-    });
-
-    describe("normalizeSequences command", () => {
-        it.each([
-            { description: "another step", pickedStep: 10, messages: 1 },
-            { description: "the configured step", pickedStep: 1, messages: 0 },
-            { description: "no step", pickedStep: undefined, messages: 0 },
-        ])(
-            "offers $messages time(s) to save the step after picking $description",
-            async ({ pickedStep, messages }) => {
-                const directory = await createTemporaryDirectory({
-                    "users/request.bru": requestContent(
-                        CollectionFormat.Bru,
-                        "request",
-                        3,
-                    ),
-                });
-                mockVsCodeSettings({});
-                mockStepSelection(pickedStep);
-                const showInformationMessage = jest.spyOn(
-                    window,
-                    "showInformationMessage",
-                );
-                const { runCommand } = createExplorer(directory, [
-                    new CollectionDirectory(join(directory, "users")),
-                    new BrunoRequestFile(
-                        join(directory, "users", "request.bru"),
-                        3,
-                    ),
-                ]);
-
-                await runCommand("normalizeSequences", "users");
-
-                expect(showInformationMessage).toHaveBeenCalledTimes(messages);
-            },
-        );
     });
 
     describe("handleDrop with names that are prefixed with sequences", () => {
@@ -92,7 +45,7 @@ describe("CollectionExplorer", () => {
             });
             const { showInformationMessage, showErrorMessage } =
                 mockDialogsAndSettings();
-            const { drop } = createExplorer(directory, [
+            const { drop } = createDragAndDrop(directory, [
                 new CollectionDirectory(join(directory, "a")),
                 new CollectionDirectory(join(directory, "b")),
                 new BrunoRequestFile(join(directory, "a", "00010_x.bru"), 10),
@@ -135,7 +88,7 @@ describe("CollectionExplorer", () => {
                 const { showInformationMessage, showErrorMessage } =
                     mockDialogsAndSettings();
                 const target = join(directory, "b");
-                const { drop } = createExplorer(directory, [
+                const { drop } = createDragAndDrop(directory, [
                     new CollectionDirectory(join(directory, "a")),
                     targetSequence === undefined
                         ? new CollectionDirectory(target)
@@ -191,7 +144,7 @@ describe("CollectionExplorer", () => {
             const { applyEdit, showErrorMessage } = mockDialogsAndSettings(
                 FolderDropInsertionOption.InsertBeforeTarget,
             );
-            const { drop } = createExplorer(directory, [
+            const { drop } = createDragAndDrop(directory, [
                 new CollectionDirectory(join(directory, "a")),
                 new CollectionDirectory(join(directory, "b")),
                 ...[
@@ -244,7 +197,7 @@ describe("CollectionExplorer", () => {
                     insertionOption,
                     { prefixNamesWithSequence: false },
                 );
-                const { drop } = createExplorer(directory, [
+                const { drop } = createDragAndDrop(directory, [
                     new CollectionDirectory(join(directory, "a")),
                     new CollectionDirectory(join(directory, "b")),
                     createFolderItem(
@@ -295,7 +248,7 @@ describe("CollectionExplorer", () => {
                 FolderDropInsertionOption.InsertBeforeTarget,
                 { prefixNamesWithSequence: false },
             );
-            const { drop } = createExplorer(directory, [
+            const { drop } = createDragAndDrop(directory, [
                 createFolderItem(
                     join(directory, "orders"),
                     CollectionFormat.Bru,
@@ -348,84 +301,28 @@ function getShownMessages(dialogSpy: { mock: { calls: unknown[][] } }) {
 }
 
 /**
- * Creates a collection explorer for a Bru collection with the given items.
- * Returns functions for dragging and dropping one item onto another and for running a command on an item (all paths are relative to the directory).
+ * Creates a drag and drop controller for a Bru collection with the given items.
+ * Returns a function for dragging and dropping one item onto another (all paths are relative to the directory).
  */
-function createExplorer(directory: string, items: CollectionItem[]) {
-    const registerCommand = jest.spyOn(commands, "registerCommand");
-    jest.replaceProperty(workspace, "workspaceFolders", [
-        { uri: Uri.file(directory), name: "workspace", index: 0 },
-    ]);
-    const { collection, itemProvider } = createCollectionWithItems<object>(
-        items,
-        CollectionFormat.Bru,
-        [],
+function createDragAndDrop(directory: string, items: CollectionItem[]) {
+    const { context, getTreeItem } = createExplorerCommandContext(
         directory,
+        items,
     );
-    collection.getAllStoredDataForCollection().forEach((data) => {
-        const { item } = data;
-        data.additionalData = {
-            treeItem: new BrunoTreeItem(
-                item.getPath(),
-                item.isFile(),
-                false,
-                isCollectionItemWithSequence(item)
-                    ? item.getSequence()
-                    : undefined,
-            ),
-        };
-    });
-    const explorer = new CollectionExplorer(
-        Object.assign(itemProvider, {
-            getRegisteredItem: (_collection: unknown, path: string) =>
-                collection.getStoredDataForPath(path),
-            subscribeToUpdates: () => {},
-            subscribeToAdditionalContextRootChanges: () => {},
-        }) as unknown as TypedCollectionItemProvider,
-        {} as FileSystemCacheSyncingHelper,
-        new EventEmitter(),
-    );
-    const getTreeItem = (relativePath: string) =>
-        collection.getStoredDataForPath(join(directory, relativePath))
-            ?.additionalData.treeItem as BrunoTreeItem;
+    const controller = new CollectionDragAndDropController(context);
 
     const drop = async (sourcePath: string, targetPath: string) => {
         // The transfer items are passed on as they are set when dragging.
         const dataTransfer = new Map() as unknown as DataTransfer;
         const token = {} as CancellationToken;
 
-        explorer.handleDrag([getTreeItem(sourcePath)], dataTransfer, token);
-        await explorer.handleDrop(getTreeItem(targetPath), dataTransfer, token);
-    };
-    const runCommand = async (commandName: string, itemPath: string) => {
-        const [, command] =
-            registerCommand.mock.calls.find(([id]) =>
-                id.endsWith(`.${commandName}`),
-            ) ?? [];
-        await (command as (item: BrunoTreeItem) => Promise<void>)(
-            getTreeItem(itemPath),
+        controller.handleDrag([getTreeItem(sourcePath)], dataTransfer, token);
+        await controller.handleDrop(
+            getTreeItem(targetPath),
+            dataTransfer,
+            token,
         );
     };
 
-    return { drop, runCommand };
-}
-
-/** Makes the quick pick for the sequence step return the given step, or be cancelled for `undefined`. */
-function mockStepSelection(step: number | undefined) {
-    let accept = () => {};
-    let hide = () => {};
-    jest.spyOn(window, "createQuickPick").mockReturnValue({
-        onDidAccept: (listener: () => void) => (accept = listener),
-        onDidHide: (listener: () => void) => (hide = listener),
-        show() {
-            if (step === undefined) {
-                hide();
-                return;
-            }
-            Object.assign(this, { activeItems: [{ value: step }] });
-            accept();
-        },
-        hide: () => hide(),
-        dispose: () => {},
-    } as never);
+    return { drop };
 }
