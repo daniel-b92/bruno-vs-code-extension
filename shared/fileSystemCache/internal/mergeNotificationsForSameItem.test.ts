@@ -1,17 +1,18 @@
 import { describe, it, expect } from "@jest/globals";
-import {
-    CollectionDirectory,
-    CollectionFormat,
-    FileChangeType,
-    NotificationData,
-} from "../..";
-import { createCollectionWithEnvironments } from "../../_testingUtils";
+import { FileChangeType, NotificationData } from "../..";
+import { ChangedData, createNotification } from "../../_testingUtils";
 import { mergeNotificationsForSameItem } from "./mergeNotificationsForSameItem";
 
 describe("mergeNotificationsForSameItem", () => {
     it("keeps the data of the newer notification", () => {
-        const older = createNotification(FileChangeType.Created, "old");
-        const newer = createNotification(FileChangeType.Created, "new");
+        const older = createNotification(
+            "/collection/old",
+            FileChangeType.Created,
+        );
+        const newer = createNotification(
+            "/collection/new",
+            FileChangeType.Created,
+        );
 
         expect(mergeNotificationsForSameItem(older, newer)).toBe(newer);
     });
@@ -78,32 +79,12 @@ describe("mergeNotificationsForSameItem", () => {
     });
 });
 
-type ChangedData = {
-    sequenceChanged: boolean;
-    tagsChanged: boolean;
-    additionalDataChanged: boolean;
-};
-
 function createModification(changedData: ChangedData | undefined) {
-    return createNotification(FileChangeType.Modified, "folder", changedData);
-}
-
-function createNotification(
-    updateType: FileChangeType,
-    name: string,
-    changedData?: ChangedData,
-): NotificationData<undefined> {
-    const base = {
-        collection: createCollectionWithEnvironments([], CollectionFormat.Bru),
-        data: {
-            item: new CollectionDirectory(`/collection/${name}`),
-            additionalData: undefined,
-        },
-    };
-
-    return updateType == FileChangeType.Modified
-        ? { ...base, updateType, changedData }
-        : { ...base, updateType };
+    return createNotification(
+        "/collection/folder",
+        FileChangeType.Modified,
+        changedData,
+    );
 }
 
 function getChangedData(notification: NotificationData<undefined>) {

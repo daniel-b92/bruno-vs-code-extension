@@ -9,6 +9,14 @@ export class CollectionRegistry<T> {
         return this.collections.slice();
     }
 
+    public getAncestorCollectionForPath(itemPath: string) {
+        return this.collections.find((collection) =>
+            normalizePath(itemPath).startsWith(
+                normalizePath(collection.getRootDirectory()),
+            ),
+        );
+    }
+
     public registerCollection(collection: Collection<T>) {
         if (!this.isCollectionRegistered(collection.getRootDirectory())) {
             this.collectionWatcher.startWatchingCollection(

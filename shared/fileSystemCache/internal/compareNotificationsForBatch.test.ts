@@ -1,12 +1,6 @@
 import { describe, it, expect } from "@jest/globals";
-import {
-    BrunoRequestFile,
-    CollectionDirectory,
-    CollectionFormat,
-    FileChangeType,
-    NotificationData,
-} from "../..";
-import { createCollectionWithEnvironments } from "../../_testingUtils";
+import { FileChangeType, NotificationData } from "../..";
+import { createNotification } from "../../_testingUtils";
 import { compareNotificationsForBatch } from "./compareNotificationsForBatch";
 
 describe("compareNotificationsForBatch", () => {
@@ -56,22 +50,6 @@ describe("compareNotificationsForBatch", () => {
         ]);
     });
 });
-
-function createNotification(
-    path: string,
-    updateType: FileChangeType,
-): NotificationData<undefined> {
-    return {
-        collection: createCollectionWithEnvironments([], CollectionFormat.Bru),
-        data: {
-            item: path.endsWith(".bru")
-                ? new BrunoRequestFile(path, 1)
-                : new CollectionDirectory(path),
-            additionalData: undefined,
-        },
-        updateType,
-    };
-}
 
 function getPathsAndTypes(notifications: NotificationData<undefined>[]) {
     return notifications.map(({ data, updateType }) => ({
