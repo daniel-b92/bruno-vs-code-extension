@@ -33,10 +33,7 @@ describe("parseArrayBlock", () => {
             {
                 disabled: false,
                 entry: "ALPHA",
-                entryRange: new Range(
-                    new Position(1, 2),
-                    new Position(1, 7),
-                ),
+                entryRange: new Range(new Position(1, 2), new Position(1, 7)),
             },
             {
                 disabled: false,
@@ -64,10 +61,7 @@ describe("parseArrayBlock", () => {
             {
                 disabled: false,
                 entry: "ALPHA",
-                entryRange: new Range(
-                    new Position(1, 2),
-                    new Position(1, 7),
-                ),
+                entryRange: new Range(new Position(1, 2), new Position(1, 7)),
             },
             {
                 disabled: true,
@@ -95,10 +89,7 @@ describe("parseArrayBlock", () => {
             {
                 disabled: false,
                 entry: "ALPHA",
-                entryRange: new Range(
-                    new Position(1, 2),
-                    new Position(1, 7),
-                ),
+                entryRange: new Range(new Position(1, 2), new Position(1, 7)),
             },
             {
                 text: "  two words,",

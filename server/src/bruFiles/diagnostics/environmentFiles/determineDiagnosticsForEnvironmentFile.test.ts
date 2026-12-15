@@ -238,4 +238,30 @@ vars {
             expect(diagnostics).toEqual([]);
         },
     );
+
+    it("returns a diagnostic for a 'vars:secret' entry with a missing comma", () => {
+        const documentText = `vars {\n  host: localhost\n}\n\nvars:secret [\n  ALPHA\n  BETA\n]`;
+
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/invalid.bru",
+            documentText,
+        );
+
+        expect(diagnostics).toHaveLength(1);
+        expect(diagnostics[0].code).toEqual(
+            NonBlockSpecificDiagnosticCode.ArrayBlocksNotStructuredCorrectly,
+        );
+        expect(diagnostics[0].range.start.line).toEqual(5);
+    });
+
+    it("accepts whitespace before a comma in a 'vars:secret' block", () => {
+        const documentText = `vars {\n  host: localhost\n}\n\nvars:secret [\n  ALPHA ,\n  BETA\n]`;
+
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/valid.bru",
+            documentText,
+        );
+
+        expect(diagnostics).toEqual([]);
+    });
 });

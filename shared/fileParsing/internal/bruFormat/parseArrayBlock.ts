@@ -29,6 +29,13 @@ export function parseArrayBlock(
                   .filter(({ index }) => index <= lastContentLine);
 
     const content: (ArrayBlockField | PlainTextWithinBlock)[] = [];
+    const nonBlankContentLines = linesWithBlockContent.filter(
+        ({ content }) => content.trim().length > 0,
+    );
+    const lastNonBlankLineIndex =
+        nonBlankContentLines.length > 0
+            ? nonBlankContentLines[nonBlankContentLines.length - 1].index
+            : -1;
 
     for (const { index, content: lineContent } of linesWithBlockContent) {
         // Bruno allows blank lines between the entries and before the closing bracket.
@@ -37,7 +44,10 @@ export function parseArrayBlock(
         }
 
         content.push(
-            matchesArrayBlockLinePattern(lineContent)
+            matchesArrayBlockLinePattern(
+                lineContent,
+                index === lastNonBlankLineIndex,
+            )
                 ? getArrayEntryFromLine(index, lineContent)
                 : {
                       text: lineContent,
@@ -49,9 +59,18 @@ export function parseArrayBlock(
     return { content, contentRange };
 }
 
-const matchesArrayBlockLinePattern = (lineText: string) => {
+const matchesArrayBlockLinePattern = (
+    lineText: string,
+    isLastNonBlankLine: boolean,
+) => {
     const trimmed = lineText.trim();
-    return /^~/.test(trimmed) || /^[a-zA-Z0-9-_\\.]+,?$/.test(trimmed);
+    if (/^~/.test(trimmed)) return true;
+    // Bruno requires a comma between values and only allows it to be missing after the
+    // last value, so a forgotten comma keeps being reported. Whitespace before the comma
+    // is accepted, as `arrayvalue stnl* ","` allows it.
+    return isLastNonBlankLine
+        ? /^[a-zA-Z0-9-_\\.]+\s*,?$/.test(trimmed)
+        : /^[a-zA-Z0-9-_\\.]+\s*,$/.test(trimmed);
 };
 
 const getArrayEntryFromLine = (
