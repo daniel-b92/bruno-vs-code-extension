@@ -1,19 +1,11 @@
-import { TestItem } from "vscode";
 import {
     CollectionData,
     CollectionItemProvider,
     ReadyOnlyCollection,
 } from "@global_shared";
-import { BrunoTreeItem } from "./brunoTreeItem";
 
-export type TypedCollectionItemProvider =
-    CollectionItemProvider<AdditionalCollectionData>;
+export type TypedCollectionItemProvider = CollectionItemProvider<undefined>;
 
-export type TypedCollection = ReadyOnlyCollection<AdditionalCollectionData>;
+export type TypedCollection = ReadyOnlyCollection<undefined>;
 
-export type TypedCollectionData = CollectionData<AdditionalCollectionData>;
-
-export interface AdditionalCollectionData {
-    treeItem: BrunoTreeItem;
-    testItem: TestItem;
-}
+export type TypedCollectionData = CollectionData<undefined>;

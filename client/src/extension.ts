@@ -4,19 +4,16 @@ import {
     ExtensionContext,
     ExtensionMode,
     ProgressLocation,
-    TestController,
     tests,
     Uri,
     window,
     workspace,
 } from "vscode";
-import { activateRunner, createVsCodeTestItem } from "./testRunner";
+import { activateRunner } from "./testRunner";
 import { activateTreeView } from "./treeView";
 import {
     OutputChannelLogger,
-    AdditionalCollectionData,
     FileSystemCacheSyncingHelper,
-    createBrunoTreeItem,
     TypedCollectionItemProvider,
 } from "@shared";
 import { activateLanguageFeatures } from "./languageFeatures";
@@ -34,7 +31,6 @@ import { Evt } from "evt";
 import {
     CollectionWatcher,
     FileChangedEvent,
-    CollectionItem,
     CollectionItemProvider,
     getPathsToIgnoreForCollections,
     AdditionalCollectionSimpleDataProvider,
@@ -43,6 +39,14 @@ import {
 import { ExtensionTestApi } from "./testApi";
 
 let client: LanguageClient;
+
+// The client does not need any additional data for the items of the collections.
+const noAdditionalCollectionData: AdditionalCollectionSimpleDataProvider<undefined> =
+    {
+        paramType: AdditionalCollectionDataProviderType.SimpleCollectionItem,
+        callback: () => undefined,
+        isAdditionalDataOutdated: () => false,
+    };
 
 export async function activate(
     context: ExtensionContext,
@@ -192,29 +196,26 @@ function createNeededHandlers(context: ExtensionContext) {
                       `Skipping restart of language client on cache refresh, since it does not have status 'Running'.`,
                   ),
     );
-    const collectionItemProvider =
-        new CollectionItemProvider<AdditionalCollectionData>({
-            collectionWatcher,
-            workspaceFolders:
-                workspace.workspaceFolders?.map(
-                    (folder) => folder.uri.fsPath,
-                ) ?? [],
-            additionalDataProvider:
-                getAdditionalCollectionDataProvider(testController),
-            filePathsToIgnore: getPathsToIgnoreForCollections(),
-            cacheRefreshNotifier,
-            logger,
-            onConflictingCollectionRootFiles: (conflicts) =>
-                void warnAboutConflictingCollectionRoots(conflicts),
-            runInitialCacheLoad: async (load) =>
-                await window.withProgress(
-                    {
-                        location: ProgressLocation.Window,
-                        title: "Loading Bruno collections...",
-                    },
-                    load,
-                ),
-        });
+    const collectionItemProvider = new CollectionItemProvider<undefined>({
+        collectionWatcher,
+        workspaceFolders:
+            workspace.workspaceFolders?.map((folder) => folder.uri.fsPath) ??
+            [],
+        additionalDataProvider: noAdditionalCollectionData,
+        filePathsToIgnore: getPathsToIgnoreForCollections(),
+        cacheRefreshNotifier,
+        logger,
+        onConflictingCollectionRootFiles: (conflicts) =>
+            void warnAboutConflictingCollectionRoots(conflicts),
+        runInitialCacheLoad: async (load) =>
+            await window.withProgress(
+                {
+                    location: ProgressLocation.Window,
+                    title: "Loading Bruno collections...",
+                },
+                load,
+            ),
+    });
 
     const cacheSyncingHelper = new FileSystemCacheSyncingHelper(
         collectionItemProvider,
@@ -245,35 +246,6 @@ function createNeededHandlers(context: ExtensionContext) {
         startTestRunEmitter,
         cacheSyncingHelper,
         cacheRefreshNotifier,
-    };
-}
-
-function getAdditionalCollectionDataProvider(
-    testController: TestController,
-): AdditionalCollectionSimpleDataProvider<AdditionalCollectionData> {
-    return {
-        paramType: AdditionalCollectionDataProviderType.SimpleCollectionItem,
-        callback: (
-            item: CollectionItem,
-            isCollectionRoot: boolean,
-            isCollectionRootFile: boolean,
-        ) => ({
-            treeItem: createBrunoTreeItem(
-                item,
-                isCollectionRoot,
-                isCollectionRootFile,
-            ),
-            testItem: createVsCodeTestItem(testController, item),
-        }),
-        isAdditionalDataOutdated(
-            { treeItem: oldTreeItem },
-            { treeItem: newTreeItem },
-        ) {
-            return (
-                oldTreeItem.description != newTreeItem.description ||
-                oldTreeItem.tooltip != newTreeItem.tooltip
-            );
-        },
     };
 }
 

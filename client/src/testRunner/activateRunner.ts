@@ -383,8 +383,7 @@ function handleTestTreeUpdates(
                 updateType == FileChangeType.Modified &&
                 isCollectionDirectory(item) &&
                 (update.changedData?.sequenceChanged ||
-                    update.changedData?.tagsChanged ||
-                    update.changedData?.additionalDataChanged)
+                    update.changedData?.tagsChanged)
             ) {
                 /* The test item of the directory is outdated (e.g. its sort text), so the directory needs to be re-added together with its descendants. */
                 removeTestItemFromTree(
@@ -400,8 +399,7 @@ function handleTestTreeUpdates(
                 updateType == FileChangeType.Modified &&
                 item.isFile() &&
                 (update.changedData?.sequenceChanged ||
-                    update.changedData?.tagsChanged ||
-                    update.changedData?.additionalDataChanged)
+                    update.changedData?.tagsChanged)
             ) {
                 if (item.getSequence() != undefined) {
                     removeTestItemFromTree(

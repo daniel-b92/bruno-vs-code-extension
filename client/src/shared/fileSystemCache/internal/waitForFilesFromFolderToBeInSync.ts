@@ -1,7 +1,6 @@
 import { NotificationData } from "../../../../../shared";
 import { OutputChannelLogger } from "../../logging/outputChannelLogger";
 import { FileChangeType, isCollectionItemWithSequence } from "@global_shared";
-import { AdditionalCollectionData } from "../../model/interfaces";
 import { Ctx } from "evt";
 
 export enum ResultCode {
@@ -15,7 +14,7 @@ export async function waitForFilesFromFolderToBeInSync(
     parentFolder: string,
     callbacks: {
         getSubscriptionForCacheUpdates: (
-            callback: (e: NotificationData<AdditionalCollectionData>[]) => void,
+            callback: (e: NotificationData<undefined>[]) => void,
         ) => Ctx<void>;
         shouldAbort: () => boolean;
     },

@@ -41,8 +41,7 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
                     update.updateType == FileChangeType.Created ||
                     (update.updateType == FileChangeType.Modified &&
                         (update.changedData?.sequenceChanged ||
-                            update.changedData?.tagsChanged ||
-                            update.changedData?.additionalDataChanged)),
+                            update.changedData?.tagsChanged)),
             );
             if (relevantUpdates.length == 0) {
                 return;
@@ -168,6 +167,31 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
             : undefined;
     }
 
+    /**
+     * Updates what the element of a collection root displays and refreshes it.
+     * This is needed for changes that the cache does not report, since they do not happen in the file system (e.g. of the selected environment).
+     */
+    public updateCollectionRootElement(collectionRoot: string) {
+        const collection =
+            this.itemProvider.getAncestorCollectionForPath(collectionRoot);
+        const data = collection?.getStoredDataForPath(collectionRoot);
+
+        if (
+            !collection ||
+            !data ||
+            !collection.isRootDirectory(collectionRoot)
+        ) {
+            this.logger?.warn(
+                `${this.commonIdentifierForLogging} Updating collection root element '${collectionRoot}' failed because no matching registered collection was found.`,
+            );
+            return;
+        }
+
+        const element = this.getElement(collection, data);
+        element.tryUpdateFrom(createElement(collection, data.item));
+        this._onDidChangeTreeData.fire(element);
+    }
+
     public refresh() {
         this.logger?.info(
             `${this.commonIdentifierForLogging} Triggering full cache refresh and afterwards a refresh of the collection explorer tree.`,
@@ -263,15 +287,7 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
             return existing.element;
         }
 
-        const created = createBrunoTreeItem(
-            item,
-            collection.isRootDirectory(item.getPath()),
-            isCollectionRootFile(
-                item,
-                collection.getRootDirectory(),
-                collection.getFormat(),
-            ),
-        );
+        const created = createElement(collection, item);
         const element = existing?.element.tryUpdateFrom(created)
             ? existing.element
             : created;
@@ -294,4 +310,16 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
     > = new vscode.EventEmitter<BrunoTreeItem>();
     readonly onDidChangeTreeData: vscode.Event<BrunoTreeItem | undefined> =
         this._onDidChangeTreeData.event;
+}
+
+function createElement(collection: TypedCollection, item: CollectionItem) {
+    return createBrunoTreeItem(
+        item,
+        collection.isRootDirectory(item.getPath()),
+        isCollectionRootFile(
+            item,
+            collection.getRootDirectory(),
+            collection.getFormat(),
+        ),
+    );
 }

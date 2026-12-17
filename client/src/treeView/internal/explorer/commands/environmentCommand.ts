@@ -6,6 +6,7 @@ import { showDialogForSettingEnvironment } from "../showDialogForSettingEnvironm
 export function registerEnvironmentCommands({
     treeViewId,
     itemProvider,
+    treeDataProvider,
 }: ExplorerCommandContext): vscode.Disposable[] {
     return [
         vscode.commands.registerCommand(
@@ -31,16 +32,8 @@ export function registerEnvironmentCommands({
                 );
 
                 if (wasUpdated) {
-                    vscode.window.withProgress(
-                        { location: { viewId: treeViewId } },
-                        () => {
-                            // Since a change of the selected environment is not reflected directly in the file system,
-                            // we need to trigger a reload for the explorer to show the current data.
-                            return itemProvider.reloadCollectionRootFolderItem(
-                                itemPath,
-                            );
-                        },
-                    );
+                    // The cache does not report this change, since it is not reflected in the file system.
+                    treeDataProvider.updateCollectionRootElement(itemPath);
                 }
             },
         ),

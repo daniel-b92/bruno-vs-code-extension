@@ -1,10 +1,8 @@
 import { CollectionRegistry } from "../internal/collectionRegistry";
-import { addOrReplaceItemInCollection } from "../internal/addOrReplaceItemInCollection";
 import { registerMissingCollectionsAndTheirItems } from "../internal/registerMissingCollectionsAndTheirItems";
 import {
     normalizePath,
     CollectionWatcher,
-    FileChangeType,
     Logger,
     AdditionalCollectionDataProvider,
     NotificationData,
@@ -13,7 +11,6 @@ import {
     isFileRelevantForCollections,
     ReadonlyBrunoWorkspace,
 } from "../..";
-import { isModifiedItemOutdated } from "../internal/isModifiedItemOutdated";
 import { Evt } from "evt";
 import { BrunoWorkspaceRegistry } from "../internal/brunoWorkspaces/brunoWorkspaceRegistry";
 import { BrunoWorkspaceFileChangeHandler } from "../internal/brunoWorkspaces/brunoWorkspaceFileChangeHandler";
@@ -271,53 +268,6 @@ export class CollectionItemProvider<T> {
         }
 
         await this.loadCache();
-    }
-
-    public async reloadCollectionRootFolderItem(collectionRoot: string) {
-        const collection =
-            this.collectionRegistry.getAncestorCollectionForPath(
-                collectionRoot,
-            );
-
-        if (!collection || !collection.isRootDirectory(collectionRoot)) {
-            this.options.logger?.warn(
-                `${collectionItemProviderLogPrefix} Reloading collection root item '${collectionRoot}' failed because no matching registered collection was found.`,
-            );
-            return;
-        }
-
-        const oldData = collection.getStoredDataForPath(collectionRoot);
-
-        const newData = await addOrReplaceItemInCollection({
-            collection,
-            fileSystemData: collectionRoot,
-            additionalDataProvider: this.options.additionalDataProvider,
-        });
-
-        if (oldData && newData) {
-            const {
-                details: {
-                    sequenceOutdated,
-                    tagsOutdated,
-                    additionalDataOutdated,
-                },
-            } = isModifiedItemOutdated(
-                oldData,
-                newData,
-                this.options.additionalDataProvider,
-            );
-
-            this.notificationBatcher.add({
-                collection,
-                data: newData,
-                updateType: FileChangeType.Modified,
-                changedData: {
-                    additionalDataChanged: additionalDataOutdated,
-                    sequenceChanged: sequenceOutdated,
-                    tagsChanged: tagsOutdated,
-                },
-            });
-        }
     }
 
     public dispose() {

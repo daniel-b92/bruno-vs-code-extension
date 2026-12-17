@@ -13,8 +13,15 @@ describe("selectEnvironmentForCollection command", () => {
         jest.restoreAllMocks();
     });
 
-    it("saves the picked environment and reloads the collection", async () => {
-        const { directory, runCommand, updateSettings, reload } = setup();
+    it("saves the picked environment and updates the collection root element", async () => {
+        const {
+            directory,
+            runCommand,
+            updateSettings,
+            getRootElement,
+            changes,
+        } = setup();
+        const rootElement = getRootElement();
         jest.spyOn(window, "showQuickPick").mockResolvedValue({
             label: "dev",
         } as never);
@@ -26,34 +33,45 @@ describe("selectEnvironmentForCollection command", () => {
             { [directory]: "dev" },
             true,
         );
-        expect(reload).toHaveBeenCalledWith(directory);
+        expect(changes).toEqual([rootElement]);
+        expect(getRootElement()).toBe(rootElement);
+        expect(rootElement.description).toBe("Selected environment: 'dev'");
     });
 
     it("does nothing if the selection is cancelled", async () => {
-        const { directory, runCommand, updateSettings, reload } = setup();
+        const { directory, runCommand, updateSettings, changes } = setup();
 
         await runCommand("selectEnvironmentForCollection", directory);
 
         expect(updateSettings).not.toHaveBeenCalled();
-        expect(reload).not.toHaveBeenCalled();
+        expect(changes).toEqual([]);
     });
 });
 
 /** Sets up the command for an empty collection. */
 function setup() {
     const directory = absolutePath("collection");
-    const updateSettings = jest.fn((..._args: unknown[]) => Promise.resolve());
-    mockVsCodeSettings({}, updateSettings);
-    const reload = jest.fn((..._args: unknown[]) => Promise.resolve());
+    const settings: Record<string, unknown> = {};
+    const updateSettings = jest.fn((...args: unknown[]) => {
+        const [key, value] = args as [string, unknown];
+        settings[key] = value;
+        return Promise.resolve();
+    });
+    mockVsCodeSettings(settings, updateSettings);
 
-    const { context, runCommand } = setupExplorerCommands(
+    const { context, runCommand, getTreeItem } = setupExplorerCommands(
         registerEnvironmentCommands,
         directory,
         [],
     );
-    Object.assign(context.itemProvider, {
-        reloadCollectionRootFolderItem: reload,
-    });
+    const changes: unknown[] = [];
+    context.treeDataProvider.onDidChangeTreeData((item) => changes.push(item));
 
-    return { directory, runCommand, updateSettings, reload };
+    return {
+        directory,
+        runCommand,
+        updateSettings,
+        getRootElement: () => getTreeItem(""),
+        changes,
+    };
 }
