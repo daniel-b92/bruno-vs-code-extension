@@ -1,0 +1,1 @@
+- Refresh the collection explorer and the test explorer without restarting the language server.
