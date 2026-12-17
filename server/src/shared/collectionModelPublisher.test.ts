@@ -115,6 +115,22 @@ describe("CollectionModelPublisher", () => {
         );
     }, 15_000);
 
+    it("does not publish modifications of request files that only change data the client does not receive", async () => {
+        const { publisher, rootDir, published } = await createPublisher();
+        const snapshot = await publisher.ensureLoaded();
+        const path = join(rootDir, "folder", "request.bru");
+        // Same sequence and tags as before, but a new variable reference.
+        await writeFile(
+            path,
+            "meta {\n  name: request\n  type: http\n  seq: 1\n  tags: [\n    smoke\n  ]\n}\n\nget {\n  url: {{host}}/path\n}\n",
+        );
+
+        const { revision } = await publisher.syncPaths({ paths: [path] });
+
+        expect(published).toEqual([]);
+        expect(revision).toBe(snapshot.revision);
+    });
+
     it("publishes a deletion for an item that was created and deleted within one batch", async () => {
         const { publisher, itemProvider, rootDir, published } =
             await createPublisher();

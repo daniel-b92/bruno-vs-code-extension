@@ -1,4 +1,6 @@
 import {
+    BrunoFileType,
+    CollectionItem,
     CollectionModelChange,
     CollectionModelDidChangeParams,
     CollectionModelSnapshot,
@@ -158,6 +160,13 @@ export class CollectionModelPublisher {
                 ? notification.changedData
                 : undefined;
 
+        if (
+            notification.updateType == FileChangeType.Modified &&
+            !isModificationVisibleForClient(currentData.item, changedData)
+        ) {
+            return undefined;
+        }
+
         return {
             kind: "itemChanged",
             collectionRoot: rootDirectory,
@@ -171,4 +180,23 @@ export class CollectionModelPublisher {
                 : undefined,
         };
     }
+}
+
+/**
+ * For request and app files, the client only receives the sequence and the tags (a changed item type is reported as a deletion and a creation).
+ * So a modification that changed neither of them (e.g. only the variable references) does not need to be published.
+ * The other item types are always published, since they have further properties for the client (e.g. the settings file of a folder).
+ */
+function isModificationVisibleForClient(
+    item: CollectionItem,
+    changedData?: { sequenceChanged: boolean; tagsChanged: boolean },
+) {
+    const itemType = item.getItemType();
+
+    return (
+        (itemType != BrunoFileType.RequestFile &&
+            itemType != BrunoFileType.AppFile) ||
+        changedData?.sequenceChanged == true ||
+        changedData?.tagsChanged == true
+    );
 }
