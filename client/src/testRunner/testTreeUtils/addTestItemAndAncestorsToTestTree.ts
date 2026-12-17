@@ -1,129 +1,51 @@
-import { TestController, TestItem, Uri } from "vscode";
+import { TestController, TestItem } from "vscode";
+import { CollectionItemWithSequence } from "@global_shared";
+import { TypedCollection } from "@shared";
+import { createVsCodeTestItem } from "./createVsCodeTestItem";
 import {
-    normalizePath,
-    CollectionData,
-    CollectionItemWithSequence,
-} from "@global_shared";
-import { AdditionalCollectionData, TypedCollection } from "@shared";
-import { dirname } from "path";
-import { getTestId } from "./testTreeHelper";
+    getPathsFromCollectionRoot,
+    getTestIdForPath,
+} from "./findTestItemInTree";
 
+/**
+ * Adds the item and all missing ancestor directories to the test tree. Test items that are already part of the tree are kept.
+ *
+ * @returns the test item of the tree for the given item, or `undefined` if the item or one of its ancestors is not registered in the collection.
+ */
 export function addTestItemAndAncestorsToTestTree(
     controller: TestController,
     collection: TypedCollection,
     item: CollectionItemWithSequence,
 ) {
-    const data = collection.getStoredDataForPath(item.getPath());
-
-    if (!data) {
+    if (!collection.getStoredDataForPath(item.getPath())) {
         console.warn(
             `Could not add test item to test tree for data with path '${item.getPath()}'`,
         );
-        return;
+        return undefined;
     }
 
-    addMissingAncestorItemsToTestTree(controller, collection, item);
+    let siblings = controller.items;
+    let testItem: TestItem | undefined;
 
-    addTestItemToTestTreeOnTopLevel(controller, data.additionalData.testItem);
-
-    addTestItemToListOfChildrenFromParent(collection, data);
-}
-
-function addMissingAncestorItemsToTestTree(
-    controller: TestController,
-    collection: TypedCollection,
-    item: CollectionItemWithSequence,
-) {
-    const missingAncestors: CollectionData<AdditionalCollectionData>[] = [];
-
-    const allAncestorsDescendingByPathLength = getAncestors(
-        collection,
-        item,
-    ).sort(
-        ({ item: a }, { item: b }) => b.getPath().length - a.getPath().length,
-    );
-
-    for (let i = 0; i < allAncestorsDescendingByPathLength.length - 1; i++) {
-        const {
-            item,
-            additionalData: { testItem, treeItem },
-        } = allAncestorsDescendingByPathLength[i];
+    for (const path of getPathsFromCollectionRoot(collection, item.getPath())) {
+        testItem = siblings.get(getTestIdForPath(collection, path));
 
         if (!testItem) {
-            console.warn(
-                `Could not find test item for ancestor data with path '${item.getPath()}'`,
-            );
-            break;
+            const data = collection.getStoredDataForPath(path);
+
+            if (!data) {
+                console.warn(
+                    `Could not find data for ancestor with path '${path}'`,
+                );
+                return undefined;
+            }
+
+            testItem = createVsCodeTestItem(controller, data.item);
+            siblings.add(testItem);
         }
 
-        const {
-            item: parentItem,
-            additionalData: { testItem: parentTestItem },
-        } = allAncestorsDescendingByPathLength[i + 1];
-
-        if (!parentTestItem) {
-            console.warn(
-                `Could not find test item for parent data with path '${parentItem.getPath()}'`,
-            );
-            break;
-        }
-
-        if (
-            parentTestItem.children.get(getTestId(testItem.uri as Uri)) ==
-            undefined
-        ) {
-            missingAncestors.push({
-                item,
-                additionalData: { treeItem, testItem },
-            });
-        } else {
-            break;
-        }
+        siblings = testItem.children;
     }
 
-    for (const ancestor of missingAncestors.reverse()) {
-        addTestItemToTestTreeOnTopLevel(
-            controller,
-            ancestor.additionalData.testItem,
-        );
-        addTestItemToListOfChildrenFromParent(collection, ancestor);
-    }
-}
-
-function addTestItemToTestTreeOnTopLevel(
-    controller: TestController,
-    testItem: TestItem,
-) {
-    controller.items.add(testItem);
-}
-
-function addTestItemToListOfChildrenFromParent(
-    collection: TypedCollection,
-    data: CollectionData<AdditionalCollectionData>,
-) {
-    const maybeRegisteredParent = collection.getStoredDataForPath(
-        dirname(data.item.getPath()),
-    );
-
-    if (maybeRegisteredParent) {
-        maybeRegisteredParent.additionalData.testItem.children.add(
-            data.additionalData.testItem,
-        );
-    }
-}
-
-function getAncestors(
-    collection: TypedCollection,
-    item: CollectionItemWithSequence,
-) {
-    return collection.getAllStoredDataForCollection().filter(({ item: i }) => {
-        const normalizedDescendantItemPath = normalizePath(item.getPath());
-        const normalizedStoredItemPath = normalizePath(i.getPath());
-
-        return (
-            normalizedDescendantItemPath.startsWith(normalizedStoredItemPath) &&
-            normalizedStoredItemPath.length <
-                normalizedDescendantItemPath.length
-        );
-    });
+    return testItem;
 }

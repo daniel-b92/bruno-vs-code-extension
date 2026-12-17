@@ -1,7 +1,7 @@
 import { describe, it, expect } from "@jest/globals";
+import { Uri } from "vscode";
 import {
     createDirectoryItem as dir,
-    createFakeUri as uriOf,
     createRequestFileItem as file,
     createTestTree,
     getTestTreePaths,
@@ -23,7 +23,7 @@ describe("removeTestItemFromTree", () => {
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf(inTestTreeRoot("folder")),
+            Uri.file(inTestTreeRoot("folder")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([
@@ -42,7 +42,7 @@ describe("removeTestItemFromTree", () => {
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf(inTestTreeRoot("folder/a.bru")),
+            Uri.file(inTestTreeRoot("folder/a.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([
@@ -61,7 +61,7 @@ describe("removeTestItemFromTree", () => {
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf(inTestTreeRoot("folder/a.bru")),
+            Uri.file(inTestTreeRoot("folder/a.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([
@@ -81,7 +81,7 @@ describe("removeTestItemFromTree", () => {
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf(inTestTreeRoot("outer/inner/a.bru")),
+            Uri.file(inTestTreeRoot("outer/inner/a.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([root]);
@@ -98,7 +98,7 @@ describe("removeTestItemFromTree", () => {
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf(inTestTreeRoot("outer/inner/a.bru")),
+            Uri.file(inTestTreeRoot("outer/inner/a.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([
@@ -111,7 +111,7 @@ describe("removeTestItemFromTree", () => {
     it("removes a deleted collection root from the top level", () => {
         const { controller, collection } = createTestTree([]);
 
-        removeTestItemFromTree(controller, collection, uriOf(root));
+        removeTestItemFromTree(controller, collection, Uri.file(root));
 
         expect(getTestTreePaths(controller)).toEqual([]);
     });
@@ -124,7 +124,7 @@ describe("removeTestItemFromTree", () => {
         removeTestItemFromTree(
             controller,
             collection,
-            uriOf(inTestTreeRoot("unknown/c.bru")),
+            Uri.file(inTestTreeRoot("unknown/c.bru")),
         );
 
         expect(getTestTreePaths(controller)).toEqual([

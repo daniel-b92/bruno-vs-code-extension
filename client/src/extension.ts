@@ -4,12 +4,13 @@ import {
     ExtensionContext,
     ExtensionMode,
     ProgressLocation,
+    TestController,
     tests,
     Uri,
     window,
     workspace,
 } from "vscode";
-import { activateRunner, TestRunnerDataHelper } from "./testRunner";
+import { activateRunner, createVsCodeTestItem } from "./testRunner";
 import { activateTreeView } from "./treeView";
 import {
     OutputChannelLogger,
@@ -179,8 +180,6 @@ function createNeededHandlers(context: ExtensionContext) {
         logger,
     );
 
-    const testRunnerDataHelper = new TestRunnerDataHelper(testController);
-
     const cacheRefreshNotifier = Evt.create<void>();
     const cacheRefreshNotifierContext = Evt.newCtx();
     cacheRefreshNotifier.attach(
@@ -201,7 +200,7 @@ function createNeededHandlers(context: ExtensionContext) {
                     (folder) => folder.uri.fsPath,
                 ) ?? [],
             additionalDataProvider:
-                getAdditionalCollectionDataProvider(testRunnerDataHelper),
+                getAdditionalCollectionDataProvider(testController),
             filePathsToIgnore: getPathsToIgnoreForCollections(),
             cacheRefreshNotifier,
             logger,
@@ -232,7 +231,6 @@ function createNeededHandlers(context: ExtensionContext) {
         startTestRunEmitter,
         collectionItemProvider,
         collectionWatcher,
-        testRunnerDataHelper,
         logger,
         testController,
         { dispose: () => cacheRefreshNotifierContext.done() },
@@ -243,7 +241,6 @@ function createNeededHandlers(context: ExtensionContext) {
         logger,
         fileChangedEmitter,
         collectionWatcher,
-        testRunnerDataHelper,
         collectionItemProvider,
         startTestRunEmitter,
         cacheSyncingHelper,
@@ -252,7 +249,7 @@ function createNeededHandlers(context: ExtensionContext) {
 }
 
 function getAdditionalCollectionDataProvider(
-    testRunnerDataHelper: TestRunnerDataHelper,
+    testController: TestController,
 ): AdditionalCollectionSimpleDataProvider<AdditionalCollectionData> {
     return {
         paramType: AdditionalCollectionDataProviderType.SimpleCollectionItem,
@@ -266,7 +263,7 @@ function getAdditionalCollectionDataProvider(
                 isCollectionRoot,
                 isCollectionRootFile,
             ),
-            testItem: testRunnerDataHelper.createVsCodeTestItem(item),
+            testItem: createVsCodeTestItem(testController, item),
         }),
         isAdditionalDataOutdated(
             { treeItem: oldTreeItem },

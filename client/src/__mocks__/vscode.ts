@@ -74,8 +74,33 @@ class TestMessage {
     constructor(public message: string | MarkdownString) {}
 }
 
+const TestRunProfileKind = {
+    Run: 1,
+    Debug: 2,
+    Coverage: 3,
+};
+
+class TestRunRequest {
+    constructor(
+        public readonly include?: unknown[],
+        public readonly exclude?: unknown[],
+        public readonly profile?: unknown,
+        public readonly continuous?: boolean,
+    ) {}
+}
+
+// Shared by all instances, so that equal URIs are also considered equal by `toEqual`.
+function uriToString(this: { fsPath: string }) {
+    return `file://${this.fsPath}`;
+}
+
 const Uri = {
-    file: (path: string) => ({ fsPath: path, scheme: "file", path }),
+    file: (path: string) => ({
+        fsPath: path,
+        scheme: "file",
+        path,
+        toString: uriToString,
+    }),
     parse: (value: string) => ({ toString: () => value }),
 };
 
@@ -224,6 +249,8 @@ export {
     RelativePattern,
     TabInputText,
     TestMessage,
+    TestRunProfileKind,
+    TestRunRequest,
     Uri,
     Position,
     Range,
