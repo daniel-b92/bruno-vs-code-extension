@@ -1,8 +1,8 @@
 import { getSequencesForRequestsAndAppFiles } from "./getSequencesForRequestsAndAppFiles";
-import { CollectionItemProvider } from "../../..";
+import { CollectionModel } from "../../..";
 
 export async function getMaxSequenceForRequestsAndAppFiles<T>(
-    itemProvider: CollectionItemProvider<T>,
+    itemProvider: CollectionModel<T>,
     directory: string,
 ) {
     const sequences = await getSequencesForRequestsAndAppFiles(

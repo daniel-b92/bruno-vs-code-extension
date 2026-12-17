@@ -178,13 +178,8 @@ describe("CollectionItemProvider.ensureCacheIsLoaded", () => {
 
     it("treats a refresh before the first lazy load as initial load", async () => {
         const workspace = await createWorkspace();
-        const notifier = Evt.create<void>();
-        let notifications = 0;
-        notifier.attach(() => notifications++);
-        const { provider, getNumberOfLoads } = createProviderWithLoadCounter(
-            workspace,
-            { cacheRefreshNotifier: notifier },
-        );
+        const { provider, getNumberOfLoads } =
+            createProviderWithLoadCounter(workspace);
 
         await Promise.all([
             provider.refreshCache(),
@@ -192,45 +187,28 @@ describe("CollectionItemProvider.ensureCacheIsLoaded", () => {
         ]);
 
         expect(getNumberOfLoads()).toBe(1);
-        expect(notifications).toBe(0);
     });
 
     it("waits for a running initial load before an explicit refresh starts", async () => {
         const workspace = await createWorkspace();
-        const notifier = Evt.create<void>();
-        let initialLoadFinished = false;
-        let wasInitialLoadFinishedOnRefresh: boolean | undefined = undefined;
-        notifier.attach(() => {
-            wasInitialLoadFinishedOnRefresh = initialLoadFinished;
-        });
+        const loadsWhenInitialLoadFinished: number[] = [];
         const { provider, getNumberOfLoads } = createProviderWithLoadCounter(
             workspace,
-            { cacheRefreshNotifier: notifier },
+            {
+                runInitialCacheLoad: async (load) => {
+                    await load();
+                    loadsWhenInitialLoadFinished.push(getNumberOfLoads());
+                },
+            },
         );
 
-        const initialLoad = provider.ensureCacheIsLoaded().then(() => {
-            initialLoadFinished = true;
-        });
-        await Promise.all([initialLoad, provider.refreshCache()]);
+        await Promise.all([
+            provider.ensureCacheIsLoaded(),
+            provider.refreshCache(),
+        ]);
 
-        expect(wasInitialLoadFinishedOnRefresh).toBe(true);
+        expect(loadsWhenInitialLoadFinished).toEqual([1]);
         expect(getNumberOfLoads()).toBe(2);
-    });
-
-    it("only notifies about cache refreshes that happen after the initial load", async () => {
-        const workspace = await createWorkspace();
-        const notifier = Evt.create<void>();
-        let notifications = 0;
-        notifier.attach(() => notifications++);
-        const { provider } = createProviderWithLoadCounter(workspace, {
-            cacheRefreshNotifier: notifier,
-        });
-
-        await provider.ensureCacheIsLoaded();
-        expect(notifications).toBe(0);
-
-        await provider.refreshCache();
-        expect(notifications).toBe(1);
     });
 
     it("calls subscribers of the initial load once, without triggering the load", async () => {
@@ -1768,7 +1746,6 @@ function createProvider(
     workspace: string,
     fileChangedEmitter = Evt.create<FileChangedEvent>(),
     options?: {
-        cacheRefreshNotifier?: Evt<void>;
         logger?: Logger;
         runInitialCacheLoad?: (load: () => Promise<void>) => Promise<void>;
         callback?: AdditionalDataCallback;
@@ -1789,7 +1766,6 @@ function createProvider(
                 options?.isAdditionalDataOutdated ?? (() => false),
         },
         filePathsToIgnore: [],
-        cacheRefreshNotifier: options?.cacheRefreshNotifier,
         logger: options?.logger,
         runInitialCacheLoad: options?.runInitialCacheLoad,
     });
@@ -1838,7 +1814,6 @@ function getRegisteredFolder(
 function createProviderWithLoadCounter(
     workspace: string,
     options?: {
-        cacheRefreshNotifier?: Evt<void>;
         runInitialCacheLoad?: (load: () => Promise<void>) => Promise<void>;
     },
 ) {

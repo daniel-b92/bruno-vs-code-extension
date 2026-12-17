@@ -205,6 +205,7 @@ function setUp({
         subscribeToUpdates: (listener: () => void) => {
             updateListener = listener;
         },
+        subscribeToReloadAfterServerRestart: () => {},
     } as unknown as TypedCollectionItemProvider;
 
     informAboutTypescript7(context, provider);

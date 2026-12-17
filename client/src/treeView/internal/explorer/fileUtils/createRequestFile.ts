@@ -23,7 +23,6 @@ import {
     getLineBreak,
     getContentForUrlParamsBlocks,
     getYamlParamsForUrl,
-    FileSystemCacheSyncingHelper,
     BrunoTreeItem,
     getSequenceStepFromSettings,
     shouldPrefixNamesWithSequence,
@@ -42,7 +41,6 @@ import { stringify } from "yaml";
 
 export async function createRequestFile(
     itemProvider: TypedCollectionItemProvider,
-    cacheSyncingHelper: FileSystemCacheSyncingHelper,
     item: BrunoTreeItem,
 ) {
     const parentFolderPath = item.getPath();
@@ -196,10 +194,7 @@ export async function createRequestFile(
         }
 
         // After the new file has been registered in the cache, the explorer should be able to reveal it when opened in the editor.
-        await cacheSyncingHelper.waitForFileToBeRegisteredInCache(
-            collection.getRootDirectory(),
-            filePath,
-        );
+        await itemProvider.syncPaths([filePath]);
 
         await commands.executeCommand("vscode.open", Uri.file(filePath));
     });

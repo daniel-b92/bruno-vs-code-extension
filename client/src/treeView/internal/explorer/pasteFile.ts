@@ -16,7 +16,7 @@ export async function pasteFile(
     insertionPosition: FileInsertionPosition,
     newContent?: string,
 ) {
-    const { itemProvider, cacheSyncingHelper, logger } = context;
+    const { itemProvider, logger } = context;
     const targetCollection =
         itemProvider.getAncestorCollectionForPath(targetPath);
 
@@ -51,10 +51,7 @@ export async function pasteFile(
     }
 
     // After the new file has been registered in the cache, the explorer should be able to reveal it when opened in the editor.
-    await cacheSyncingHelper.waitForFileToBeRegisteredInCache(
-        targetCollection.getRootDirectory(),
-        finalPath,
-    );
+    await itemProvider.syncPaths([finalPath]);
     await openFile(finalPath);
 
     return true;

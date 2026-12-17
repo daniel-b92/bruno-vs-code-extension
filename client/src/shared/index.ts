@@ -19,10 +19,6 @@ export * from "./model/brunoTreeItem";
 export * from "./model/createBrunoTreeItem";
 export * from "./model/getIconForItem";
 
-// file system cache
-export * from "./fileSystemCache/external/interfaces";
-export * from "./fileSystemCache/external/fileSystemCacheSyncingHelper";
-
 // vsCodeSettings
 export * from "./vsCodeSettings/getLinkToUserSetting";
 export * from "./vsCodeSettings/getLineBreakFromSettings";

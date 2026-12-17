@@ -95,6 +95,40 @@ describe("activateRunner", () => {
         expect(getTestTreePaths(controller)).toEqual([root]);
     });
 
+    it("rebuilds a resolved test tree after a restart of the language server", async () => {
+        const { controller, collection, resolve, restartServer } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+        await resolve();
+        collection.removeTestItemIfRegistered(requestPath);
+        const otherPath = inTestTreeRoot("folder/b.bru");
+        collection.addItem({
+            item: file(otherPath),
+            additionalData: undefined,
+        });
+
+        await restartServer();
+
+        expect(getTestTreePaths(controller)).toEqual([
+            root,
+            folderPath,
+            otherPath,
+        ]);
+    });
+
+    it("does not resolve the test tree due to a restart of the language server", async () => {
+        const { controller, restartServer } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+
+        await restartServer();
+
+        // The tree is left as it is, so it only contains the root.
+        expect(getTestTreePaths(controller)).toEqual([root]);
+    });
+
     it("runs the item of the test tree, even if the tree was not resolved before", async () => {
         const { getTestItem, runFromExplorer } = await setup([
             dir(folderPath),
@@ -134,9 +168,12 @@ async function setup(items: CollectionItem[]) {
     Object.assign(controller, { createRunProfile });
 
     const subscribers: ((updates: unknown[]) => unknown)[] = [];
+    const restartListeners: (() => void)[] = [];
     const itemProvider = {
         subscribeToUpdates: (callback: (updates: unknown[]) => unknown) =>
             subscribers.push(callback),
+        subscribeToReloadAfterServerRestart: (listener: () => void) =>
+            restartListeners.push(listener),
         ensureCacheIsLoaded: () => Promise.resolve(),
         getRegisteredCollections: () => [collection],
         getAncestorCollectionForPath: () => collection,
@@ -187,6 +224,11 @@ async function setup(items: CollectionItem[]) {
         },
         resolve: async () => {
             await controller.resolveHandler!(undefined);
+        },
+        restartServer: async () => {
+            restartListeners.forEach((listener) => listener());
+            // The test tree is rebuilt asynchronously.
+            await new Promise((resolve) => setImmediate(resolve));
         },
         runFromExplorer: async (path: string) => {
             await startRunForUri({ uri: Uri.file(path), withDialog: false });

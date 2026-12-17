@@ -1,4 +1,5 @@
 import type { TestController, TreeDataProvider, TreeItem } from "vscode";
+import type { LanguageClient } from "vscode-languageclient/node";
 
 /**
  * Returned by `activate`, but only if the extension runs in `ExtensionMode.Test`.
@@ -7,4 +8,5 @@ import type { TestController, TreeDataProvider, TreeItem } from "vscode";
 export interface ExtensionTestApi {
     treeDataProvider: TreeDataProvider<TreeItem>;
     testController: TestController;
+    onDidChangeLanguageClientState: LanguageClient["onDidChangeState"];
 }

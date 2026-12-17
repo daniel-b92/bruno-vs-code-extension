@@ -1,14 +1,16 @@
 import { CollectionRegistry } from "../internal/collectionRegistry";
+import {
+    BaseCollectionModel,
+    BaseCollectionModelOptions,
+} from "../internal/baseCollectionModel";
 import { registerMissingCollectionsAndTheirItems } from "../internal/registerMissingCollectionsAndTheirItems";
 import {
     normalizePath,
     CollectionWatcher,
-    Logger,
     AdditionalCollectionDataProvider,
     NotificationData,
     ReadyOnlyCollection,
     ConflictingCollectionRootFiles,
-    isFileRelevantForCollections,
     ReadonlyBrunoWorkspace,
     FileChangeType,
     isPathEqualOrDescendant,
@@ -22,33 +24,26 @@ import { NotificationBatcher } from "../internal/notificationBatcher";
 import { collectionItemProviderLogPrefix } from "../internal/collectionItemProviderLogPrefix";
 import { getFileSystemDataPath } from "../internal/fileSystemDataUtils";
 
-export interface CollectionItemProviderOptions<T> {
+export interface CollectionItemProviderOptions<
+    T,
+> extends BaseCollectionModelOptions {
     collectionWatcher: CollectionWatcher;
-    workspaceFolders: string[];
     additionalDataProvider: AdditionalCollectionDataProvider<T>;
     filePathsToIgnore: RegExp[];
-    /** Posted before the cache is reloaded, but not for the initial cache load. */
-    cacheRefreshNotifier?: Evt<void>;
-    logger?: Logger;
     onConflictingCollectionRootFiles?: (
         conflicts: ConflictingCollectionRootFiles[],
     ) => void;
-    /** Wraps the initial cache load, e.g. to show its progress. */
-    runInitialCacheLoad?: (load: () => Promise<void>) => Promise<void>;
 }
 
-export class CollectionItemProvider<T> {
+export class CollectionItemProvider<T> extends BaseCollectionModel<T> {
     constructor(private readonly options: CollectionItemProviderOptions<T>) {
+        super(options);
         const { collectionWatcher } = options;
 
         this.collectionRegistry = new CollectionRegistry(collectionWatcher);
         this.brunoWorkspaceRegistry = new BrunoWorkspaceRegistry(
             collectionWatcher,
         );
-        this.itemUpdateEmitter = Evt.create<NotificationData<T>[]>();
-        this.initialCacheLoadEmitter = Evt.create<void>();
-        this.additionalContextRootsEmitter =
-            Evt.create<ReadyOnlyCollection<T>>();
         this.notificationBatcher = new NotificationBatcher<T>((batch) => {
             options.logger?.debug(
                 `${collectionItemProviderLogPrefix} Firing event for a batch of ${batch.length} updated items.`,
@@ -79,19 +74,9 @@ export class CollectionItemProvider<T> {
 
     private collectionRegistry: CollectionRegistry<T>;
     private brunoWorkspaceRegistry: BrunoWorkspaceRegistry;
-    private itemUpdateEmitter: Evt<NotificationData<T>[]>;
-    private itemUpdateEmitterContext = Evt.newCtx();
-    private initialCacheLoadEmitter: Evt<void>;
-    private additionalContextRootsEmitter: Evt<ReadyOnlyCollection<T>>;
     private brunoWorkspaceFileChangeHandler: BrunoWorkspaceFileChangeHandler<T>;
     private collectionFileChangeHandler: CollectionFileChangeHandler<T>;
-    private initialCacheLoad: Promise<void> | undefined = undefined;
-    private hasInitialCacheLoadFinished = false;
     private notificationBatcher: NotificationBatcher<T>;
-
-    public subscribeToUpdates(callback: (e: NotificationData<T>[]) => void) {
-        this.itemUpdateEmitter.attach(this.itemUpdateEmitterContext, callback);
-    }
 
     public subscribeToUpdatesWithOwnContext(
         callback: (e: NotificationData<T>[]) => void,
@@ -101,45 +86,6 @@ export class CollectionItemProvider<T> {
         return context;
     }
 
-    /**
-     * The callback is called once, as soon as the initial cache load has finished (immediately, if that already happened).
-     * Subscribing does not trigger the initial cache load.
-     */
-    public subscribeToInitialCacheLoad(callback: () => void) {
-        if (this.hasInitialCacheLoadFinished) {
-            callback();
-            return;
-        }
-
-        this.initialCacheLoadEmitter.attachOnce(
-            this.itemUpdateEmitterContext,
-            callback,
-        );
-    }
-
-    /**
-     * The callback is called whenever the additional context roots of an already registered collection change (e.g. due to an edit of the collection root file).
-     * Other changes of the registered collections (e.g. a new collection) are only reported via `subscribeToUpdates`.
-     */
-    public subscribeToAdditionalContextRootChanges(
-        callback: (collection: ReadyOnlyCollection<T>) => void,
-    ) {
-        this.additionalContextRootsEmitter.attach(
-            this.itemUpdateEmitterContext,
-            callback,
-        );
-    }
-
-    /**
-     * Whether opening or editing the given file requires the cache to be loaded.
-     */
-    public isFileRelevantForCollections(filePath: string) {
-        return isFileRelevantForCollections(
-            filePath,
-            this.options.workspaceFolders,
-        );
-    }
-
     public getRegisteredCollections() {
         return this.collectionRegistry.getRegisteredCollections() as ReadyOnlyCollection<T>[];
     }
@@ -147,38 +93,6 @@ export class CollectionItemProvider<T> {
     /** The Bruno workspaces (folders with a `workspace.yml`) that were found within the VS Code workspace folders. */
     public getBrunoWorkspaces() {
         return this.brunoWorkspaceRegistry.getRegisteredBrunoWorkspaces() as ReadonlyBrunoWorkspace[];
-    }
-
-    public getRegisteredItemAndCollection(path: string) {
-        const collection = this.getAncestorCollectionForPath(path);
-
-        const registeredData = collection
-            ? this.getRegisteredItem(collection, path)
-            : undefined;
-
-        return collection && registeredData
-            ? { collection, data: registeredData }
-            : undefined;
-    }
-
-    public getRegisteredItem(
-        collection: ReadyOnlyCollection<T>,
-        itemPath: string,
-    ) {
-        if (
-            !this.collectionRegistry
-                .getRegisteredCollections()
-                .some((registered) =>
-                    registered.isRootDirectory(collection.getRootDirectory()),
-                )
-        ) {
-            this.options.logger?.warn(
-                `Given collection with root directory '${collection.getRootDirectory()}' is not registered. Cannot search for registered items within the given collection.`,
-            );
-            return undefined;
-        }
-
-        return collection.getStoredDataForPath(itemPath);
     }
 
     public getAncestorCollectionForPath(itemPath: string) {
@@ -213,46 +127,6 @@ export class CollectionItemProvider<T> {
         );
     }
 
-    /** Roots that only differ in their spelling (e.g. with and without a trailing separator) are returned once, in the spelling that was found first. */
-    public getUniqueAdditionalContextRoots() {
-        const uniqueRoots = new Map<string, string>();
-
-        for (const collection of this.getRegisteredCollections()) {
-            for (const root of collection.getAdditionalContextRoots()) {
-                if (!uniqueRoots.has(normalizePath(root))) {
-                    uniqueRoots.set(normalizePath(root), root);
-                }
-            }
-        }
-
-        return [...uniqueRoots.values()];
-    }
-
-    /** Returns the collections that configured exactly the given folder as an additional context root (not the ones with a root that is located somewhere above or below it). */
-    public getCollectionsUsingAdditionalContextRoot(contextRoot: string) {
-        return this.getRegisteredCollections().filter((collection) =>
-            collection
-                .getAdditionalContextRoots()
-                .some(
-                    (root) => normalizePath(root) == normalizePath(contextRoot),
-                ),
-        );
-    }
-
-    /**
-     * Starts the initial cache load, if that did not happen yet. The synchronous getters only return data after this has finished.
-     * Calling it again returns the same promise.
-     */
-    public ensureCacheIsLoaded() {
-        this.initialCacheLoad ??= this.loadInitially().catch((e) => {
-            // Allows retrying on the next call.
-            this.initialCacheLoad = undefined;
-            throw e;
-        });
-
-        return this.initialCacheLoad;
-    }
-
     /**
      * Reloads the whole cache. If the cache has not been loaded yet, this counts as the initial cache load.
      */
@@ -263,11 +137,6 @@ export class CollectionItemProvider<T> {
 
         // Avoids two interleaving file system scans.
         await this.initialCacheLoad;
-
-        if (this.options.cacheRefreshNotifier) {
-            this.options.cacheRefreshNotifier.post();
-        }
-
         await this.loadCache();
     }
 
@@ -286,11 +155,11 @@ export class CollectionItemProvider<T> {
         this.notificationBatcher.flush();
     }
 
-    public dispose() {
+    public override dispose() {
         this.notificationBatcher.dispose();
         this.collectionRegistry.dispose();
         this.brunoWorkspaceRegistry.dispose();
-        this.itemUpdateEmitterContext.done();
+        super.dispose();
     }
 
     private async handleFileSystemChange(
@@ -367,18 +236,7 @@ export class CollectionItemProvider<T> {
         }
     }
 
-    private async loadInitially() {
-        if (this.options.runInitialCacheLoad) {
-            await this.options.runInitialCacheLoad(() => this.loadCache());
-        } else {
-            await this.loadCache();
-        }
-
-        this.hasInitialCacheLoadFinished = true;
-        this.initialCacheLoadEmitter.post();
-    }
-
-    private async loadCache() {
+    protected async loadCache() {
         const startTime = performance.now();
 
         this.collectionRegistry

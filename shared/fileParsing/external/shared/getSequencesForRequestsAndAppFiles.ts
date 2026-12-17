@@ -1,10 +1,10 @@
 import { resolve } from "path";
 import { promisify } from "util";
 import { readdir } from "fs";
-import { CollectionItemProvider, getSequenceForFile } from "../../..";
+import { CollectionModel, getSequenceForFile } from "../../..";
 
 export async function getSequencesForRequestsAndAppFiles<T>(
-    itemProvider: CollectionItemProvider<T>,
+    itemProvider: CollectionModel<T>,
     directory: string,
 ): Promise<{ path: string; sequence: number }[]> {
     const collection = itemProvider.getAncestorCollectionForPath(directory);
