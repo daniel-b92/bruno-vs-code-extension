@@ -101,6 +101,23 @@ describe("getCollectionItemForFile", () => {
         },
     );
 
+    it("caches an environment file with an empty 'vars:secret' block", async () => {
+        const filePath = await createFileInTemporaryDirectory(
+            "Test.bru",
+            `vars {\n  first: 1\n}\n\nvars:secret [\n]\n`,
+        );
+
+        const result = (await getCollectionItemForFile(
+            filePath,
+            BrunoFileType.EnvironmentFile,
+            CollectionFormat.Bru,
+        )) as BrunoEnvironmentFile;
+
+        expect(result.getVariables()).toEqual([
+            expect.objectContaining({ key: "first", value: "1" }),
+        ]);
+    });
+
     it("caches secret variables when there is no 'vars' block", async () => {
         const filePath = await createFileInTemporaryDirectory(
             "Test.bru",
