@@ -7,7 +7,10 @@ import {
     FileChangeType,
     isPathEqualOrDescendant,
 } from "@global_shared";
-import { createCollectionWithItems } from "@global_shared/_testingUtils";
+import {
+    absolutePath,
+    createCollectionWithItems,
+} from "@global_shared/_testingUtils";
 import {
     BrunoTreeItem,
     TypedCollection,
@@ -101,7 +104,7 @@ describe("BrunoTreeItemProvider", () => {
     });
 
     describe("elements of collection items", () => {
-        const root = "/ws/collection";
+        const root = absolutePath("ws", "collection");
         const folderPath = join(root, "folder");
 
         it("uses the same instance for the children, the parent and the lookup by path", async () => {
