@@ -48,6 +48,28 @@ export class BrunoTreeItem extends vscode.TreeItem {
         }
     }
 
+    /**
+     * Takes over what the other tree item displays, so that this instance can be kept as element of the tree view.
+     *
+     * @returns `false` if the other tree item does not represent the same element, in which case nothing is changed.
+     */
+    public tryUpdateFrom(other: BrunoTreeItem) {
+        if (
+            other.path != this.path ||
+            other.isFile != this.isFile ||
+            other.isCollectionRoot != this.isCollectionRoot
+        ) {
+            return false;
+        }
+
+        this.sequence = other.sequence;
+        this.tags = other.tags;
+        this.iconPath = other.iconPath;
+        this.tooltip = other.tooltip;
+        this.description = other.description;
+        return true;
+    }
+
     public getPath() {
         return this.path;
     }

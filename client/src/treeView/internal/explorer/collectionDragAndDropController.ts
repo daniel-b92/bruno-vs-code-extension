@@ -1,6 +1,9 @@
 import * as vscode from "vscode";
 import { basename, dirname, resolve } from "path";
-import { checkIfPathExistsAsync } from "@global_shared";
+import {
+    checkIfPathExistsAsync,
+    isRequestFileOrCollectionDirectory,
+} from "@global_shared";
 import { BrunoTreeItem, TypedCollectionData } from "@shared";
 import { ExplorerCommandContext } from "./commands/interfaces";
 import {
@@ -77,16 +80,18 @@ export class CollectionDragAndDropController implements vscode.TreeDragAndDropCo
 
         const { itemProvider, logger } = this.context;
         const {
-            originalItemData: {
-                item: originalItem,
-                additionalData: { treeItem: originalTreeItem },
-            },
+            originalItemData: { item: originalItem },
             sourcePath,
             targetCollection,
             target,
         } = gatheredData;
+        const originalSequence = isRequestFileOrCollectionDirectory(
+            originalItem,
+        )
+            ? originalItem.getSequence()
+            : undefined;
 
-        if (originalTreeItem.isFile) {
+        if (originalItem.isFile()) {
             const newPath = resolve(
                 target.isFile ? dirname(target.getPath()) : target.getPath(),
                 basename(sourcePath),
@@ -187,7 +192,7 @@ export class CollectionDragAndDropController implements vscode.TreeDragAndDropCo
                         sourcePath,
                         target,
                         FolderDropInsertionOption.MoveIntoTargetAsSubfolder,
-                        originalTreeItem.getSequence(),
+                        originalSequence,
                         logger,
                         overwrite,
                     ),
@@ -252,7 +257,7 @@ export class CollectionDragAndDropController implements vscode.TreeDragAndDropCo
                     sourcePath,
                     target,
                     pickedOption,
-                    originalTreeItem.getSequence(),
+                    originalSequence,
                     logger,
                     overwrite,
                 ),

@@ -15,8 +15,7 @@ import {
     OutputChannelLogger,
     AdditionalCollectionData,
     FileSystemCacheSyncingHelper,
-    BrunoTreeItem,
-    getIconForItem,
+    createBrunoTreeItem,
     TypedCollectionItemProvider,
 } from "@shared";
 import { activateLanguageFeatures } from "./languageFeatures";
@@ -35,8 +34,6 @@ import {
     CollectionWatcher,
     FileChangedEvent,
     CollectionItem,
-    isCollectionItemWithTags,
-    isRequestFileOrCollectionDirectory,
     CollectionItemProvider,
     getPathsToIgnoreForCollections,
     AdditionalCollectionSimpleDataProvider,
@@ -264,15 +261,10 @@ function getAdditionalCollectionDataProvider(
             isCollectionRoot: boolean,
             isCollectionRootFile: boolean,
         ) => ({
-            treeItem: new BrunoTreeItem(
-                item.getPath(),
-                item.isFile(),
+            treeItem: createBrunoTreeItem(
+                item,
                 isCollectionRoot,
-                isRequestFileOrCollectionDirectory(item)
-                    ? item.getSequence()
-                    : undefined,
-                isCollectionItemWithTags(item) ? item.getTags() : undefined,
-                getIconForItem(item, isCollectionRootFile, isCollectionRoot),
+                isCollectionRootFile,
             ),
             testItem: testRunnerDataHelper.createVsCodeTestItem(item),
         }),
