@@ -1,11 +1,7 @@
 import { jest } from "@jest/globals";
 import { join } from "path";
 import { Uri, workspace } from "vscode";
-import {
-    CollectionFormat,
-    CollectionItem,
-    isCollectionItemWithSequence,
-} from "@global_shared";
+import { CollectionFormat, CollectionItem } from "@global_shared";
 import { createCollectionWithItems } from "@global_shared/_testingUtils";
 import {
     BrunoTreeItem,
@@ -33,19 +29,6 @@ export function createExplorerCommandContext(
         [],
         directory,
     );
-    collection.getAllStoredDataForCollection().forEach((data) => {
-        const { item } = data;
-        data.additionalData = {
-            treeItem: new BrunoTreeItem(
-                item.getPath(),
-                item.isFile(),
-                false,
-                isCollectionItemWithSequence(item)
-                    ? item.getSequence()
-                    : undefined,
-            ),
-        };
-    });
     const typedItemProvider = Object.assign(itemProvider, {
         getRegisteredItem: (_collection: unknown, path: string) =>
             collection.getStoredDataForPath(path),
@@ -56,21 +39,28 @@ export function createExplorerCommandContext(
         subscribeToUpdates: () => {},
         subscribeToAdditionalContextRootChanges: () => {},
     }) as unknown as TypedCollectionItemProvider;
+    const contextRootProvider = new ContextRootItemProvider(
+        typedItemProvider,
+        directory,
+    );
+    const treeDataProvider = new BrunoTreeItemProvider(
+        directory,
+        typedItemProvider,
+        contextRootProvider,
+    );
     const context: ExplorerCommandContext = {
         treeViewId: "brunoCollectionsView",
         itemProvider: typedItemProvider,
         cacheSyncingHelper: {
             waitForFileToBeRegisteredInCache: () => Promise.resolve(true),
         } as unknown as FileSystemCacheSyncingHelper,
-        contextRootProvider: new ContextRootItemProvider(
-            typedItemProvider,
-            directory,
-        ),
-        treeDataProvider: {} as BrunoTreeItemProvider,
+        contextRootProvider,
+        treeDataProvider,
     };
     const getTreeItem = (relativePath: string) =>
-        collection.getStoredDataForPath(join(directory, relativePath))
-            ?.additionalData.treeItem as BrunoTreeItem;
+        treeDataProvider.getElementForPath(
+            join(directory, relativePath),
+        ) as BrunoTreeItem;
 
     return { context, getTreeItem };
 }

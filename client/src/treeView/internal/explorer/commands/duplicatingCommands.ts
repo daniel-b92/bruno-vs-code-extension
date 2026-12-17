@@ -67,8 +67,7 @@ function registerCommandForDuplicatingFile(context: ExplorerCommandContext) {
                     sourceDataAndCollection.data.item,
                     targetPath,
                     {
-                        item: sourceDataAndCollection.data.additionalData
-                            .treeItem,
+                        item: treeItem,
                         type: RequestFileInsertionPositionType.AfterFile,
                     },
                 );

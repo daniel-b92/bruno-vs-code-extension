@@ -1,6 +1,6 @@
 import { describe, it, expect, jest, afterEach } from "@jest/globals";
 import {
-    createCollectionWithTestItems,
+    createCollectionForTestTree,
     createDirectoryItem as dir,
     createRequestFileItem as file,
     getTestTreePaths,
@@ -16,7 +16,7 @@ describe("addTestItemAndAncestorsToTestTree", () => {
 
     it("adds an item below the collection root", () => {
         const a = file(inTestTreeRoot("a.bru"));
-        const { controller, collection } = createCollectionWithTestItems([a]);
+        const { controller, collection } = createCollectionForTestTree([a]);
 
         addTestItemAndAncestorsToTestTree(controller, collection, a);
 
@@ -28,7 +28,7 @@ describe("addTestItemAndAncestorsToTestTree", () => {
 
     it("adds all missing ancestor directories", () => {
         const a = file(inTestTreeRoot("outer/inner/a.bru"));
-        const { controller, collection } = createCollectionWithTestItems([
+        const { controller, collection } = createCollectionForTestTree([
             dir(inTestTreeRoot("outer")),
             dir(inTestTreeRoot("outer/inner")),
             a,
@@ -47,7 +47,7 @@ describe("addTestItemAndAncestorsToTestTree", () => {
     it("keeps the items that are already part of the tree", () => {
         const a = file(inTestTreeRoot("folder/a.bru"));
         const b = file(inTestTreeRoot("folder/b.bru"));
-        const { controller, collection } = createCollectionWithTestItems([
+        const { controller, collection } = createCollectionForTestTree([
             dir(inTestTreeRoot("folder")),
             a,
             b,
@@ -68,7 +68,7 @@ describe("addTestItemAndAncestorsToTestTree", () => {
         "does not add a directory, whose name is only a prefix of the path '%s'",
         (path) => {
             const item = file(path);
-            const { controller, collection } = createCollectionWithTestItems([
+            const { controller, collection } = createCollectionForTestTree([
                 dir(inTestTreeRoot("user")),
                 dir(inTestTreeRoot("users")),
                 item,
@@ -83,9 +83,31 @@ describe("addTestItemAndAncestorsToTestTree", () => {
         },
     );
 
+    it("returns the item of the tree and keeps it when the item is added again", () => {
+        const a = file(inTestTreeRoot("folder/a.bru"));
+        const { controller, collection } = createCollectionForTestTree([
+            dir(inTestTreeRoot("folder")),
+            a,
+        ]);
+
+        const first = addTestItemAndAncestorsToTestTree(
+            controller,
+            collection,
+            a,
+        );
+        const second = addTestItemAndAncestorsToTestTree(
+            controller,
+            collection,
+            a,
+        );
+
+        expect(first!.uri!.fsPath).toBe(inTestTreeRoot("folder/a.bru"));
+        expect(second).toBe(first);
+    });
+
     it("does not add an item that is not part of the collection", () => {
         const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-        const { controller, collection } = createCollectionWithTestItems([]);
+        const { controller, collection } = createCollectionForTestTree([]);
 
         addTestItemAndAncestorsToTestTree(
             controller,

@@ -1,12 +1,19 @@
 import { basename, dirname } from "path";
 import * as vscode from "vscode";
-import { normalizePath, FileChangeType } from "@global_shared";
+import {
+    normalizePath,
+    FileChangeType,
+    CollectionItem,
+    isCollectionRootFile,
+    isPathEqualOrDescendant,
+} from "@global_shared";
 import {
     TypedCollectionItemProvider,
     OutputChannelLogger,
     TypedCollection,
     TypedCollectionData,
     BrunoTreeItem,
+    createBrunoTreeItem,
 } from "@shared";
 import { ContextRootItemProvider } from "./contextRoots/contextRootItemProvider";
 import { ContextRootTreeItem } from "./contextRoots/contextRootTreeItem";
@@ -34,11 +41,16 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
                     update.updateType == FileChangeType.Created ||
                     (update.updateType == FileChangeType.Modified &&
                         (update.changedData?.sequenceChanged ||
-                            update.changedData?.tagsChanged ||
-                            update.changedData?.additionalDataChanged)),
+                            update.changedData?.tagsChanged)),
             );
             if (relevantUpdates.length == 0) {
                 return;
+            }
+
+            for (const { updateType, data } of relevantUpdates) {
+                if (updateType == FileChangeType.Deleted) {
+                    this.removeElements(data.item.getPath());
+                }
             }
 
             this.logger?.debug(
@@ -99,17 +111,24 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
                 );
             }
 
-            for (const {
-                data: {
-                    additionalData: { treeItem },
-                },
-            } of distinctParentItems) {
-                this._onDidChangeTreeData.fire(treeItem);
+            for (const { collection, data } of distinctParentItems) {
+                this._onDidChangeTreeData.fire(
+                    this.getElement(collection, data),
+                );
             }
         });
     }
 
     private commonIdentifierForLogging = "[TreeItemProvider]";
+
+    /**
+     * The elements of the collection items by their normalized paths, together with the item that they currently show.
+     * VS Code identifies the elements by their instances (e.g. for `reveal`), so there is exactly one instance per path.
+     */
+    private elements = new Map<
+        string,
+        { element: BrunoTreeItem; item: CollectionItem }
+    >();
 
     getTreeItem(element: BrunoTreeItem): vscode.TreeItem {
         return element as unknown as vscode.TreeItem;
@@ -134,8 +153,43 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
         );
 
         return registeredParent
-            ? registeredParent.additionalData.treeItem
+            ? this.getElement(collection, registeredParent)
             : undefined;
+    }
+
+    /** Returns the element for the item of a collection with the given path, if there is one. */
+    public getElementForPath(path: string) {
+        const collection = this.itemProvider.getAncestorCollectionForPath(path);
+        const data = collection?.getStoredDataForPath(path);
+
+        return collection && data
+            ? this.getElement(collection, data)
+            : undefined;
+    }
+
+    /**
+     * Updates what the element of a collection root displays and refreshes it.
+     * This is needed for changes that the cache does not report, since they do not happen in the file system (e.g. of the selected environment).
+     */
+    public updateCollectionRootElement(collectionRoot: string) {
+        const collection =
+            this.itemProvider.getAncestorCollectionForPath(collectionRoot);
+        const data = collection?.getStoredDataForPath(collectionRoot);
+
+        if (
+            !collection ||
+            !data ||
+            !collection.isRootDirectory(collectionRoot)
+        ) {
+            this.logger?.warn(
+                `${this.commonIdentifierForLogging} Updating collection root element '${collectionRoot}' failed because no matching registered collection was found.`,
+            );
+            return;
+        }
+
+        const element = this.getElement(collection, data);
+        element.tryUpdateFrom(createElement(collection, data.item));
+        this._onDidChangeTreeData.fire(element);
     }
 
     public refresh() {
@@ -145,6 +199,7 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
 
         return new Promise<void>((resolve) => {
             this.itemProvider.refreshCache().then(() => {
+                this.elements.clear();
                 this._onDidChangeTreeData.fire(undefined);
                 resolve();
             });
@@ -168,13 +223,13 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
 
             const collectionRoots = this.itemProvider
                 .getRegisteredCollections()
-                .map(
-                    (collection) =>
-                        (
-                            collection.getStoredDataForPath(
-                                collection.getRootDirectory(),
-                            ) as TypedCollectionData
-                        ).additionalData.treeItem,
+                .map((collection) =>
+                    this.getElement(
+                        collection,
+                        collection.getStoredDataForPath(
+                            collection.getRootDirectory(),
+                        ) as TypedCollectionData,
+                    ),
                 )
                 .sort((a, b) =>
                     (a.label as string) > (b.label as string) ? 1 : -1,
@@ -208,21 +263,45 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
             );
 
             return sortTreeItems(
-                await Promise.all(
-                    collection
-                        .getAllStoredDataForCollection()
-                        .filter(
-                            ({ item: registeredItem }) =>
-                                normalizePath(
-                                    dirname(registeredItem.getPath()),
-                                ) == normalizePath(element.getPath()),
-                        )
-                        .map(
-                            async ({ additionalData: { treeItem } }) =>
-                                treeItem,
-                        ),
-                ),
+                collection
+                    .getAllStoredDataForCollection()
+                    .filter(
+                        ({ item: registeredItem }) =>
+                            normalizePath(dirname(registeredItem.getPath())) ==
+                            normalizePath(element.getPath()),
+                    )
+                    .map((data) => this.getElement(collection, data)),
             );
+        }
+    }
+
+    private getElement(
+        collection: TypedCollection,
+        { item }: TypedCollectionData,
+    ) {
+        const key = normalizePath(item.getPath());
+        const existing = this.elements.get(key);
+
+        // The cache replaces the item whenever it changes.
+        if (existing?.item === item) {
+            return existing.element;
+        }
+
+        const created = createElement(collection, item);
+        const element = existing?.element.tryUpdateFrom(created)
+            ? existing.element
+            : created;
+
+        this.elements.set(key, { element, item });
+        return element;
+    }
+
+    /** Removes the elements for the given path and everything below it. */
+    private removeElements(path: string) {
+        for (const key of this.elements.keys()) {
+            if (isPathEqualOrDescendant(key, path)) {
+                this.elements.delete(key);
+            }
         }
     }
 
@@ -231,4 +310,16 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
     > = new vscode.EventEmitter<BrunoTreeItem>();
     readonly onDidChangeTreeData: vscode.Event<BrunoTreeItem | undefined> =
         this._onDidChangeTreeData.event;
+}
+
+function createElement(collection: TypedCollection, item: CollectionItem) {
+    return createBrunoTreeItem(
+        item,
+        collection.isRootDirectory(item.getPath()),
+        isCollectionRootFile(
+            item,
+            collection.getRootDirectory(),
+            collection.getFormat(),
+        ),
+    );
 }

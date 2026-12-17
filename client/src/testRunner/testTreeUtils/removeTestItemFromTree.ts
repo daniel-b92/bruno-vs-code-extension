@@ -1,7 +1,10 @@
-import { TestController, TestItemCollection, Uri } from "vscode";
-import { dirname } from "path";
+import { TestController, Uri } from "vscode";
 import { TypedCollection } from "@shared";
-import { getTestId } from "./testTreeHelper";
+import {
+    findTestItemInTree,
+    getPathsFromCollectionRoot,
+    getTestIdForPath,
+} from "./findTestItemInTree";
 
 /**
  * Removes the test item with the given URI from the test tree.
@@ -16,45 +19,24 @@ export function removeTestItemFromTree(
     collection: TypedCollection,
     itemUri: Uri,
 ) {
-    let currentUri = itemUri;
+    const paths = getPathsFromCollectionRoot(collection, itemUri.fsPath);
 
-    for (;;) {
-        const parentData = collection.getStoredDataForPath(
-            dirname(currentUri.fsPath),
-        );
-        getSiblings(controller, collection, currentUri).delete(
-            getTestId(currentUri),
-        );
+    for (let depth = paths.length - 1; depth >= 0; depth--) {
+        const siblings =
+            depth == 0
+                ? controller.items
+                : findTestItemInTree(controller, collection, paths[depth - 1])
+                      ?.children;
 
-        if (!parentData || collection.isRootDirectory(parentData.item.getPath())) {
+        if (!siblings) {
             return;
         }
 
-        const parentUri = parentData.additionalData.testItem.uri as Uri;
-        // The cache could contain a different instance than the tree, so the actual item in the tree is checked.
-        const parentItemInTree = getSiblings(
-            controller,
-            collection,
-            parentUri,
-        ).get(getTestId(parentUri));
+        siblings.delete(getTestIdForPath(collection, paths[depth]));
 
-        if (!parentItemInTree || parentItemInTree.children.size > 0) {
+        // Directories with other test items and the collection root (depth 0) are kept.
+        if (siblings.size > 0 || depth == 1) {
             return;
         }
-
-        currentUri = parentUri;
     }
 }
-
-function getSiblings(
-    controller: TestController,
-    collection: TypedCollection,
-    uri: Uri,
-): TestItemCollection {
-    const maybeParent = collection.getStoredDataForPath(dirname(uri.fsPath));
-
-    return maybeParent
-        ? maybeParent.additionalData.testItem.children
-        : controller.items;
-}
-

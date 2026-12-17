@@ -16,6 +16,7 @@ import { startTestRun } from "./internal/startTestRun";
 import { TestRunQueue } from "./internal/testRunQueue";
 import { addTestItemAndAncestorsToTestTree } from "./testTreeUtils/addTestItemAndAncestorsToTestTree";
 import { removeTestItemFromTree } from "./testTreeUtils/removeTestItemFromTree";
+import { findTestItemInTree } from "./testTreeUtils/findTestItemInTree";
 import {
     normalizePath,
     isPathEqualOrDescendant,
@@ -122,7 +123,7 @@ export async function activateRunner(
                           )
                         : false
                 ) {
-                    include.push(cast);
+                    include.push(getCurrentTestItem(cast));
                     profile = thisProfile;
                 }
             }
@@ -141,6 +142,18 @@ export async function activateRunner(
             }
         }
     });
+    /** The watched item could have been replaced in the test tree (e.g. because its sequence has changed). */
+    function getCurrentTestItem(watchedItem: VscodeTestItem) {
+        const path = (watchedItem.uri as Uri).fsPath;
+        const collection =
+            collectionItemProvider.getAncestorCollectionForPath(path);
+
+        return (
+            (collection && findTestItemInTree(ctrl, collection, path)) ??
+            watchedItem
+        );
+    }
+
     let hasResolvedTestTree = false;
     async function resolveTestTree() {
         await addMissingTestCollectionsAndItemsToTestTree(
@@ -276,10 +289,7 @@ export async function activateRunner(
 
         const {
             collection,
-            data: {
-                item,
-                additionalData: { testItem },
-            },
+            data: { item },
         } = maybeData;
 
         if (
@@ -298,6 +308,22 @@ export async function activateRunner(
             if (!userInput) {
                 return;
             }
+        }
+
+        if (!hasResolvedTestTree) {
+            // The test run can only show results for items that are part of the test tree.
+            await resolveTestTree();
+        }
+
+        const testItem = addTestItemAndAncestorsToTestTree(
+            ctrl,
+            collection,
+            item,
+        );
+
+        if (!testItem) {
+            showMessageForNonRunnableItem();
+            return;
         }
 
         await startTestRun(
@@ -340,10 +366,7 @@ function handleTestTreeUpdates(
         for (const update of updates) {
             const {
                 collection,
-                data: {
-                    item,
-                    additionalData: { testItem },
-                },
+                data: { item },
                 updateType,
             } = update;
 
@@ -360,15 +383,13 @@ function handleTestTreeUpdates(
                 updateType == FileChangeType.Modified &&
                 isCollectionDirectory(item) &&
                 (update.changedData?.sequenceChanged ||
-                    update.changedData?.tagsChanged ||
-                    update.changedData?.additionalDataChanged)
+                    update.changedData?.tagsChanged)
             ) {
-                /* The cache only replaces a directory if one of these properties has changed. The directory then has a new (empty) test item,
-                so the directory needs to be re-added together with its descendants. */
+                /* The test item of the directory is outdated (e.g. its sort text), so the directory needs to be re-added together with its descendants. */
                 removeTestItemFromTree(
                     controller,
                     collection,
-                    testItem.uri as Uri,
+                    Uri.file(item.getPath()),
                 );
                 void testRunnerDataHelper.addTestTreeItemsForDirectoryAndDescendants(
                     collection,
@@ -378,14 +399,13 @@ function handleTestTreeUpdates(
                 updateType == FileChangeType.Modified &&
                 item.isFile() &&
                 (update.changedData?.sequenceChanged ||
-                    update.changedData?.tagsChanged ||
-                    update.changedData?.additionalDataChanged)
+                    update.changedData?.tagsChanged)
             ) {
                 if (item.getSequence() != undefined) {
                     removeTestItemFromTree(
                         controller,
                         collection,
-                        testItem.uri as Uri,
+                        Uri.file(item.getPath()),
                     );
                     addTestItemAndAncestorsToTestTree(
                         controller,
@@ -397,7 +417,7 @@ function handleTestTreeUpdates(
                     removeTestItemFromTree(
                         controller,
                         collection,
-                        testItem.uri as Uri,
+                        Uri.file(item.getPath()),
                     );
                 }
             } else if (updateType == FileChangeType.Deleted) {
@@ -406,7 +426,7 @@ function handleTestTreeUpdates(
                 removeTestItemFromTree(
                     controller,
                     collection,
-                    testItem.uri as Uri,
+                    Uri.file(item.getPath()),
                 );
             }
 
@@ -426,10 +446,20 @@ function addCollectionTestItemToTestTree(
     controller: TestController,
     collection: TypedCollection,
 ) {
-    controller.items.add(
-        collection.getStoredDataForPath(collection.getRootDirectory())
-            ?.additionalData.testItem as VscodeTestItem,
-    );
+    const rootDirectory = collection.getStoredDataForPath(
+        collection.getRootDirectory(),
+    )?.item as CollectionDirectory | undefined;
+    const testItem =
+        rootDirectory &&
+        addTestItemAndAncestorsToTestTree(
+            controller,
+            collection,
+            rootDirectory,
+        );
+
+    if (testItem) {
+        controller.items.add(testItem);
+    }
 }
 
 function isRelevantForTestTree(

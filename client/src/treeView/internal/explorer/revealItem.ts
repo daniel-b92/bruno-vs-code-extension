@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { basename } from "path";
 import { stat } from "fs/promises";
-import { BrunoTreeItem, TypedCollectionData } from "@shared";
+import { BrunoTreeItem } from "@shared";
 import { ExplorerCommandContext } from "./commands/interfaces";
 
 /** Reveals the item for the given path in the collection explorer, if there is one. */
@@ -10,7 +10,8 @@ export async function tryToRevealItem(
     path: string,
     treeView: vscode.TreeView<BrunoTreeItem>,
 ) {
-    const { itemProvider, contextRootProvider, logger } = context;
+    const { itemProvider, contextRootProvider, treeDataProvider, logger } =
+        context;
 
     await itemProvider.ensureCacheIsLoaded();
 
@@ -21,15 +22,10 @@ export async function tryToRevealItem(
         return;
     }
 
-    if (
-        maybeCollection &&
-        // Sometimes when e.g. renaming a folder, the descendant file paths may not have been updated in the collection yet.
-        maybeCollection.getStoredDataForPath(path)
-    ) {
-        const treeItem = (
-            maybeCollection.getStoredDataForPath(path) as TypedCollectionData
-        ).additionalData.treeItem;
+    // Sometimes when e.g. renaming a folder, the descendant file paths may not have been updated in the collection yet.
+    const treeItem = treeDataProvider.getElementForPath(path);
 
+    if (maybeCollection && treeItem) {
         logger?.debug(
             `Starting attempt of revealing item '${
                 treeItem.path
