@@ -11,6 +11,7 @@ import {
     areOAuth2TokenConfigsEquivalent,
     areAuthDefinitionsEquivalent,
     CollectionDirectory,
+    ConflictingCollectionRootFiles,
 } from "@global_shared";
 import { Evt } from "evt";
 import {
@@ -23,6 +24,9 @@ export class HelpersProvider {
     constructor(
         workspaceFolders: string[],
         runInitialCacheLoad: (load: () => Promise<void>) => Promise<void>,
+        onConflictingCollectionRootFiles?: (
+            conflicts: ConflictingCollectionRootFiles[],
+        ) => void,
     ) {
         this.fileChangedEmitter = Evt.create<FileChangedEvent>();
         this.collectionWatcher = new CollectionWatcher(
@@ -38,6 +42,7 @@ export class HelpersProvider {
                 filePathsToIgnore: getPathsToIgnoreForCollections(),
                 logger: getDefaultLogger(),
                 runInitialCacheLoad,
+                onConflictingCollectionRootFiles,
             });
     }
 

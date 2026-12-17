@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
 import {
     BrunoFileType,
     CollectionFormat,
@@ -6,8 +6,51 @@ import {
     Position,
     Range,
 } from "@global_shared";
+import { useTemporaryDirectories } from "@global_shared/_testingUtils";
+import { join } from "path";
 import { AdditionalCollectionData } from ".";
-import { getAdditionalCollectionDataProvider } from "./helpersProvider";
+import {
+    getAdditionalCollectionDataProvider,
+    HelpersProvider,
+} from "./helpersProvider";
+
+describe("HelpersProvider", () => {
+    const createTemporaryDirectory = useTemporaryDirectories();
+
+    it("reports conflicting collection root files", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+            // Without a `.bru` file, the `bruno.json` would be ignored.
+            "collection/request.bru":
+                "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
+            "collection/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: collection\n",
+        });
+        const onConflicts = jest.fn();
+        const helpersProvider = new HelpersProvider(
+            [workspace],
+            (load) => load(),
+            onConflicts,
+        );
+
+        await helpersProvider.getItemProvider().ensureCacheIsLoaded();
+        helpersProvider.dispose();
+
+        const rootFiles = ["bruno.json", "opencollection.yml"].map((name) =>
+            join(workspace, "collection", name),
+        );
+        expect(onConflicts).toHaveBeenCalledWith([
+            {
+                rootFilePath: rootFiles[0],
+                conflictingFilePaths: [rootFiles[1]],
+            },
+            {
+                rootFilePath: rootFiles[1],
+                conflictingFilePaths: [rootFiles[0]],
+            },
+        ]);
+    });
+});
 
 describe("additional collection data provider", () => {
     const {

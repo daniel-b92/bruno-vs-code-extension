@@ -116,6 +116,48 @@ describe("NotificationBatcher", () => {
         expect(batches).toEqual([[otherCreation, deletion, creation]]);
     });
 
+    it("sends the pending notifications right away when flushed, and only once", () => {
+        const { batcher, batches } = createBatcher();
+        const first = createNotification(
+            "/collection/b.bru",
+            FileChangeType.Created,
+        );
+        const second = createNotification(
+            "/collection/a.bru",
+            FileChangeType.Created,
+        );
+        batcher.add(first);
+        batcher.add(second);
+
+        batcher.flush();
+
+        expect(batches).toEqual([[second, first]]);
+
+        jest.advanceTimersByTime(1000);
+        batcher.flush();
+
+        expect(batches).toHaveLength(1);
+    });
+
+    it("sends notifications that are added after a flush in a new batch", () => {
+        const { batcher, batches } = createBatcher();
+        const first = createNotification(
+            "/collection/a.bru",
+            FileChangeType.Created,
+        );
+        const second = createNotification(
+            "/collection/b.bru",
+            FileChangeType.Created,
+        );
+        batcher.add(first);
+        batcher.flush();
+
+        batcher.add(second);
+        jest.advanceTimersByTime(200);
+
+        expect(batches).toEqual([[first], [second]]);
+    });
+
     it("does not send pending notifications after being disposed", () => {
         const { batcher, batches } = createBatcher();
 

@@ -43,13 +43,31 @@ export class NotificationBatcher<T> {
         this.resetSendTimer();
     }
 
+    /** Sends the pending notifications right away. Does nothing if there are none. */
+    public flush() {
+        this.clearSendTimer();
+
+        if (this.batch.length > 0) {
+            this.send();
+        }
+    }
+
     /** Discards the pending notifications. */
     public dispose() {
+        this.clearSendTimer();
+        this.batch.splice(0);
+    }
+
+    private send() {
+        this.sendBatch(this.batch.splice(0).sort(compareNotificationsForBatch));
+    }
+
+    private clearSendTimer() {
         if (this.sendTimer) {
             clearTimeout(this.sendTimer);
+            // A cleared timer cannot be restarted.
+            this.sendTimer = undefined;
         }
-
-        this.batch.splice(0);
     }
 
     private resetSendTimer() {
@@ -57,11 +75,10 @@ export class NotificationBatcher<T> {
             // This also restarts a timer that has already fired.
             this.sendTimer.refresh();
         } else {
-            this.sendTimer = setTimeout(() => {
-                this.sendBatch(
-                    this.batch.splice(0).sort(compareNotificationsForBatch),
-                );
-            }, debounceTimeInMillis);
+            this.sendTimer = setTimeout(
+                () => this.send(),
+                debounceTimeInMillis,
+            );
         }
     }
 }

@@ -10,13 +10,17 @@ import {
     ConflictingCollectionRootFiles,
     isFileRelevantForCollections,
     ReadonlyBrunoWorkspace,
+    FileChangeType,
+    isPathEqualOrDescendant,
 } from "../..";
 import { Evt } from "evt";
+import { readdir, stat } from "fs/promises";
 import { BrunoWorkspaceRegistry } from "../internal/brunoWorkspaces/brunoWorkspaceRegistry";
 import { BrunoWorkspaceFileChangeHandler } from "../internal/brunoWorkspaces/brunoWorkspaceFileChangeHandler";
 import { CollectionFileChangeHandler } from "../internal/collectionFileChangeHandler";
 import { NotificationBatcher } from "../internal/notificationBatcher";
 import { collectionItemProviderLogPrefix } from "../internal/collectionItemProviderLogPrefix";
+import { getFileSystemDataPath } from "../internal/fileSystemDataUtils";
 
 export interface CollectionItemProviderOptions<T> {
     collectionWatcher: CollectionWatcher;
@@ -43,7 +47,8 @@ export class CollectionItemProvider<T> {
         );
         this.itemUpdateEmitter = Evt.create<NotificationData<T>[]>();
         this.initialCacheLoadEmitter = Evt.create<void>();
-        this.additionalContextRootsEmitter = Evt.create<void>();
+        this.additionalContextRootsEmitter =
+            Evt.create<ReadyOnlyCollection<T>>();
         this.notificationBatcher = new NotificationBatcher<T>((batch) => {
             options.logger?.debug(
                 `${collectionItemProviderLogPrefix} Firing event for a batch of ${batch.length} updated items.`,
@@ -51,33 +56,25 @@ export class CollectionItemProvider<T> {
             this.itemUpdateEmitter.post(batch);
         });
 
-        const brunoWorkspaceFileChangeHandler =
+        this.brunoWorkspaceFileChangeHandler =
             new BrunoWorkspaceFileChangeHandler<T>({
                 brunoWorkspaceRegistry: this.brunoWorkspaceRegistry,
                 collectionRegistry: this.collectionRegistry,
                 logger: options.logger,
             });
-        const collectionFileChangeHandler = new CollectionFileChangeHandler<T>({
+        this.collectionFileChangeHandler = new CollectionFileChangeHandler<T>({
             collectionRegistry: this.collectionRegistry,
             additionalDataProvider: options.additionalDataProvider,
             filePathsToIgnore: options.filePathsToIgnore,
             notificationBatcher: this.notificationBatcher,
-            onAdditionalContextRootsChanged: () =>
-                this.additionalContextRootsEmitter.post(),
+            onAdditionalContextRootsChanged: (collection) =>
+                this.additionalContextRootsEmitter.post(collection),
             logger: options.logger,
         });
 
-        collectionWatcher.subscribeToUpdates(async ({ path, changeType }) => {
-            // The files of a Bruno workspace can additionally belong to a collection (if the workspace folder is a collection root), so both handlers are called.
-            await brunoWorkspaceFileChangeHandler.handleFileChange(
-                path,
-                changeType,
-            );
-            await collectionFileChangeHandler.handleFileChange(
-                path,
-                changeType,
-            );
-        });
+        collectionWatcher.subscribeToUpdates(({ path, changeType }) =>
+            this.handleFileSystemChange(path, changeType),
+        );
     }
 
     private collectionRegistry: CollectionRegistry<T>;
@@ -85,7 +82,9 @@ export class CollectionItemProvider<T> {
     private itemUpdateEmitter: Evt<NotificationData<T>[]>;
     private itemUpdateEmitterContext = Evt.newCtx();
     private initialCacheLoadEmitter: Evt<void>;
-    private additionalContextRootsEmitter: Evt<void>;
+    private additionalContextRootsEmitter: Evt<ReadyOnlyCollection<T>>;
+    private brunoWorkspaceFileChangeHandler: BrunoWorkspaceFileChangeHandler<T>;
+    private collectionFileChangeHandler: CollectionFileChangeHandler<T>;
     private initialCacheLoad: Promise<void> | undefined = undefined;
     private hasInitialCacheLoadFinished = false;
     private notificationBatcher: NotificationBatcher<T>;
@@ -122,7 +121,9 @@ export class CollectionItemProvider<T> {
      * The callback is called whenever the additional context roots of an already registered collection change (e.g. due to an edit of the collection root file).
      * Other changes of the registered collections (e.g. a new collection) are only reported via `subscribeToUpdates`.
      */
-    public subscribeToAdditionalContextRootChanges(callback: () => void) {
+    public subscribeToAdditionalContextRootChanges(
+        callback: (collection: ReadyOnlyCollection<T>) => void,
+    ) {
         this.additionalContextRootsEmitter.attach(
             this.itemUpdateEmitterContext,
             callback,
@@ -270,11 +271,100 @@ export class CollectionItemProvider<T> {
         await this.loadCache();
     }
 
+    /**
+     * Applies the current state of the given files and folders to the cache, without waiting for the file watcher.
+     * For folders, this includes their descendants. The resulting notifications are still sent in a batch.
+     */
+    public async syncPaths(paths: string[]) {
+        for (const path of paths) {
+            await this.syncPath(path);
+        }
+    }
+
+    /** Sends the notifications about updated items that are still waiting to be sent in a batch. */
+    public flushPendingNotifications() {
+        this.notificationBatcher.flush();
+    }
+
     public dispose() {
         this.notificationBatcher.dispose();
         this.collectionRegistry.dispose();
         this.brunoWorkspaceRegistry.dispose();
         this.itemUpdateEmitterContext.done();
+    }
+
+    private async handleFileSystemChange(
+        path: string,
+        changeType: FileChangeType,
+    ) {
+        // The files of a Bruno workspace can additionally belong to a collection (if the workspace folder is a collection root), so both handlers are called.
+        await this.brunoWorkspaceFileChangeHandler.handleFileChange(
+            path,
+            changeType,
+        );
+        await this.collectionFileChangeHandler.handleFileChange(
+            path,
+            changeType,
+        );
+    }
+
+    private async syncPath(path: string) {
+        const stats = await stat(path).catch(() => undefined);
+
+        if (!stats) {
+            // The descendants of a deleted folder are removed together with it.
+            await this.handleFileSystemChange(path, FileChangeType.Deleted);
+            return;
+        }
+
+        await this.syncExistingPath(path);
+
+        if (stats.isDirectory()) {
+            await this.syncDescendants(path);
+        }
+    }
+
+    private async syncExistingPath(path: string) {
+        await this.handleFileSystemChange(
+            path,
+            this.getRegisteredItemAndCollection(path)
+                ? FileChangeType.Modified
+                : FileChangeType.Created,
+        );
+    }
+
+    private async syncDescendants(directory: string) {
+        const existing = (
+            await readdir(directory, {
+                recursive: true,
+                withFileTypes: true,
+            }).catch(() => [])
+        ).map(getFileSystemDataPath);
+        const existingNormalized = new Set(
+            existing.map((path) => normalizePath(path)),
+        );
+
+        const removed = (
+            this.getAncestorCollectionForPath(
+                directory,
+            )?.getAllStoredDataForCollection() ?? []
+        )
+            .map(({ item }) => item.getPath())
+            .filter(
+                (path) =>
+                    isPathEqualOrDescendant(path, directory) &&
+                    normalizePath(path) != normalizePath(directory) &&
+                    !existingNormalized.has(normalizePath(path)),
+            );
+
+        // Parent folders are sorted before their descendants.
+        for (const path of removed.sort()) {
+            await this.handleFileSystemChange(path, FileChangeType.Deleted);
+        }
+
+        for (const path of existing.sort()) {
+            await this.syncExistingPath(path);
+        }
     }
 
     private async loadInitially() {

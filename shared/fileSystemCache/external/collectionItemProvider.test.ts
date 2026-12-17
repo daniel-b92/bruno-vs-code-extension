@@ -1641,6 +1641,129 @@ variables:
     }
 });
 
+// The files are written right before syncing them, so the file watcher cannot have reported them yet.
+describe("CollectionItemProvider.syncPaths", () => {
+    const createTemporaryDirectory = useTemporaryDirectories();
+
+    it("registers a created file", async () => {
+        const { provider, rootDir } = await loadCollection();
+        const path = join(rootDir, "new.bru");
+        await writeFile(path, getRequestContent(2));
+
+        await provider.syncPaths([path]);
+
+        expect(getSequence(provider, path)).toBe(2);
+    });
+
+    it("updates a modified file", async () => {
+        const { provider, rootDir } = await loadCollection();
+        const path = join(rootDir, "folder", "request.bru");
+        await writeFile(path, getRequestContent(5));
+
+        await provider.syncPaths([path]);
+
+        expect(getSequence(provider, path)).toBe(5);
+    });
+
+    it("removes a deleted folder with its descendants", async () => {
+        const { provider, rootDir } = await loadCollection();
+        const folder = join(rootDir, "folder");
+        await rm(folder, { recursive: true });
+
+        await provider.syncPaths([folder]);
+
+        expect(getRegisteredPaths(provider)).toEqual([
+            normalizePath(rootDir),
+            join(rootDir, "bruno.json"),
+        ]);
+    });
+
+    it("registers a created folder with its descendants", async () => {
+        const { provider, rootDir } = await loadCollection();
+        const folder = join(rootDir, "other");
+        const path = join(folder, "nested", "request.bru");
+        await mkdir(join(folder, "nested"), { recursive: true });
+        await writeFile(path, getRequestContent(3));
+
+        await provider.syncPaths([folder]);
+
+        expect(getRegisteredPaths(provider)).toEqual(
+            expect.arrayContaining([folder, join(folder, "nested"), path]),
+        );
+        expect(getSequence(provider, path)).toBe(3);
+    });
+
+    it("removes the descendants of a folder that do not exist anymore", async () => {
+        const { provider, rootDir } = await loadCollection();
+        const folder = join(rootDir, "folder");
+        const oldPath = join(folder, "request.bru");
+        const newPath = join(folder, "renamed.bru");
+        await rm(oldPath);
+        await writeFile(newPath, getRequestContent(1));
+
+        await provider.syncPaths([folder]);
+
+        expect(getRegisteredPaths(provider)).not.toContain(oldPath);
+        expect(getRegisteredPaths(provider)).toContain(newPath);
+    });
+
+    it("ignores paths outside of the registered collections", async () => {
+        const { provider, rootDir } = await loadCollection();
+        const before = getRegisteredPaths(provider);
+
+        await provider.syncPaths([join(rootDir, "..", "unrelated.bru")]);
+
+        expect(getRegisteredPaths(provider)).toEqual(before);
+    });
+
+    it("sends the notifications for the synced paths when flushed", async () => {
+        const { provider, rootDir } = await loadCollection();
+        const notifications = recordNotifications(provider);
+        const path = join(rootDir, "new.bru");
+        await writeFile(path, getRequestContent(2));
+
+        await provider.syncPaths([path]);
+        provider.flushPendingNotifications();
+
+        expect(notifications).toEqual([
+            { path, updateType: FileChangeType.Created },
+        ]);
+    });
+
+    async function loadCollection() {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+            "collection/folder/request.bru": getRequestContent(1),
+        });
+        const provider = createProvider(workspace);
+        await provider.ensureCacheIsLoaded();
+
+        return { provider, rootDir: join(workspace, "collection") };
+    }
+
+    function getRequestContent(sequence: number) {
+        return `meta {\n  name: request\n  type: http\n  seq: ${sequence}\n}\n`;
+    }
+
+    function getSequence(
+        provider: CollectionItemProvider<undefined>,
+        path: string,
+    ) {
+        return (
+            provider.getRegisteredItemAndCollection(path)?.data.item as
+                BrunoRequestFile | undefined
+        )?.getSequence();
+    }
+
+    function getRegisteredPaths(provider: CollectionItemProvider<undefined>) {
+        return provider
+            .getRegisteredCollections()[0]
+            .getAllStoredDataForCollection()
+            .map(({ item }) => item.getPath())
+            .sort();
+    }
+});
+
 function createProvider(
     workspace: string,
     fileChangedEmitter = Evt.create<FileChangedEvent>(),

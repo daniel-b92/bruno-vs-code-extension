@@ -40,6 +40,8 @@ import {
     TextDocumentHelper,
     getFileExtensionForFormat,
     CollectionFormat,
+    CollectionModelMethod,
+    CollectionModelSyncPathsParams,
 } from "@global_shared";
 import { handleCompletionRequest as handleCompletionRequestForBruFile } from "./bruFiles/completions/handleCompletionRequest";
 import { handleCompletionRequest as handleCompletionRequestForYamlFile } from "./yamlFiles/completions/handleCompletionRequest";
@@ -64,6 +66,7 @@ import { YamlFormatDiagnosticsProvider } from "./yamlFiles/yamlFormatDiagnostics
 import { getSequencePrefixDiagnostic } from "./shared/diagnostics/sequencePrefix/getSequencePrefixDiagnostic";
 import { getSequencePrefixQuickFixes } from "./shared/diagnostics/sequencePrefix/getSequencePrefixQuickFixes";
 import { shouldRefreshDiagnosticsAfterCacheUpdate } from "./shared/shouldRefreshDiagnosticsAfterCacheUpdate";
+import { CollectionModelPublisher } from "./shared/collectionModelPublisher";
 
 let helpersProvider: HelpersProvider | undefined = undefined;
 let brunoLangDiagnosticsProvider: BrunoLangDiagnosticsProvider;
@@ -83,6 +86,28 @@ const connection = createConnection(ProposedFeatures.all);
 
 // Create a simple text document manager.
 const documents: TextDocuments<TextDocument> = new TextDocuments(TextDocument);
+
+// The requests of the client can arrive before the server has been initialized, so they wait for the publisher.
+let resolveCollectionModelPublisher: (
+    publisher: CollectionModelPublisher,
+) => void;
+const collectionModelPublisher = new Promise<CollectionModelPublisher>(
+    (resolve) => (resolveCollectionModelPublisher = resolve),
+);
+
+disposables.push(
+    connection.onRequest(CollectionModelMethod.EnsureLoaded, async () =>
+        (await collectionModelPublisher).ensureLoaded(),
+    ),
+    connection.onRequest(CollectionModelMethod.Refresh, async () =>
+        (await collectionModelPublisher).refresh(),
+    ),
+    connection.onRequest(
+        CollectionModelMethod.SyncPaths,
+        async (params: CollectionModelSyncPathsParams) =>
+            (await collectionModelPublisher).syncPaths(params),
+    ),
+);
 
 disposables.push(
     connection.onInitialize(async () => {
@@ -131,6 +156,11 @@ disposables.push(
         helpersProvider = new HelpersProvider(
             workspaceFolders,
             loadCacheWithProgress,
+            (conflicts) =>
+                void connection.sendNotification(
+                    CollectionModelMethod.ConflictingRoots,
+                    conflicts,
+                ),
         );
         disposables.push(helpersProvider);
 
@@ -169,6 +199,20 @@ disposables.push(
                 connection.languages.diagnostics.refresh();
             }
         });
+
+        const publisher = new CollectionModelPublisher(itemProvider, {
+            publishChanges: (params) =>
+                void connection.sendNotification(
+                    CollectionModelMethod.DidChange,
+                    params,
+                ),
+            onRefreshed: () => {
+                updateFormattingRegistration();
+                connection.languages.diagnostics.refresh();
+            },
+        });
+        disposables.push(publisher);
+        resolveCollectionModelPublisher(publisher);
 
         documents
             .all()
