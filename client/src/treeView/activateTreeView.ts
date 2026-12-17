@@ -4,13 +4,11 @@ import { EventEmitter, ExtensionContext, Uri } from "vscode";
 import {
     TypedCollectionItemProvider,
     getLoggerFromSubscriptions,
-    FileSystemCacheSyncingHelper,
 } from "../shared";
 
 export function activateTreeView(
     context: ExtensionContext,
     itemProvider: TypedCollectionItemProvider,
-    cacheSyncingHelper: FileSystemCacheSyncingHelper,
     startTestRunEmitter: EventEmitter<{
         uri: Uri;
         withDialog: boolean;
@@ -19,7 +17,6 @@ export function activateTreeView(
     initializeSequenceGapsHint(context);
     const collectionExplorer = new CollectionExplorer(
         itemProvider,
-        cacheSyncingHelper,
         startTestRunEmitter,
         getLoggerFromSubscriptions(context),
     );

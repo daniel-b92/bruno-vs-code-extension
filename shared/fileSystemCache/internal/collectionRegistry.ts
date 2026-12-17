@@ -1,7 +1,8 @@
 import { normalizePath, CollectionWatcher, Collection } from "../..";
 
 export class CollectionRegistry<T> {
-    constructor(private collectionWatcher: CollectionWatcher) {}
+    /** Without a watcher, the registered collections are not watched for changes. */
+    constructor(private collectionWatcher?: CollectionWatcher) {}
 
     private collections: Collection<T>[] = [];
 
@@ -19,7 +20,7 @@ export class CollectionRegistry<T> {
 
     public registerCollection(collection: Collection<T>) {
         if (!this.isCollectionRegistered(collection.getRootDirectory())) {
-            this.collectionWatcher.startWatchingCollection(
+            this.collectionWatcher?.startWatchingCollection(
                 collection.getRootDirectory(),
             );
 
@@ -42,7 +43,7 @@ export class CollectionRegistry<T> {
                 1,
             )[0];
 
-            this.collectionWatcher.stopWatchingCollection(rootDirectory);
+            this.collectionWatcher?.stopWatchingCollection(rootDirectory);
             return collection;
         } else {
             console.warn(

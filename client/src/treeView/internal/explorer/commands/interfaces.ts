@@ -1,8 +1,4 @@
-import {
-    TypedCollectionItemProvider,
-    FileSystemCacheSyncingHelper,
-    OutputChannelLogger,
-} from "@shared";
+import { TypedCollectionItemProvider, OutputChannelLogger } from "@shared";
 import { ContextRootItemProvider } from "../../contextRoots/contextRootItemProvider";
 import { BrunoTreeItemProvider } from "../../brunoTreeItemProvider";
 
@@ -10,7 +6,6 @@ import { BrunoTreeItemProvider } from "../../brunoTreeItemProvider";
 export interface ExplorerCommandContext {
     treeViewId: string;
     itemProvider: TypedCollectionItemProvider;
-    cacheSyncingHelper: FileSystemCacheSyncingHelper;
     contextRootProvider: ContextRootItemProvider;
     treeDataProvider: BrunoTreeItemProvider;
     logger?: OutputChannelLogger;

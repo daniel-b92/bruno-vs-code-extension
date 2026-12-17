@@ -33,6 +33,9 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
         itemProvider.subscribeToAdditionalContextRootChanges(() =>
             this._onDidChangeTreeData.fire(undefined),
         );
+        itemProvider.subscribeToReloadAfterServerRestart(() =>
+            this.redrawFromScratch(),
+        );
 
         itemProvider.subscribeToUpdates((updates) => {
             const relevantUpdates = updates.filter(
@@ -199,8 +202,7 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
 
         return new Promise<void>((resolve) => {
             this.itemProvider.refreshCache().then(() => {
-                this.elements.clear();
-                this._onDidChangeTreeData.fire(undefined);
+                this.redrawFromScratch();
                 resolve();
             });
         });
@@ -273,6 +275,11 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
                     .map((data) => this.getElement(collection, data)),
             );
         }
+    }
+
+    private redrawFromScratch() {
+        this.elements.clear();
+        this._onDidChangeTreeData.fire(undefined);
     }
 
     private getElement(

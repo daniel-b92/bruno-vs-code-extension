@@ -212,6 +212,22 @@ describe("BrunoTreeItemProvider", () => {
     });
 
     describe("change events", () => {
+        it("redraws the whole tree with new elements after a restart of the language server", async () => {
+            const { provider, restartListeners } = createProvider({
+                collectionRoots: [absolutePath("ws", "collection")],
+                contextRoots: [],
+            });
+            const [rootElement] = await provider.getChildren();
+            const changes: (BrunoTreeItem | undefined)[] = [];
+            provider.onDidChangeTreeData((item) => changes.push(item));
+
+            restartListeners.forEach((listener) => listener());
+
+            expect(changes).toEqual([undefined]);
+            const [redrawn] = await provider.getChildren();
+            expect(redrawn).not.toBe(rootElement);
+        });
+
         it("refreshes the root level when the context roots of a collection changed", () => {
             const { provider, additionalContextRootListeners } = createProvider(
                 { collectionRoots: [], contextRoots: [] },
@@ -248,6 +264,7 @@ function createProvider({
     contextRoots: string[];
 }) {
     const additionalContextRootListeners: (() => void)[] = [];
+    const restartListeners: (() => void)[] = [];
     const contextRootListeners: ((item?: BrunoTreeItem) => void)[] = [];
 
     const updateListeners: ((updates: unknown[]) => void)[] = [];
@@ -270,6 +287,8 @@ function createProvider({
             updateListeners.push(listener),
         subscribeToAdditionalContextRootChanges: (listener: () => void) =>
             additionalContextRootListeners.push(listener),
+        subscribeToReloadAfterServerRestart: (listener: () => void) =>
+            restartListeners.push(listener),
         ensureCacheIsLoaded: () => Promise.resolve(),
         getRegisteredCollections: () => collections,
         getAncestorCollectionForPath: getCollection,
@@ -303,6 +322,7 @@ function createProvider({
         ),
         contextRootProvider,
         additionalContextRootListeners,
+        restartListeners,
         contextRootListeners,
         /** Registers a folder, either with new data or with the given one. */
         addFolder(

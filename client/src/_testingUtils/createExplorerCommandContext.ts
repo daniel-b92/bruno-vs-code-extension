@@ -3,11 +3,7 @@ import { join } from "path";
 import { Uri, workspace } from "vscode";
 import { CollectionFormat, CollectionItem } from "@global_shared";
 import { createCollectionWithItems } from "@global_shared/_testingUtils";
-import {
-    BrunoTreeItem,
-    FileSystemCacheSyncingHelper,
-    TypedCollectionItemProvider,
-} from "@shared";
+import { BrunoTreeItem, TypedCollectionItemProvider } from "@shared";
 import { BrunoTreeItemProvider } from "../treeView/internal/brunoTreeItemProvider";
 import { ContextRootItemProvider } from "../treeView/internal/contextRoots/contextRootItemProvider";
 import { ExplorerCommandContext } from "../treeView/internal/explorer/commands/interfaces";
@@ -38,6 +34,8 @@ export function createExplorerCommandContext(
         },
         subscribeToUpdates: () => {},
         subscribeToAdditionalContextRootChanges: () => {},
+        subscribeToReloadAfterServerRestart: () => {},
+        syncPaths: () => Promise.resolve(),
     }) as unknown as TypedCollectionItemProvider;
     const contextRootProvider = new ContextRootItemProvider(
         typedItemProvider,
@@ -51,9 +49,6 @@ export function createExplorerCommandContext(
     const context: ExplorerCommandContext = {
         treeViewId: "brunoCollectionsView",
         itemProvider: typedItemProvider,
-        cacheSyncingHelper: {
-            waitForFileToBeRegisteredInCache: () => Promise.resolve(true),
-        } as unknown as FileSystemCacheSyncingHelper,
         contextRootProvider,
         treeDataProvider,
     };

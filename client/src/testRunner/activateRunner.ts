@@ -164,6 +164,14 @@ export async function activateRunner(
         hasResolvedTestTree = true;
     }
 
+    collectionItemProvider.subscribeToReloadAfterServerRestart(() => {
+        // An unresolved test tree gets the current collections once it is resolved.
+        if (hasResolvedTestTree) {
+            ctrl.items.replace([]);
+            void resolveTestTree();
+        }
+    });
+
     async function runHandler(
         request: TestRunRequest,
         cancellation: CancellationToken,

@@ -68,6 +68,9 @@ export async function configureTsServerPlugin(
         collectionItemProvider.subscribeToAdditionalContextRootChanges(
             updateConfiguration,
         );
+        collectionItemProvider.subscribeToReloadAfterServerRestart(
+            updateConfiguration,
+        );
     } catch (err) {
         logger?.warn(
             `Could not configure Typescript server plugin: ${err instanceof Error ? err.message : String(err)}`,

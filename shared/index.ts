@@ -27,6 +27,8 @@ export * from "./fileSystem/util/getFileContent";
 
 // file system cache
 export * from "./fileSystemCache/external/collectionItemProvider";
+export * from "./fileSystemCache/external/collectionModelProtocol";
+export * from "./fileSystemCache/external/collectionModelMirror";
 export * from "./fileSystemCache/external/isBrunoFileType";
 export * from "./fileSystemCache/external/isFileRelevantForCollections";
 export * from "./fileSystemCache/external/getDistinctTagsForCollection";

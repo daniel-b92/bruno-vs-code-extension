@@ -9,7 +9,7 @@ export function registerGeneralCommands({
 }: ExplorerCommandContext): vscode.Disposable[] {
     return [
         vscode.commands.registerCommand(`${treeViewId}.refresh`, () => {
-            vscode.window.withProgress(
+            return vscode.window.withProgress(
                 { location: { viewId: treeViewId } },
                 () => {
                     return treeDataProvider.refresh();

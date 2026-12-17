@@ -2,7 +2,6 @@ import * as vscode from "vscode";
 import {
     TypedCollectionItemProvider,
     OutputChannelLogger,
-    FileSystemCacheSyncingHelper,
     BrunoTreeItem,
 } from "@shared";
 import { BrunoTreeItemProvider } from "./brunoTreeItemProvider";
@@ -23,7 +22,6 @@ import { tryToRevealItem } from "./explorer/revealItem";
 export class CollectionExplorer {
     constructor(
         itemProvider: TypedCollectionItemProvider,
-        cacheSyncingHelper: FileSystemCacheSyncingHelper,
         startTestRunEmitter: vscode.EventEmitter<{
             uri: vscode.Uri;
             withDialog: boolean;
@@ -58,7 +56,6 @@ export class CollectionExplorer {
         const context: ExplorerCommandContext = {
             treeViewId,
             itemProvider,
-            cacheSyncingHelper,
             contextRootProvider,
             treeDataProvider,
             logger,

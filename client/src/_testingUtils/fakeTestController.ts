@@ -47,6 +47,11 @@ class FakeTestItemCollection {
         this.items.delete(id);
     }
 
+    replace(items: FakeTestItem[]) {
+        this.items.clear();
+        items.forEach((item) => this.add(item));
+    }
+
     get(id: string) {
         return this.items.get(id);
     }

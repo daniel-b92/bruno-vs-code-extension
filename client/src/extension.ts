@@ -1,5 +1,6 @@
 import {
     commands,
+    Disposable,
     EventEmitter,
     ExtensionContext,
     ExtensionMode,
@@ -11,11 +12,7 @@ import {
 } from "vscode";
 import { activateRunner } from "./testRunner";
 import { activateTreeView } from "./treeView";
-import {
-    OutputChannelLogger,
-    FileSystemCacheSyncingHelper,
-    TypedCollectionItemProvider,
-} from "@shared";
+import { OutputChannelLogger, TypedCollectionItemProvider } from "@shared";
 import { activateLanguageFeatures } from "./languageFeatures";
 import { suggestCreatingTsConfigsForCollections } from "./languageFeatures/suggestCreatingTsConfigsForCollections";
 import { join } from "path";
@@ -27,42 +24,30 @@ import {
     State,
     TransportKind,
 } from "vscode-languageclient/node";
-import { Evt } from "evt";
 import {
-    CollectionWatcher,
-    FileChangedEvent,
-    CollectionItemProvider,
-    getPathsToIgnoreForCollections,
-    AdditionalCollectionSimpleDataProvider,
-    AdditionalCollectionDataProviderType,
+    CollectionModelDidChangeParams,
+    CollectionModelMethod,
+    CollectionModelMirror,
+    ConflictingCollectionRootFiles,
 } from "@global_shared";
 import { ExtensionTestApi } from "./testApi";
 
 let client: LanguageClient;
-
-// The client does not need any additional data for the items of the collections.
-const noAdditionalCollectionData: AdditionalCollectionSimpleDataProvider<undefined> =
-    {
-        paramType: AdditionalCollectionDataProviderType.SimpleCollectionItem,
-        callback: () => undefined,
-        isAdditionalDataOutdated: () => false,
-    };
 
 export async function activate(
     context: ExtensionContext,
 ): Promise<ExtensionTestApi | undefined> {
     client = createLanguagClient(context);
 
+    const {
+        collectionModel,
+        testController: ctrl,
+        startTestRunEmitter,
+    } = createNeededHandlers(context);
+
     const toAwait: Thenable<void>[] = [];
     // Start the client. This will also launch the server
     toAwait.push(client.start());
-
-    const {
-        collectionItemProvider,
-        testController: ctrl,
-        startTestRunEmitter,
-        cacheSyncingHelper,
-    } = createNeededHandlers(context);
 
     context.subscriptions.push(
         commands.registerCommand(
@@ -72,46 +57,49 @@ export async function activate(
     );
 
     // The collection cache is loaded lazily, as soon as something needs it.
-    collectionItemProvider.subscribeToInitialCacheLoad(
-        () =>
-            void suggestCreatingTsConfigsForCollections(collectionItemProvider),
+    collectionModel.subscribeToInitialCacheLoad(
+        () => void suggestCreatingTsConfigsForCollections(collectionModel),
     );
 
     await activateRunner(
         context,
         ctrl,
-        collectionItemProvider,
+        collectionModel,
         startTestRunEmitter.event,
     );
     const { treeDataProvider } = activateTreeView(
         context,
-        collectionItemProvider,
-        cacheSyncingHelper,
+        collectionModel,
         startTestRunEmitter,
     );
 
-    toAwait.push(activateLanguageFeatures(context, collectionItemProvider));
+    toAwait.push(activateLanguageFeatures(context, collectionModel));
 
     await Promise.all(toAwait);
 
     // Nothing else reacts to editors that were restored on startup.
-    if (hasVisibleEditorForRelevantFile(collectionItemProvider)) {
-        void collectionItemProvider.ensureCacheIsLoaded();
+    if (hasVisibleEditorForRelevantFile(collectionModel)) {
+        // Failures are logged by the model.
+        collectionModel.ensureCacheIsLoaded().catch(() => undefined);
     }
 
     // Only for the e2e tests. Other extensions must not be able to depend on it.
     return context.extensionMode == ExtensionMode.Test
-        ? { treeDataProvider, testController: ctrl }
+        ? {
+              treeDataProvider,
+              testController: ctrl,
+              onDidChangeLanguageClientState: client.onDidChangeState,
+          }
         : undefined;
 }
 
 function hasVisibleEditorForRelevantFile(
-    collectionItemProvider: TypedCollectionItemProvider,
+    collectionModel: TypedCollectionItemProvider,
 ) {
     return window.visibleTextEditors.some(
         ({ document: { uri, fileName } }) =>
             uri.scheme == "file" &&
-            collectionItemProvider.isFileRelevantForCollections(fileName),
+            collectionModel.isFileRelevantForCollections(fileName),
     );
 }
 
@@ -177,36 +165,12 @@ function createNeededHandlers(context: ExtensionContext) {
         window.createOutputChannel(getExtensionNameLabel(), { log: true }),
     );
 
-    const fileChangedEmitter = Evt.create<FileChangedEvent>();
-    const collectionWatcher = new CollectionWatcher(
-        fileChangedEmitter,
-        workspace.workspaceFolders?.map((folder) => folder.uri.fsPath) ?? [],
-        logger,
-    );
-
-    const cacheRefreshNotifier = Evt.create<void>();
-    const cacheRefreshNotifierContext = Evt.newCtx();
-    cacheRefreshNotifier.attach(
-        cacheRefreshNotifierContext,
-        // Whenever a full cache refresh is triggered, also restart the server to refresh the server-side cache, too.
-        () =>
-            client.state == State.Running
-                ? getCallbackForRestartingClient()()
-                : logger.debug(
-                      `Skipping restart of language client on cache refresh, since it does not have status 'Running'.`,
-                  ),
-    );
-    const collectionItemProvider = new CollectionItemProvider<undefined>({
-        collectionWatcher,
+    const collectionModel = new CollectionModelMirror({
         workspaceFolders:
             workspace.workspaceFolders?.map((folder) => folder.uri.fsPath) ??
             [],
-        additionalDataProvider: noAdditionalCollectionData,
-        filePathsToIgnore: getPathsToIgnoreForCollections(),
-        cacheRefreshNotifier,
+        sendRequest: (method, params) => client.sendRequest(method, params),
         logger,
-        onConflictingCollectionRootFiles: (conflicts) =>
-            void warnAboutConflictingCollectionRoots(conflicts),
         runInitialCacheLoad: async (load) =>
             await window.withProgress(
                 {
@@ -217,11 +181,6 @@ function createNeededHandlers(context: ExtensionContext) {
             ),
     });
 
-    const cacheSyncingHelper = new FileSystemCacheSyncingHelper(
-        collectionItemProvider,
-        logger,
-    );
-
     const startTestRunEmitter = new EventEmitter<{
         uri: Uri;
         withDialog: boolean;
@@ -230,23 +189,43 @@ function createNeededHandlers(context: ExtensionContext) {
     context.subscriptions.push(
         client,
         startTestRunEmitter,
-        collectionItemProvider,
-        collectionWatcher,
+        collectionModel,
         logger,
         testController,
-        { dispose: () => cacheRefreshNotifierContext.done() },
+        ...connectToLanguageServer(collectionModel),
     );
 
     return {
         testController,
-        logger,
-        fileChangedEmitter,
-        collectionWatcher,
-        collectionItemProvider,
+        collectionModel,
         startTestRunEmitter,
-        cacheSyncingHelper,
-        cacheRefreshNotifier,
     };
+}
+
+/** Must be called before the client is started, so that no notification of the server gets lost. */
+function connectToLanguageServer(
+    collectionModel: CollectionModelMirror,
+): Disposable[] {
+    return [
+        client.onNotification(
+            CollectionModelMethod.DidChange,
+            (params: CollectionModelDidChangeParams) =>
+                collectionModel.handleDidChange(params),
+        ),
+        client.onNotification(
+            CollectionModelMethod.ConflictingRoots,
+            (conflicts: ConflictingCollectionRootFiles[]) =>
+                void warnAboutConflictingCollectionRoots(conflicts),
+        ),
+        // Also covers the automatic restart after a crash of the server.
+        client.onDidChangeState(({ newState }) => {
+            if (newState == State.Stopped) {
+                collectionModel.handleServerStopped();
+            } else if (newState == State.Running) {
+                void collectionModel.handleServerRunning();
+            }
+        }),
+    ];
 }
 
 function getCallbackForRestartingClient() {

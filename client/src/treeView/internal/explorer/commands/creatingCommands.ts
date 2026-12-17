@@ -18,13 +18,13 @@ import { createRequestFile } from "../fileUtils/createRequestFile";
 export function registerCreatingCommands(
     context: ExplorerCommandContext,
 ): vscode.Disposable[] {
-    const { treeViewId, itemProvider, cacheSyncingHelper } = context;
+    const { treeViewId, itemProvider } = context;
 
     return [
         vscode.commands.registerCommand(
             `${treeViewId}.createRequestFile`,
             (item: BrunoTreeItem) => {
-                createRequestFile(itemProvider, cacheSyncingHelper, item);
+                createRequestFile(itemProvider, item);
             },
         ),
         vscode.commands.registerCommand(

@@ -14,11 +14,7 @@ import {
     requestContent,
     useTemporaryDirectories,
 } from "@global_shared/_testingUtils";
-import {
-    BrunoTreeItem,
-    FileSystemCacheSyncingHelper,
-    TypedCollectionItemProvider,
-} from "@shared";
+import { BrunoTreeItem, TypedCollectionItemProvider } from "@shared";
 import { mockVsCodeSettings } from "../../../../_testingUtils";
 import { createRequestFile } from "./createRequestFile";
 
@@ -32,12 +28,20 @@ describe("createRequestFile", () => {
     it("creates a bru request file with meta and method block", async () => {
         const directory = await createTemporaryDirectory();
 
-        await runCreateRequestFile(directory, CollectionFormat.Bru, {
-            requestName: "my_request",
-            pickedLabels: [RequestType.Http, RequestFileBlockName.Post],
-        });
+        const { syncPaths } = await runCreateRequestFile(
+            directory,
+            CollectionFormat.Bru,
+            {
+                requestName: "my_request",
+                pickedLabels: [RequestType.Http, RequestFileBlockName.Post],
+            },
+        );
 
         expect(await readdir(directory)).toEqual(["my_request.bru"]);
+        // The collections need to contain the file before it is opened.
+        expect(syncPaths).toHaveBeenCalledWith([
+            join(directory, "my_request.bru"),
+        ]);
 
         const content = await readFile(
             join(directory, "my_request.bru"),
@@ -445,7 +449,6 @@ describe("createRequestFile", () => {
             {
                 getAncestorCollectionForPath: () => undefined,
             } as unknown as TypedCollectionItemProvider,
-            {} as FileSystemCacheSyncingHelper,
             { getPath: () => directory } as BrunoTreeItem,
         );
 
@@ -480,11 +483,15 @@ async function runCreateRequestFile(
     const quickPick = createFakeQuickPick();
     jest.spyOn(window, "createQuickPick").mockReturnValue(quickPick as never);
 
+    const syncPaths = jest.fn(async (_paths: string[]) => {});
     await createRequestFile(
-        createItemProviderStub<TypedCollectionItemProvider>(directory, format),
-        {
-            waitForFileToBeRegisteredInCache: async () => {},
-        } as unknown as FileSystemCacheSyncingHelper,
+        Object.assign(
+            createItemProviderStub<TypedCollectionItemProvider>(
+                directory,
+                format,
+            ),
+            { syncPaths },
+        ),
         { getPath: () => directory } as BrunoTreeItem,
     );
 
@@ -492,7 +499,7 @@ async function runCreateRequestFile(
         await quickPick.select(label);
     }
 
-    return { quickPick };
+    return { quickPick, syncPaths };
 }
 
 async function getNameValidator(
@@ -510,11 +517,9 @@ async function getNameValidator(
         createFakeQuickPick() as never,
     );
 
-    await createRequestFile(
-        itemProvider,
-        {} as FileSystemCacheSyncingHelper,
-        { getPath: () => directory } as BrunoTreeItem,
-    );
+    await createRequestFile(itemProvider, {
+        getPath: () => directory,
+    } as BrunoTreeItem);
 
     const options = showInputBox.mock.calls[0][0] as unknown as {
         validateInput: (value: string) => Promise<string | undefined>;

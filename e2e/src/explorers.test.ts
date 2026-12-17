@@ -18,16 +18,41 @@ suite("Collection explorer", () => {
         await commands.executeCommand("brunoCollectionsView.focus");
         const expected = await createRequestFilesInBothCollections();
 
-        let items: string[] = [];
-        await waitFor("The tree view shows the new items.", async () => {
-            items = getItemsWithin(
-                await getTreeItemPaths(treeDataProvider),
-                expected,
-            );
-            return items.length >= expected.length;
-        });
+        await waitForTreeItems(treeDataProvider, expected);
+    });
 
-        assert.deepStrictEqual(items, expected);
+    test("can be refreshed without a restart of the language server and keeps working after a restart", async () => {
+        const { treeDataProvider, onDidChangeLanguageClientState } =
+            await getExtensionApi();
+        await commands.executeCommand("brunoCollectionsView.focus");
+        const shownBefore = await createRequestFilesInBothCollections();
+        await waitForTreeItems(treeDataProvider, shownBefore);
+        let stateChanges = 0;
+        const subscription = onDidChangeLanguageClientState(
+            () => stateChanges++,
+        );
+
+        try {
+            await commands.executeCommand("brunoCollectionsView.refresh");
+            await waitForTreeItems(treeDataProvider, shownBefore);
+            assert.strictEqual(
+                stateChanges,
+                0,
+                "The language server was restarted by the refresh.",
+            );
+
+            await commands.executeCommand("bruAsCode.restartLanguageServer");
+            // Stopped, starting and running.
+            await waitFor(
+                "The language server has been restarted.",
+                () => stateChanges >= 3,
+            );
+            // Only the restarted server can report these.
+            const addedAfterwards = await createRequestFilesInBothCollections();
+            await waitForTreeItems(treeDataProvider, addedAfterwards);
+        } finally {
+            subscription.dispose();
+        }
     });
 });
 
@@ -91,6 +116,20 @@ http:
         getRelativePath(yamlFolder),
         `${getRelativePath(yamlFolder)}/request.yml`,
     ].sort();
+}
+
+/** Waits until the tree shows exactly the expected items within their folders. */
+async function waitForTreeItems(
+    provider: TreeDataProvider<TreeItem>,
+    expected: string[],
+) {
+    let items: string[] = [];
+    await waitFor(`The tree view shows ${expected.join(", ")}.`, async () => {
+        items = getItemsWithin(await getTreeItemPaths(provider), expected);
+        return items.length >= expected.length;
+    });
+
+    assert.deepStrictEqual(items, expected);
 }
 
 /** Returns the paths that are one of the expected folders or files, or are located within one of the folders. */

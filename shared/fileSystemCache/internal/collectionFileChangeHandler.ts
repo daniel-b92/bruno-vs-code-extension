@@ -29,7 +29,7 @@ export interface CollectionFileChangeHandlerDependencies<T> {
     additionalDataProvider: AdditionalCollectionDataProvider<T>;
     filePathsToIgnore: RegExp[];
     notificationBatcher: NotificationBatcher<T>;
-    onAdditionalContextRootsChanged: () => void;
+    onAdditionalContextRootsChanged: (collection: Collection<T>) => void;
     logger?: Logger;
 }
 
@@ -259,7 +259,9 @@ export class CollectionFileChangeHandler<T> {
                     oldRoots.length != newRoots.length ||
                     oldRoots.some((root, index) => root != newRoots[index])
                 ) {
-                    this.dependencies.onAdditionalContextRootsChanged();
+                    this.dependencies.onAdditionalContextRootsChanged(
+                        collectionForItem,
+                    );
                 }
             }
 
