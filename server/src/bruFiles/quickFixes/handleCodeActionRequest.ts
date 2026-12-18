@@ -15,9 +15,9 @@ import {
 import { isAssertionOperatorDiagnosticData } from "../diagnostics/requestFiles/getAssertBlockSpecificDiagnostics";
 import { RelevantWithinAssertBlockDiagnosticCode } from "../diagnostics/shared/diagnosticCodes/relevantWithinAssertBlockDiagnosticCodeEnum";
 import { NonBlockSpecificDiagnosticCode } from "../diagnostics/shared/diagnosticCodes/nonBlockSpecificDiagnosticCodeEnum";
-import { updatePathParamsKeysToMatchUrl } from "../paramsBlocks/updatePathParamsKeysToMatchUrl";
-import { updateQueryParamsBlockToMatchUrl } from "../paramsBlocks/updateQueryParamsBlockToMatchUrl";
-import { updateUrlToMatchQueryParams } from "../paramsBlocks/updateUrlToMatchQueryParams";
+import { updatePathParamsKeysToMatchUrl } from "../paramsSyncing/updatePathParamsKeysToMatchUrl";
+import { updateQueryParamsBlockToMatchUrl } from "../paramsSyncing/updateQueryParamsBlockToMatchUrl";
+import { updateUrlToMatchQueryParams } from "../paramsSyncing/updateUrlToMatchQueryParams";
 
 export function handleCodeActionRequest({
     uri,

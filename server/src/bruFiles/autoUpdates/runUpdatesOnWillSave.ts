@@ -16,9 +16,9 @@ import {
     TextDocumentHelper,
 } from "@global_shared";
 import { TextEdit } from "vscode-languageserver";
-import { updatePathParamsKeysToMatchUrl } from "../paramsBlocks/updatePathParamsKeysToMatchUrl";
-import { updateQueryParamsBlockToMatchUrl } from "../paramsBlocks/updateQueryParamsBlockToMatchUrl";
-import { updateUrlToMatchQueryParams } from "../paramsBlocks/updateUrlToMatchQueryParams";
+import { updatePathParamsKeysToMatchUrl } from "../paramsSyncing/updatePathParamsKeysToMatchUrl";
+import { updateQueryParamsBlockToMatchUrl } from "../paramsSyncing/updateQueryParamsBlockToMatchUrl";
+import { updateUrlToMatchQueryParams } from "../paramsSyncing/updateUrlToMatchQueryParams";
 import {
     getModifiedSide,
     ModifiedSide,

@@ -1,6 +1,6 @@
 import { Position, Range, ScriptType, ParsedRequestFile } from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
-import { CommonDiagnosticParams } from "../../../interfaces";
+import { CommonDiagnosticParams } from "../../../shared/interfaces";
 
 export function checkResponseValidationExists(
     runtime: ParsedRequestFile["properties"]["runtime"],

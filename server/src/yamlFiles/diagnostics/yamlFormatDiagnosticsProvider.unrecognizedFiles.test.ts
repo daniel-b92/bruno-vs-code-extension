@@ -1,5 +1,5 @@
 import { createItemProviderStub } from "@global_shared/_testingUtils";
-import { TypedCollectionItemProvider } from "../shared/interfaces";
+import { TypedCollectionItemProvider } from "../../shared/interfaces";
 import { NonBrunoSpecificItemType, CollectionFormat } from "@global_shared";
 import { DiagnosticSeverity } from "vscode-languageserver";
 import { YamlFormatDiagnosticsProvider } from "./yamlFormatDiagnosticsProvider";

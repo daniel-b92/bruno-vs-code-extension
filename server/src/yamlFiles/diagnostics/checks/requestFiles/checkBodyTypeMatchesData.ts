@@ -1,7 +1,7 @@
 import { HttpBodyType, ParsedRequestFile } from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
 import { URI } from "vscode-uri";
-import { CommonDiagnosticParams } from "../../../interfaces";
+import { CommonDiagnosticParams } from "../../../shared/interfaces";
 
 // The data for the other body types (e.g. multipart forms) is not a plain string.
 const typesRequiringStringData: HttpBodyType[] = [

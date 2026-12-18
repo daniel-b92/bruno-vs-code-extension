@@ -21,7 +21,7 @@ import { TypedCollectionItemProvider } from "../..";
 import {
     handleCompletionRequest as handleJsCompletionRequest,
     handleCompletionRequestForJsFileInContextRoot,
-} from "../../../jsFiles/completionItems/handleCompletionRequest";
+} from "../../../jsFiles/completions/handleCompletionRequest";
 import {
     handleHoverRequest as handleJsHoverRequest,
     handleHoverRequestForJsFileInContextRoot,

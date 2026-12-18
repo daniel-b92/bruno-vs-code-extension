@@ -8,7 +8,7 @@ import { toLanguageRequestWithTestEnvironmentInfo } from "../shared/languageFeat
 import {
     handleCompletionRequest,
     handleCompletionRequestForJsFileInContextRoot,
-} from "./completionItems/handleCompletionRequest";
+} from "./completions/handleCompletionRequest";
 import {
     handleHoverRequest,
     handleHoverRequestForJsFileInContextRoot,

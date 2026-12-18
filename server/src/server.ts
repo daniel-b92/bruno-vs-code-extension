@@ -10,32 +10,17 @@ import {
 } from "vscode-languageserver/node";
 
 import { TextDocument } from "vscode-languageserver-textdocument";
-import { getHandlerForFormatting } from "./bruFiles/formatting/getHandlerForFormatting";
-import { getHandlerForYamlFormatting } from "./yamlFiles/formatting/getHandlerForYamlFormatting";
 import { FormattingRegistration } from "./shared/formattingRegistration";
 import { registerCompletionProviders } from "./shared/completionRegistration";
 import {
     getDefaultLogger,
     HelpersProvider,
     LanguageFeatureBaseRequest,
-    LanguageRequestWithTestEnvironmentInfo,
     TypedCollection,
-    TypedCollectionItemProvider,
 } from "./shared";
 import { URI } from "vscode-uri";
-import { runUpdatesOnWillSave as runUpdatesOnWillSaveForBruFile } from "./bruFiles/autoUpdates/runUpdatesOnWillSave";
-import { runUpdatesOnWillSave as runUpdatesOnWillSaveForYamlFile } from "./yamlFiles/autoUpdates/runUpdatesOnWillSave";
-import { handleCodeActionRequest as handleCodeActionRequestForYamlFile } from "./yamlFiles/quickFixes/handleCodeActionRequest";
-import { handleCodeActionRequest as handleCodeActionRequestForBruFile } from "./bruFiles/quickFixes/handleCodeActionRequest";
 import {
     getConfiguredEnvironmentNameAsync,
-    getItemType,
-    NonBrunoSpecificItemType,
-    isInEnvironmentsFolderOfCollection,
-    doesFileNameMatchFolderSettingsFileName,
-    doesFileNameMatchCollectionSettingsFile,
-    isBrunoFileType,
-    BrunoFileType,
     Position,
     TextDocumentHelper,
     getFileExtensionForFormat,
@@ -43,41 +28,29 @@ import {
     CollectionModelMethod,
     CollectionModelSyncPathsParams,
 } from "@global_shared";
-import { handleCompletionRequest as handleCompletionRequestForBruFile } from "./bruFiles/completions/handleCompletionRequest";
-import { handleCompletionRequest as handleCompletionRequestForYamlFile } from "./yamlFiles/completions/handleCompletionRequest";
 import { Disposable } from "vscode-languageserver/node";
-import { BrunoLangDiagnosticsProvider } from "./bruFiles/diagnostics/brunoLangDiagnosticsProvider";
-import { handleHoverRequest as handleHoverRequestForBruFile } from "./bruFiles/hover/handleHoverRequest";
 import { handleDocumentSymbolRequest } from "./bruFiles/documentSymbols/handleDocumentSymbolRequest";
-import { handleHoverRequest as handleHoverRequestForYamlFile } from "./yamlFiles/hover/handleHoverRequest";
 import { extname } from "path";
 import { readFile } from "fs/promises";
+import { BruLanguageFeatures } from "./bruFiles/bruLanguageFeatures";
+import { YamlLanguageFeatures } from "./yamlFiles/yamlLanguageFeatures";
+import { JsLanguageFeatures } from "./jsFiles/jsLanguageFeatures";
 import {
-    handleCompletionRequest as handleCompletionRequestForJsFile,
-    handleCompletionRequestForJsFileInContextRoot,
-} from "./jsFiles/completionItems/handleCompletionRequest";
-import {
-    handleHoverRequest as handleHoverRequestForJsFile,
-    handleHoverRequestForJsFileInContextRoot,
-} from "./jsFiles/hover/handleHoverRequest";
-import { getJsFileInContextRootRequest } from "./jsFiles/shared/getJsFileInContextRootRequest";
-import { getYamlFileTypeForEditorContent } from "./yamlFiles/getYamlFileTypeForEditorContent";
-import { YamlFormatDiagnosticsProvider } from "./yamlFiles/yamlFormatDiagnosticsProvider";
-import { getSequencePrefixDiagnostic } from "./shared/diagnostics/sequencePrefix/getSequencePrefixDiagnostic";
-import { getSequencePrefixQuickFixes } from "./shared/diagnostics/sequencePrefix/getSequencePrefixQuickFixes";
+    FileTypeLanguageFeatures,
+    LanguageFeatureSettings,
+} from "./shared/languageFeatures/fileTypeLanguageFeatures";
 import { shouldRefreshDiagnosticsAfterCacheUpdate } from "./shared/shouldRefreshDiagnosticsAfterCacheUpdate";
 import { CollectionModelPublisher } from "./shared/collectionModelPublisher";
 
 let helpersProvider: HelpersProvider | undefined = undefined;
-let brunoLangDiagnosticsProvider: BrunoLangDiagnosticsProvider;
-let yamlDiagnosticsProvider: YamlFormatDiagnosticsProvider;
+let languageFeatures: LanguageFeaturesByFileType | undefined = undefined;
 let formattingRegistration: FormattingRegistration;
 const disposables: Disposable[] = [];
-enum FileTypeByExtension {
-    Bru = ".bru",
-    Js = ".js",
-    Yml = ".yml",
-    Other = "other",
+
+interface LanguageFeaturesByFileType {
+    bru: FileTypeLanguageFeatures;
+    yaml: FileTypeLanguageFeatures;
+    js: FileTypeLanguageFeatures;
 }
 
 // Create a connection for the server, using Node's IPC as a transport.
@@ -166,14 +139,18 @@ disposables.push(
 
         const itemProvider = helpersProvider.getItemProvider();
 
-        brunoLangDiagnosticsProvider = new BrunoLangDiagnosticsProvider(
-            itemProvider,
-        );
-
-        disposables.push(brunoLangDiagnosticsProvider);
-
-        yamlDiagnosticsProvider = new YamlFormatDiagnosticsProvider(
-            itemProvider,
+        languageFeatures = {
+            bru: new BruLanguageFeatures(itemProvider, languageFeatureSettings),
+            yaml: new YamlLanguageFeatures(
+                itemProvider,
+                languageFeatureSettings,
+            ),
+            js: new JsLanguageFeatures(itemProvider, languageFeatureSettings),
+        };
+        disposables.push(
+            languageFeatures.bru,
+            languageFeatures.yaml,
+            languageFeatures.js,
         );
 
         const updateFormattingRegistration = () =>
@@ -235,186 +212,113 @@ disposables.push(
 
 disposables.push(
     connection.onDocumentFormatting(async ({ textDocument: { uri } }) => {
-        const { filePath, type } = getFilePathAndType(uri);
-        if (
-            type != FileTypeByExtension.Bru &&
-            type != FileTypeByExtension.Yml
-        ) {
+        const filePath = getFilePath(uri);
+        const features = getLanguageFeatures(filePath);
+        const document = documents.get(uri);
+
+        if (!features || !document) {
             return undefined;
         }
 
         await ensureCacheIsLoaded(filePath);
 
-        const itemProvider = helpersProvider?.getItemProvider();
-        const collection = itemProvider?.getAncestorCollectionForPath(filePath);
-        const itemType = collection
-            ?.getStoredDataForPath(filePath)
-            ?.item.getItemType();
-
-        if (!itemType) {
-            return undefined;
-        }
-
-        const document = documents.get(uri);
-        if (!document) {
-            return undefined;
-        }
-
-        return type == FileTypeByExtension.Bru
-            ? getHandlerForFormatting(document, itemType)
-            : getHandlerForYamlFormatting(
-                  document,
-                  getYamlFileTypeForEditorContent(itemType, document.getText()),
-              );
+        return features.format({
+            filePath,
+            collection: getCollection(filePath),
+            document,
+        });
     }),
 );
 
 disposables.push(
     connection.onCompletion(
         async ({ textDocument: { uri }, position }, token) => {
-            const { filePath, type } = getFilePathAndType(uri);
+            const filePath = getFilePath(uri);
+            const features = getLanguageFeatures(filePath);
+
+            if (!features) {
+                return undefined;
+            }
+
             await ensureCacheIsLoaded(filePath);
 
             const baseRequest = mapToBaseLanguageRequest(
                 uri,
-                { filePathAndType: { filePath, type }, position },
+                filePath,
+                position,
                 token,
             );
 
-            const itemProvider = helpersProvider?.getItemProvider();
-            const collection =
-                itemProvider?.getAncestorCollectionForPath(filePath);
-
-            if (!baseRequest || !itemProvider) {
-                return undefined;
-            }
-
-            if (!collection) {
-                const requestForContextRoot =
-                    await getRequestForJsFileInContextRoot(
-                        itemProvider,
-                        type,
-                        baseRequest,
-                    );
-
-                return requestForContextRoot
-                    ? handleCompletionRequestForJsFileInContextRoot(
-                          requestForContextRoot,
-                      )
-                    : undefined;
-            }
-
-            const params: LanguageRequestWithTestEnvironmentInfo = {
-                baseRequest,
-                itemProvider,
-                collection,
-                configuredEnvironmentName:
-                    await getConfiguredTestEnvironment(collection),
-                logger: getDefaultLogger(),
-            };
-
-            switch (type) {
-                case FileTypeByExtension.Bru:
-                    return handleCompletionRequestForBruFile(params);
-                case FileTypeByExtension.Yml:
-                    return handleCompletionRequestForYamlFile(params);
-                case FileTypeByExtension.Js:
-                    return handleCompletionRequestForJsFile(params);
-            }
+            return baseRequest
+                ? features.getCompletions({
+                      baseRequest,
+                      collection: getCollection(filePath),
+                  })
+                : undefined;
         },
     ),
 );
 
 disposables.push(
     connection.languages.diagnostics.on(async ({ textDocument: { uri } }) => {
-        const { filePath, type } = getFilePathAndType(uri);
-
-        const defaultResponse = { kind: "full" as const, items: [] };
+        const filePath = getFilePath(uri);
+        const features = getLanguageFeatures(filePath);
         const document = documents.get(uri);
 
-        if (
-            (type != FileTypeByExtension.Bru &&
-                type != FileTypeByExtension.Yml) ||
-            !document
-        ) {
-            return defaultResponse;
+        if (!features || !document) {
+            return { kind: "full" as const, items: [] };
         }
 
         await ensureCacheIsLoaded(filePath);
 
-        const content = document.getText();
-
-        const items =
-            (type == FileTypeByExtension.Bru
-                ? await getDiagnosticsForBruFile(filePath, content)
-                : await getDiagnosticsForYamlFile(filePath, content)) ?? [];
-
         return {
-            ...defaultResponse,
-            items,
+            kind: "full" as const,
+            items: await features.getDiagnostics({
+                filePath,
+                collection: getCollection(filePath),
+                content: document.getText(),
+            }),
         };
     }),
 );
 
 connection.onHover(async ({ textDocument: { uri }, position }, token) => {
-    const { filePath, type } = getFilePathAndType(uri);
+    const filePath = getFilePath(uri);
+    const features = getLanguageFeatures(filePath);
+
+    if (!features) {
+        return undefined;
+    }
+
     await ensureCacheIsLoaded(filePath);
 
     const baseRequest = mapToBaseLanguageRequest(
         uri,
-        { filePathAndType: { filePath, type }, position },
+        filePath,
+        position,
         token,
     );
-    const itemProvider = helpersProvider?.getItemProvider();
-    const collection = itemProvider?.getAncestorCollectionForPath(filePath);
 
-    if (!baseRequest || !itemProvider) {
-        return undefined;
-    }
-
-    if (!collection) {
-        const requestForContextRoot = await getRequestForJsFileInContextRoot(
-            itemProvider,
-            type,
-            baseRequest,
-        );
-
-        return requestForContextRoot
-            ? handleHoverRequestForJsFileInContextRoot(requestForContextRoot)
-            : undefined;
-    }
-
-    const params: LanguageRequestWithTestEnvironmentInfo = {
-        baseRequest,
-        itemProvider,
-        collection,
-        configuredEnvironmentName:
-            await getConfiguredTestEnvironment(collection),
-        logger: getDefaultLogger(),
-    };
-
-    switch (type) {
-        case FileTypeByExtension.Bru:
-            return handleHoverRequestForBruFile(params);
-        case FileTypeByExtension.Yml:
-            return handleHoverRequestForYamlFile(params);
-        case FileTypeByExtension.Js:
-            return handleHoverRequestForJsFile(params);
-    }
+    return baseRequest
+        ? features.getHover({
+              baseRequest,
+              collection: getCollection(filePath),
+          })
+        : undefined;
 });
 
 disposables.push(
     connection.onDocumentSymbol(async ({ textDocument: { uri } }) => {
-        const { filePath, type } = getFilePathAndType(uri);
-        if (type != FileTypeByExtension.Bru) {
+        const filePath = getFilePath(uri);
+        if (
+            extname(filePath) != getFileExtensionForFormat(CollectionFormat.Bru)
+        ) {
             return [];
         }
 
         await ensureCacheIsLoaded(filePath);
         const document = documents.get(uri);
-        const collection = helpersProvider
-            ?.getItemProvider()
-            .getAncestorCollectionForPath(filePath);
+        const collection = getCollection(filePath);
 
         return document && collection
             ? handleDocumentSymbolRequest(
@@ -426,114 +330,44 @@ disposables.push(
     }),
 );
 
-async function getRequestForJsFileInContextRoot(
-    itemProvider: TypedCollectionItemProvider,
-    type: FileTypeByExtension | undefined,
-    baseRequest: LanguageFeatureBaseRequest,
-) {
-    return type == FileTypeByExtension.Js
-        ? getJsFileInContextRootRequest(
-              itemProvider,
-              baseRequest,
-              getConfiguredTestEnvironment,
-          )
-        : undefined;
-}
-
 documents.onWillSaveWaitUntil(async ({ document }) => {
-    const { filePath, type } = getFilePathAndType(document.uri);
+    const filePath = getFilePath(document.uri);
+    const features = getLanguageFeatures(filePath);
 
-    if (type != FileTypeByExtension.Bru && type != FileTypeByExtension.Yml) {
+    if (!features) {
         return [];
     }
 
     await ensureCacheIsLoaded(filePath);
-    const itemProvider = helpersProvider?.getItemProvider();
 
-    if (!itemProvider) {
-        return [];
-    }
-
-    // Only request files can have query params and path params.
-    if (
-        (await getFileTypeForEditorContent(
-            itemProvider,
-            filePath,
-            type,
-            document.getText(),
-        )) != BrunoFileType.RequestFile
-    ) {
-        return [];
-    }
-
-    // The file on disk still has the content of the last save.
-    const lastSavedContent = await readFile(filePath, "utf-8").catch(
-        () => undefined,
-    );
-
-    if (lastSavedContent === undefined) {
-        return [];
-    }
-
-    return type == FileTypeByExtension.Bru
-        ? runUpdatesOnWillSaveForBruFile(lastSavedContent, document.getText())
-        : runUpdatesOnWillSaveForYamlFile(lastSavedContent, document.getText());
+    return features.getEditsOnWillSave({
+        filePath,
+        collection: getCollection(filePath),
+        content: document.getText(),
+        // The file on disk still has the content of the last save.
+        readLastSavedContent: () =>
+            readFile(filePath, "utf-8").catch(() => undefined),
+    });
 });
 
 connection.onCodeAction(async ({ textDocument: { uri }, context }) => {
-    const { filePath, type } = getFilePathAndType(uri);
+    const filePath = getFilePath(uri);
+    const features = getLanguageFeatures(filePath);
     const document = documents.get(uri);
 
-    if (
-        (type != FileTypeByExtension.Bru && type != FileTypeByExtension.Yml) ||
-        !document
-    ) {
+    if (!features || !document) {
         return [];
     }
 
     await ensureCacheIsLoaded(filePath);
-    const itemProvider = helpersProvider?.getItemProvider();
 
-    if (!itemProvider) {
-        return [];
-    }
-
-    const fileType = await getFileTypeForEditorContent(
-        itemProvider,
-        filePath,
-        type,
-        document.getText(),
-    );
-    if (
-        fileType == undefined ||
-        fileType == NonBrunoSpecificItemType.OtherFileType
-    ) {
-        return [];
-    }
-
-    const params = {
+    return features.getCodeActions({
         uri,
+        filePath,
+        collection: getCollection(filePath),
         fileContent: document.getText(),
         diagnostics: context.diagnostics,
-    };
-
-    const sequencePrefixFixes = getSequencePrefixQuickFixes(
-        context.diagnostics,
-    );
-
-    // The quick fixes for Bru files only exist for query params and path params, which can only be defined in request files.
-    if (type == FileTypeByExtension.Bru) {
-        return [
-            ...sequencePrefixFixes,
-            ...(fileType == BrunoFileType.RequestFile
-                ? handleCodeActionRequestForBruFile(params)
-                : []),
-        ];
-    }
-    return [
-        ...sequencePrefixFixes,
-        ...handleCodeActionRequestForYamlFile({ ...params, fileType }),
-    ];
+    });
 });
 
 connection.onExit(() => {
@@ -554,24 +388,6 @@ disposables.push(documents.listen(connection));
 
 // Listen on the connection
 connection.listen();
-
-async function getFileTypeForEditorContent(
-    itemProvider: TypedCollectionItemProvider,
-    filePath: string,
-    type: FileTypeByExtension.Bru | FileTypeByExtension.Yml,
-    text: string,
-) {
-    if (type == FileTypeByExtension.Bru) {
-        return getBrunoFileTypeIfExists(itemProvider, filePath);
-    }
-
-    const cachedType = await getYamlFileTypeIfExists(itemProvider, filePath);
-
-    // The cache can't tell app files and request files apart for Yaml files.
-    return cachedType
-        ? getYamlFileTypeForEditorContent(cachedType, text)
-        : undefined;
-}
 
 /**
  * The server-side cache is only loaded when it is first needed (e.g. when a relevant document gets opened).
@@ -625,16 +441,10 @@ function disposeResources() {
 
 function mapToBaseLanguageRequest(
     uri: string,
-    file: {
-        filePathAndType: { filePath: string; type: FileTypeByExtension };
-        position: { line: number; character: number };
-    },
+    filePath: string,
+    { line, character }: { line: number; character: number },
     token: CancellationToken,
 ): LanguageFeatureBaseRequest | undefined {
-    const {
-        filePathAndType: { filePath },
-        position: { line, character },
-    } = file;
     const document = documents.get(uri);
 
     return document
@@ -647,6 +457,27 @@ function mapToBaseLanguageRequest(
         : undefined;
 }
 
+function getCollection(filePath: string) {
+    return helpersProvider
+        ?.getItemProvider()
+        .getAncestorCollectionForPath(filePath);
+}
+
+/** Returns `undefined` for files that no language feature is implemented for, and as long as the server is not initialized. */
+function getLanguageFeatures(filePath: string) {
+    // The file type is already limited by the document selectors defined in the language client.
+    switch (extname(filePath)) {
+        case getFileExtensionForFormat(CollectionFormat.Bru):
+            return languageFeatures?.bru;
+        case getFileExtensionForFormat(CollectionFormat.Yaml):
+            return languageFeatures?.yaml;
+        case ".js":
+            return languageFeatures?.js;
+        default:
+            return undefined;
+    }
+}
+
 function getConfiguredTestEnvironment(collection: TypedCollection) {
     return getConfiguredEnvironmentNameAsync(
         collection.getRootDirectory(),
@@ -655,146 +486,10 @@ function getConfiguredTestEnvironment(collection: TypedCollection) {
     );
 }
 
-async function getDiagnosticsForBruFile(filePath: string, text: string) {
-    const brunoFileType = helpersProvider
-        ? await getBrunoFileTypeIfExists(
-              helpersProvider.getItemProvider(),
-              filePath,
-          )
-        : undefined;
-
-    if (!brunoLangDiagnosticsProvider || !brunoFileType) {
-        return undefined;
-    }
-
-    return [
-        ...brunoLangDiagnosticsProvider.getDiagnosticsForBruFile(
-            filePath,
-            text,
-            brunoFileType,
-        ),
-        ...(await getSequencePrefixDiagnostics(filePath, text, brunoFileType)),
-    ];
-}
-
-async function getDiagnosticsForYamlFile(filePath: string, text: string) {
-    const fileType = helpersProvider
-        ? await getYamlFileTypeIfExists(
-              helpersProvider.getItemProvider(),
-              filePath,
-          )
-        : undefined;
-
-    if (!fileType || !yamlDiagnosticsProvider) {
-        // Not a Bruno file within a registered yaml collection (e.g. a CI config).
-        return undefined;
-    }
-
-    const typeForContent = getYamlFileTypeForEditorContent(fileType, text);
-
-    return [
-        ...yamlDiagnosticsProvider.getDiagnosticsForYamlFile(
-            filePath,
-            text,
-            typeForContent,
-        ),
-        ...(typeForContent == NonBrunoSpecificItemType.OtherFileType
-            ? []
-            : (
-                  await getSequencePrefixDiagnostics(
-                      filePath,
-                      text,
-                      typeForContent,
-                  )
-              ).map((diagnostic) => ({
-                  ...diagnostic,
-                  source: "Bruno",
-              }))),
-    ];
-}
-
-/** Only reports names that do not match the sequence if the user has enabled prefixing names with their sequence. */
-async function getSequencePrefixDiagnostics(
-    filePath: string,
-    text: string,
-    fileType: BrunoFileType,
-) {
-    const enabled = await connection.workspace.getConfiguration(
-        "bru-as-code.prefixNamesWithSequence",
-    );
-
-    if (enabled !== true) {
-        return [];
-    }
-
-    const diagnostic = getSequencePrefixDiagnostic({
-        filePath,
-        content: text,
-        fileType,
-    });
-
-    return diagnostic ? [diagnostic] : [];
-}
-
-async function getYamlFileTypeIfExists(
-    itemProvider: TypedCollectionItemProvider,
-    filePath: string,
-) {
-    const collection = itemProvider.getAncestorCollectionForPath(filePath);
-
-    if (!collection || collection.getFormat() != CollectionFormat.Yaml) {
-        return undefined;
-    }
-
-    const itemType = await getItemType(collection, filePath);
-
-    if (itemType && isBrunoFileType(itemType)) {
-        return itemType;
-    }
-
-    // Includes files that are still being written (e.g. with a missing or invalid `info.type`), so that the user is informed that they are not recognized.
-    return itemType == NonBrunoSpecificItemType.OtherFileType &&
-        !isInEnvironmentsFolderOfCollection(collection, filePath) &&
-        !doesFileNameMatchFolderSettingsFileName(
-            filePath,
-            CollectionFormat.Yaml,
-        ) &&
-        !doesFileNameMatchCollectionSettingsFile(
-            filePath,
-            CollectionFormat.Yaml,
-        )
-        ? NonBrunoSpecificItemType.OtherFileType
-        : undefined;
-}
-
-async function getBrunoFileTypeIfExists(
-    itemProvider: TypedCollectionItemProvider,
-    filePath: string,
-) {
-    const collection = itemProvider.getAncestorCollectionForPath(filePath);
-
-    if (!collection) {
-        return undefined;
-    }
-
-    const itemType = await getItemType(collection, filePath);
-    return itemType && isBrunoFileType(itemType) ? itemType : undefined;
-}
-
-function getFilePathAndType(uri: string) {
-    const filePath = URI.parse(uri).fsPath;
-
-    return {
-        filePath,
-        type:
-            // The file type is already limited by the document selectors defined in the language client.
-            extname(filePath) == getFileExtensionForFormat(CollectionFormat.Bru)
-                ? FileTypeByExtension.Bru
-                : extname(filePath) == ".js"
-                  ? FileTypeByExtension.Js
-                  : extname(filePath) ==
-                      getFileExtensionForFormat(CollectionFormat.Yaml)
-                    ? FileTypeByExtension.Yml
-                    : FileTypeByExtension.Other,
-    };
-}
+const languageFeatureSettings: LanguageFeatureSettings = {
+    getConfiguredTestEnvironment,
+    isPrefixingNamesWithSequenceEnabled: async () =>
+        (await connection.workspace.getConfiguration(
+            "bru-as-code.prefixNamesWithSequence",
+        )) === true,
+};

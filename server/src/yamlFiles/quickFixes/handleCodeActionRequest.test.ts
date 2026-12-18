@@ -11,7 +11,7 @@ import { YamlDiagnosticCode } from "../diagnostics/yamlDiagnosticCodeEnum";
 import { BrunoFileType, CollectionFormat } from "@global_shared";
 import { createItemProviderStub } from "@global_shared/_testingUtils";
 import { TypedCollectionItemProvider } from "../../shared/interfaces";
-import { YamlFormatDiagnosticsProvider } from "../yamlFormatDiagnosticsProvider";
+import { YamlFormatDiagnosticsProvider } from "../diagnostics/yamlFormatDiagnosticsProvider";
 
 const uri = "file:///collection/request.yml";
 

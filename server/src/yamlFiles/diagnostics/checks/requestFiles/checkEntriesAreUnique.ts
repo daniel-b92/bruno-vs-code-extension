@@ -1,6 +1,6 @@
 import { ParsedRequestFile } from "@global_shared";
 import { Diagnostic } from "vscode-languageserver";
-import { CommonDiagnosticParams } from "../../../interfaces";
+import { CommonDiagnosticParams } from "../../../shared/interfaces";
 import { checkNamePropertyIsUniqueAcrossMaps } from "../../shared/checkNamePropertyIsUniqueAcrossMaps";
 import { checkTypePropertyIsUniqueAcrossMaps } from "../../shared/checkTypePropertyIsUniqueAcrossMaps";
 import { checkHeaderNamesAreUnique } from "../../shared/checkHeaderNamesAreUnique";

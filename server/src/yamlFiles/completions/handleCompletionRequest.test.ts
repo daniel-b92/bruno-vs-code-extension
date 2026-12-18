@@ -26,7 +26,7 @@ import {
     TextEdit,
 } from "vscode-languageserver";
 import { TypedCollectionItemProvider } from "../../shared";
-import { YamlFormatDiagnosticsProvider } from "../yamlFormatDiagnosticsProvider";
+import { YamlFormatDiagnosticsProvider } from "../diagnostics/yamlFormatDiagnosticsProvider";
 import { handleCompletionRequest } from "./handleCompletionRequest";
 
 const requestPath = absolutePath("collection/request.yml");

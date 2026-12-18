@@ -21,12 +21,12 @@ import {
 import { toLanguageRequestWithTestEnvironmentInfo } from "../shared/languageFeatures/toLanguageRequestWithTestEnvironmentInfo";
 import { getSequencePrefixDiagnosticsIfEnabled } from "../shared/diagnostics/sequencePrefix/getSequencePrefixDiagnosticsIfEnabled";
 import { getSequencePrefixQuickFixes } from "../shared/diagnostics/sequencePrefix/getSequencePrefixQuickFixes";
-import { YamlFormatDiagnosticsProvider } from "./yamlFormatDiagnosticsProvider";
-import { getYamlFileTypeForEditorContent } from "./getYamlFileTypeForEditorContent";
+import { YamlFormatDiagnosticsProvider } from "./diagnostics/yamlFormatDiagnosticsProvider";
+import { getYamlFileTypeForEditorContent } from "./shared/getYamlFileTypeForEditorContent";
 import { handleCompletionRequest } from "./completions/handleCompletionRequest";
 import { handleHoverRequest } from "./hover/handleHoverRequest";
 import { handleCodeActionRequest } from "./quickFixes/handleCodeActionRequest";
-import { getHandlerForYamlFormatting } from "./formatting/getHandlerForYamlFormatting";
+import { getHandlerForFormatting } from "./formatting/getHandlerForFormatting";
 import { runUpdatesOnWillSave } from "./autoUpdates/runUpdatesOnWillSave";
 
 /** The language features for `.yml` files of collections in the Yaml format. */
@@ -136,7 +136,7 @@ export class YamlLanguageFeatures implements FileTypeLanguageFeatures {
             ?.item.getItemType();
 
         return itemType
-            ? getHandlerForYamlFormatting(
+            ? getHandlerForFormatting(
                   document,
                   getYamlFileTypeForEditorContent(itemType, document.getText()),
               )
