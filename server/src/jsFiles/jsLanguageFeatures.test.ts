@@ -2,8 +2,10 @@ import { describe, it, expect } from "@jest/globals";
 import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
 import { createCollectionWithEnvironments } from "@global_shared/_testingUtils";
 import { CancellationToken } from "vscode-languageserver";
-import { TypedCollectionItemProvider } from "../shared";
-import { createLanguageFeatureSettings } from "../shared/_testingUtils/languageFeatureSettingsTestUtils";
+import {
+    createItemProviderStubForContextRoots,
+    createLanguageFeatureSettings,
+} from "../shared/_testingUtils/languageFeaturesTestUtils";
 import { JsLanguageFeatures } from "./jsLanguageFeatures";
 
 describe("JsLanguageFeatures", () => {
@@ -85,10 +87,7 @@ describe("JsLanguageFeatures", () => {
         collectionsWithContextRoot: ReturnType<typeof createCollection>[],
     ) {
         return new JsLanguageFeatures(
-            {
-                getCollectionsWithAdditionalContextRootContainingItem: () =>
-                    collectionsWithContextRoot,
-            } as unknown as TypedCollectionItemProvider,
+            createItemProviderStubForContextRoots(collectionsWithContextRoot),
             createLanguageFeatureSettings(),
         );
     }

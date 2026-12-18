@@ -1,29 +1,21 @@
-import { afterEach, describe, it, expect } from "@jest/globals";
-import { join } from "path";
-import {
-    BrunoAppFile,
-    BrunoRequestFile,
-    CollectionFormat,
-    Position,
-    TextDocumentHelper,
-} from "@global_shared";
-import {
-    createCollectionWithItems,
-    useTemporaryDirectories,
-} from "@global_shared/_testingUtils";
+import { describe, it, expect } from "@jest/globals";
+import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
 import { CancellationToken, Diagnostic } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import { TypedCollectionItemProvider } from "../shared";
-import { createLanguageFeatureSettings } from "../shared/_testingUtils/languageFeatureSettingsTestUtils";
-import { isSequencePrefixDiagnosticData } from "../shared/diagnostics/sequencePrefix/getSequencePrefixDiagnostic";
+import {
+    LanguageFeatureSettingsOptions,
+    createSequencePrefixDiagnostic,
+    isSequencePrefixDiagnostic,
+    useLanguageFeaturesForTemporaryCollections,
+} from "../shared/_testingUtils/languageFeaturesTestUtils";
 import { BruLanguageFeatures } from "./bruLanguageFeatures";
 import { RelevantWithinAssertBlockDiagnosticCode } from "./diagnostics/shared/diagnosticCodes/relevantWithinAssertBlockDiagnosticCodeEnum";
 
 describe("BruLanguageFeatures", () => {
-    const createTemporaryDirectory = useTemporaryDirectories();
-    const disposables: BruLanguageFeatures[] = [];
-
-    afterEach(() => disposables.splice(0).forEach((d) => d.dispose()));
+    const setUpFeatures = useLanguageFeaturesForTemporaryCollections(
+        (itemProvider, settings) =>
+            new BruLanguageFeatures(itemProvider, settings),
+    );
 
     const requestContent = `meta {
   name: foo
@@ -110,7 +102,7 @@ get {
                 collection,
                 fileContent: requestContent,
                 diagnostics: [
-                    sequencePrefixDiagnostic(),
+                    createSequencePrefixDiagnostic(CollectionFormat.Bru),
                     misspelledOperatorDiagnostic(),
                 ],
             });
@@ -132,7 +124,7 @@ get {
                 collection,
                 fileContent: appContent,
                 diagnostics: [
-                    sequencePrefixDiagnostic(),
+                    createSequencePrefixDiagnostic(CollectionFormat.Bru),
                     misspelledOperatorDiagnostic(),
                 ],
             });
@@ -151,7 +143,9 @@ get {
                     filePath: path("missing.bru"),
                     collection,
                     fileContent: requestContent,
-                    diagnostics: [sequencePrefixDiagnostic()],
+                    diagnostics: [
+                        createSequencePrefixDiagnostic(CollectionFormat.Bru),
+                    ],
                 }),
             ).toEqual([]);
         });
@@ -282,53 +276,13 @@ script:pre-request {
         });
     });
 
-    /** Creates a collection in a temporary directory, which has the given files on disk and in the collection. */
-    async function setUp(
-        files: Record<string, string> = {},
-        settings?: Parameters<typeof createLanguageFeatureSettings>[0],
+    function setUp(
+        files?: Record<string, string>,
+        settings?: LanguageFeatureSettingsOptions,
     ) {
-        const rootDirectory = await createTemporaryDirectory(files);
-        const path = (name: string) => join(rootDirectory, name);
-        const { collection, itemProvider } =
-            createCollectionWithItems<TypedCollectionItemProvider>(
-                Object.keys(files).map((name) =>
-                    name.startsWith("app")
-                        ? new BrunoAppFile(path(name))
-                        : new BrunoRequestFile(path(name)),
-                ),
-                CollectionFormat.Bru,
-                [],
-                rootDirectory,
-            );
-        const features = new BruLanguageFeatures(
-            itemProvider,
-            createLanguageFeatureSettings(settings),
-        );
-        disposables.push(features);
-
-        return { features, collection, path };
+        return setUpFeatures({ format: CollectionFormat.Bru, files, settings });
     }
 });
-
-function isSequencePrefixDiagnostic({ data }: Diagnostic) {
-    return isSequencePrefixDiagnosticData(data);
-}
-
-function sequencePrefixDiagnostic(): Diagnostic {
-    return {
-        message: "The name does not match the sequence",
-        range: {
-            start: { line: 1, character: 0 },
-            end: { line: 1, character: 1 },
-        },
-        data: {
-            kind: "renameToMatchSequence",
-            sourcePath: "/collection/old-name.bru",
-            targetPath: "/collection/new-name.bru",
-            isFile: true,
-        },
-    };
-}
 
 function misspelledOperatorDiagnostic(): Diagnostic {
     return {

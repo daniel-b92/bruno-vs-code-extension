@@ -1,27 +1,20 @@
-import { afterEach, describe, it, expect } from "@jest/globals";
-import { join } from "path";
-import {
-    BrunoRequestFile,
-    CollectionFormat,
-    Position,
-    TextDocumentHelper,
-} from "@global_shared";
-import {
-    createCollectionWithItems,
-    useTemporaryDirectories,
-} from "@global_shared/_testingUtils";
-import { CancellationToken, Diagnostic } from "vscode-languageserver";
+import { describe, it, expect } from "@jest/globals";
+import { CollectionFormat, Position, TextDocumentHelper } from "@global_shared";
+import { CancellationToken } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import { TypedCollectionItemProvider } from "../shared";
-import { createLanguageFeatureSettings } from "../shared/_testingUtils/languageFeatureSettingsTestUtils";
-import { isSequencePrefixDiagnosticData } from "../shared/diagnostics/sequencePrefix/getSequencePrefixDiagnostic";
+import {
+    LanguageFeatureSettingsOptions,
+    createSequencePrefixDiagnostic,
+    isSequencePrefixDiagnostic,
+    useLanguageFeaturesForTemporaryCollections,
+} from "../shared/_testingUtils/languageFeaturesTestUtils";
 import { YamlLanguageFeatures } from "./yamlLanguageFeatures";
 
 describe("YamlLanguageFeatures", () => {
-    const createTemporaryDirectory = useTemporaryDirectories();
-    const features: YamlLanguageFeatures[] = [];
-
-    afterEach(() => features.splice(0).forEach((f) => f.dispose()));
+    const setUpFeatures = useLanguageFeaturesForTemporaryCollections(
+        (itemProvider, settings) =>
+            new YamlLanguageFeatures(itemProvider, settings),
+    );
 
     const requestContent = `info:
   name: foo
@@ -101,11 +94,10 @@ http:
         });
 
         it("returns no diagnostics for files of collections in the Bru format", async () => {
-            const { features, collection, path } = await setUp(
-                { "other.yml": otherContent },
-                {},
-                CollectionFormat.Bru,
-            );
+            const { features, collection, path } = await setUpFeatures({
+                format: CollectionFormat.Bru,
+                files: { "other.yml": otherContent },
+            });
 
             expect(
                 await features.getDiagnostics({
@@ -146,7 +138,9 @@ http:
                 filePath: path("request.yml"),
                 collection,
                 fileContent: requestContent,
-                diagnostics: [sequencePrefixDiagnostic()],
+                diagnostics: [
+                    createSequencePrefixDiagnostic(CollectionFormat.Yaml),
+                ],
             });
 
             expect(actions.map(({ title }) => title)).toEqual([
@@ -164,7 +158,9 @@ http:
                 filePath: path("app.yml"),
                 collection,
                 fileContent: appContent,
-                diagnostics: [sequencePrefixDiagnostic()],
+                diagnostics: [
+                    createSequencePrefixDiagnostic(CollectionFormat.Yaml),
+                ],
             });
 
             expect(actions).toHaveLength(1);
@@ -181,7 +177,9 @@ http:
                     filePath: path("other.yml"),
                     collection,
                     fileContent: otherContent,
-                    diagnostics: [sequencePrefixDiagnostic()],
+                    diagnostics: [
+                        createSequencePrefixDiagnostic(CollectionFormat.Yaml),
+                    ],
                 }),
             ).toEqual([]);
         });
@@ -321,49 +319,14 @@ http:
         });
     });
 
-    /** Creates a collection in a temporary directory, which has the given files on disk and in the collection. */
-    async function setUp(
-        files: Record<string, string> = {},
-        settings?: Parameters<typeof createLanguageFeatureSettings>[0],
-        format = CollectionFormat.Yaml,
+    function setUp(
+        files?: Record<string, string>,
+        settings?: LanguageFeatureSettingsOptions,
     ) {
-        const rootDirectory = await createTemporaryDirectory(files);
-        const path = (name: string) => join(rootDirectory, name);
-        const { collection, itemProvider } =
-            createCollectionWithItems<TypedCollectionItemProvider>(
-                Object.keys(files).map(
-                    (name) => new BrunoRequestFile(path(name)),
-                ),
-                format,
-                [],
-                rootDirectory,
-            );
-        const yamlFeatures = new YamlLanguageFeatures(
-            itemProvider,
-            createLanguageFeatureSettings(settings),
-        );
-        features.push(yamlFeatures);
-
-        return { features: yamlFeatures, collection, path };
+        return setUpFeatures({
+            format: CollectionFormat.Yaml,
+            files,
+            settings,
+        });
     }
 });
-
-function isSequencePrefixDiagnostic({ data }: Diagnostic) {
-    return isSequencePrefixDiagnosticData(data);
-}
-
-function sequencePrefixDiagnostic(): Diagnostic {
-    return {
-        message: "The name does not match the sequence",
-        range: {
-            start: { line: 1, character: 0 },
-            end: { line: 1, character: 1 },
-        },
-        data: {
-            kind: "renameToMatchSequence",
-            sourcePath: "/collection/old-name.yml",
-            targetPath: "/collection/new-name.yml",
-            isFile: true,
-        },
-    };
-}

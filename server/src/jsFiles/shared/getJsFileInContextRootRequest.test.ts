@@ -4,11 +4,12 @@ import { createCollectionWithEnvironments } from "@global_shared/_testingUtils";
 import { CancellationToken } from "vscode-languageserver";
 import { getJsFileInContextRootRequest } from "./getJsFileInContextRootRequest";
 import { LanguageFeatureBaseRequest } from "../../shared";
+import { createItemProviderStubForContextRoots } from "../../shared/_testingUtils/languageFeaturesTestUtils";
 
 describe("getJsFileInContextRootRequest", () => {
     it("returns undefined if no collection has a context root containing the file", async () => {
         const result = await getJsFileInContextRootRequest(
-            getItemProvider([]),
+            createItemProviderStubForContextRoots([]),
             baseRequest,
             async () => "dev",
         );
@@ -29,7 +30,7 @@ describe("getJsFileInContextRootRequest", () => {
         );
 
         const result = await getJsFileInContextRootRequest(
-            getItemProvider([colA, colB]),
+            createItemProviderStubForContextRoots([colA, colB]),
             baseRequest,
             async (collection) => `env-of-${collection.getRootDirectory()}`,
         );
@@ -48,12 +49,3 @@ const baseRequest: LanguageFeatureBaseRequest = {
     position: new Position(0, 0),
     token: CancellationToken.None,
 };
-
-function getItemProvider(
-    collections: ReturnType<typeof createCollectionWithEnvironments>[],
-) {
-    return {
-        getCollectionsWithAdditionalContextRootContainingItem: () =>
-            collections,
-    };
-}
