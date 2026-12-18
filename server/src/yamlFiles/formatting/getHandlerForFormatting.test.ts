@@ -1,6 +1,6 @@
 import { BrunoFileType, ItemType } from "@global_shared";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import { getHandlerForYamlFormatting } from "./getHandlerForYamlFormatting";
+import { getHandlerForFormatting } from "./getHandlerForFormatting";
 
 // Prettier is replaced by simple stand-ins, so that the tests don't depend on its exact formatting rules.
 // The stand-in for scripts appends a semicolon to every line (that doesn't end with one yet) and uses the configured line break.
@@ -35,7 +35,7 @@ jest.mock("../../shared/formatWithPrettier", () => ({
     },
 }));
 
-describe("getHandlerForYamlFormatting", () => {
+describe("getHandlerForFormatting", () => {
     it("should format scripts and keep the indentation of the block scalar", async () => {
         expect(
             await format(`info:
@@ -332,7 +332,7 @@ async function getEdits(
     content: string,
     itemType: ItemType = BrunoFileType.RequestFile,
 ) {
-    return getHandlerForYamlFormatting(createDocument(content), itemType);
+    return getHandlerForFormatting(createDocument(content), itemType);
 }
 
 async function format(

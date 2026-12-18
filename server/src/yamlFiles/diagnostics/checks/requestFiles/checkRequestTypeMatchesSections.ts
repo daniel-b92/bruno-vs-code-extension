@@ -1,7 +1,7 @@
 import { ParsedRequestFile } from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
 import { URI } from "vscode-uri";
-import { CommonDiagnosticParams } from "../../../interfaces";
+import { CommonDiagnosticParams } from "../../../shared/interfaces";
 
 export function checkRequestTypeMatchesSections(
     { info, requestTypeSections }: ParsedRequestFile["properties"],

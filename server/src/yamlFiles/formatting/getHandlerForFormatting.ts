@@ -18,7 +18,7 @@ import { TextDocument } from "vscode-languageserver-textdocument";
  * The scripts are formatted after the Yaml structure, because that may change their indentation.
  * Since the ranges of the script edits refer to the already formatted Yaml, the result is returned as one edit for the whole document.
  */
-export async function getHandlerForYamlFormatting(
+export async function getHandlerForFormatting(
     textDocument: TextDocument,
     itemType: ItemType,
 ): Promise<TextEdit[]> {

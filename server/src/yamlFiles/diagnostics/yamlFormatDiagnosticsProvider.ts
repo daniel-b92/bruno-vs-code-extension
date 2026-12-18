@@ -1,4 +1,4 @@
-import { getRequestTypeSections } from "./diagnostics/shared/getRequestTypeSections";
+import { getRequestTypeSections } from "./shared/getRequestTypeSections";
 import {
     BrunoFileType,
     NonBrunoSpecificItemType,
@@ -16,33 +16,33 @@ import {
     YamlParsingErrorCode,
 } from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
-import { CommonDiagnosticParams } from "./interfaces";
-import { TypedCollectionItemProvider } from "../shared/interfaces";
-import { checkExtendsFieldIsValid } from "../shared/diagnostics/environmentFiles/checkExtendsFieldIsValid";
-import { checkExtendsFieldDoesNotCreateInheritanceLoop } from "../shared/diagnostics/environmentFiles/checkExtendsFieldDoesNotCreateInheritanceLoop";
-import { checkSequenceDoesNotClashWithAppFiles } from "./diagnostics/checks/requestFiles/checkSequenceDoesNotClashWithAppFiles";
-import { checkSequenceIsUniqueWithinFolder } from "./diagnostics/checks/requestFiles/checkSequenceIsUniqueWithinFolder";
-import { checkFolderSequenceIsUnique } from "./diagnostics/checks/folderSettingsFiles/checkFolderSequenceIsUnique";
-import { checkVariableDefinitionsAreValid } from "./diagnostics/checks/environmentFiles/checkVariableDefinitionsAreValid";
-import { checkSettingsFileRequestSection } from "./diagnostics/shared/checkSettingsFileRequestSection";
-import { checkAuthIsNotInherited } from "./diagnostics/checks/collectionSettingsFiles/checkAuthIsNotInherited";
-import { checkDefaultEnvironmentExists } from "./diagnostics/checks/collectionSettingsFiles/checkDefaultEnvironmentExists";
-import { checkClientCertificatesMatchType } from "./diagnostics/checks/collectionSettingsFiles/checkClientCertificatesMatchType";
-import { checkEntriesAreUnique } from "./diagnostics/checks/requestFiles/checkEntriesAreUnique";
-import { checkUrlMatchesParams } from "./diagnostics/checks/requestFiles/checkUrlMatchesParams";
-import { checkRequestTypeMatchesSections } from "./diagnostics/checks/requestFiles/checkRequestTypeMatchesSections";
-import { checkBodyTypeMatchesData } from "./diagnostics/checks/requestFiles/checkBodyTypeMatchesData";
-import { checkGraphqlVariablesSyntax } from "./diagnostics/checks/requestFiles/checkGraphqlVariablesSyntax";
-import { checkJsonBodySyntax } from "./diagnostics/checks/requestFiles/checkJsonBodySyntax";
-import { checkWebsocketMessages } from "./diagnostics/checks/requestFiles/checkWebsocketMessages";
-import { checkAuthHasRequiredFields } from "./diagnostics/checks/requestFiles/checkAuthHasRequiredFields";
-import { checkAuthHasValidValues } from "./diagnostics/shared/checkAuthHasValidValues";
-import { checkOAuth2KeysMatchFlow } from "./diagnostics/shared/checkOAuth2KeysMatchFlow";
-import { checkTagsAreUnique } from "./diagnostics/shared/checkTagsAreUnique";
-import { getDiagnosticsForDisabledItems } from "./diagnostics/shared/getDiagnosticsForDisabledItems";
-import { checkFileStartsWithExpectedSection } from "./diagnostics/shared/checkFileStartsWithExpectedSection";
-import { getDiagnosticsForUnrecognizedFile } from "./diagnostics/checks/unrecognizedFiles/getDiagnosticsForUnrecognizedFile";
-import { checkResponseValidationExists } from "./diagnostics/checks/requestFiles/checkResponseValidationExists";
+import { CommonDiagnosticParams } from "../shared/interfaces";
+import { TypedCollectionItemProvider } from "../../shared/interfaces";
+import { checkExtendsFieldIsValid } from "../../shared/diagnostics/environmentFiles/checkExtendsFieldIsValid";
+import { checkExtendsFieldDoesNotCreateInheritanceLoop } from "../../shared/diagnostics/environmentFiles/checkExtendsFieldDoesNotCreateInheritanceLoop";
+import { checkSequenceDoesNotClashWithAppFiles } from "./checks/requestFiles/checkSequenceDoesNotClashWithAppFiles";
+import { checkSequenceIsUniqueWithinFolder } from "./checks/requestFiles/checkSequenceIsUniqueWithinFolder";
+import { checkFolderSequenceIsUnique } from "./checks/folderSettingsFiles/checkFolderSequenceIsUnique";
+import { checkVariableDefinitionsAreValid } from "./checks/environmentFiles/checkVariableDefinitionsAreValid";
+import { checkSettingsFileRequestSection } from "./shared/checkSettingsFileRequestSection";
+import { checkAuthIsNotInherited } from "./checks/collectionSettingsFiles/checkAuthIsNotInherited";
+import { checkDefaultEnvironmentExists } from "./checks/collectionSettingsFiles/checkDefaultEnvironmentExists";
+import { checkClientCertificatesMatchType } from "./checks/collectionSettingsFiles/checkClientCertificatesMatchType";
+import { checkEntriesAreUnique } from "./checks/requestFiles/checkEntriesAreUnique";
+import { checkUrlMatchesParams } from "./checks/requestFiles/checkUrlMatchesParams";
+import { checkRequestTypeMatchesSections } from "./checks/requestFiles/checkRequestTypeMatchesSections";
+import { checkBodyTypeMatchesData } from "./checks/requestFiles/checkBodyTypeMatchesData";
+import { checkGraphqlVariablesSyntax } from "./checks/requestFiles/checkGraphqlVariablesSyntax";
+import { checkJsonBodySyntax } from "./checks/requestFiles/checkJsonBodySyntax";
+import { checkWebsocketMessages } from "./checks/requestFiles/checkWebsocketMessages";
+import { checkAuthHasRequiredFields } from "./checks/requestFiles/checkAuthHasRequiredFields";
+import { checkAuthHasValidValues } from "./shared/checkAuthHasValidValues";
+import { checkOAuth2KeysMatchFlow } from "./shared/checkOAuth2KeysMatchFlow";
+import { checkTagsAreUnique } from "./shared/checkTagsAreUnique";
+import { getDiagnosticsForDisabledItems } from "./shared/getDiagnosticsForDisabledItems";
+import { checkFileStartsWithExpectedSection } from "./shared/checkFileStartsWithExpectedSection";
+import { getDiagnosticsForUnrecognizedFile } from "./checks/unrecognizedFiles/getDiagnosticsForUnrecognizedFile";
+import { checkResponseValidationExists } from "./checks/requestFiles/checkResponseValidationExists";
 
 const BRUNO_DIAGNOSTICS_SOURCE = "Bruno";
 const YAML_SYNTAX_DIAGNOSTICS_SOURCE = "Bruno (YAML syntax)";

@@ -6,8 +6,8 @@ import {
     ParsedYamlDocument,
     parseYamlDocument,
 } from "@global_shared";
-import { LanguageFeatureBaseRequest, TypedCollection } from "../shared";
-import { VariableSectionRequest } from "../shared/variables/interfaces";
+import { LanguageFeatureBaseRequest, TypedCollection } from "../../shared";
+import { VariableSectionRequest } from "../../shared/variables/interfaces";
 
 /**
  * @param parsedDocument If defined, it is used instead of parsing the document text again.

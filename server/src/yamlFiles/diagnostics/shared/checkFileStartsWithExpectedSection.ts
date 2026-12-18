@@ -1,6 +1,6 @@
 import { Position, Range, yamlFileFirstLineKeys } from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
-import { CommonDiagnosticParams } from "../../interfaces";
+import { CommonDiagnosticParams } from "../../shared/interfaces";
 
 /**
  * The syntax highlighting for embedded code (scripts, bodies, docs,...) is only active if the first line of the file defines the `info` section

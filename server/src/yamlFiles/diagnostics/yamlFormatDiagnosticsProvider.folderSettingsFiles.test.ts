@@ -2,7 +2,7 @@ import {
     createCollectionWithEnvironments,
     createItemProviderStub,
 } from "@global_shared/_testingUtils";
-import { TypedCollectionItemProvider } from "../shared/interfaces";
+import { TypedCollectionItemProvider } from "../../shared/interfaces";
 import {
     BrunoFileType,
     CollectionDirectory,

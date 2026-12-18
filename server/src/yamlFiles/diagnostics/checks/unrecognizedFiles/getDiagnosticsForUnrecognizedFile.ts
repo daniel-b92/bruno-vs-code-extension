@@ -5,7 +5,7 @@ import {
     Range,
 } from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
-import { CommonDiagnosticParams } from "../../../interfaces";
+import { CommonDiagnosticParams } from "../../../shared/interfaces";
 
 const supportedTypes = [
     FileInfoType.Http,

@@ -1,6 +1,6 @@
 import { WithKeyAndValueRange } from "@global_shared";
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver";
-import { CommonDiagnosticParams } from "../../interfaces";
+import { CommonDiagnosticParams } from "../../shared/interfaces";
 import { URI } from "vscode-uri";
 import { VariableType } from "../../../../../shared/fileParsing/external/yamlFormat/constants/sharedConstants";
 

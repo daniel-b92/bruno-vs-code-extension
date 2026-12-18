@@ -1,6 +1,6 @@
 import { ParsedFolderSettingsFile, YamlMapDescriptor } from "@global_shared";
 import { Diagnostic } from "vscode-languageserver";
-import { CommonDiagnosticParams } from "../../interfaces";
+import { CommonDiagnosticParams } from "../../shared/interfaces";
 import { checkHeaderNamesAreUnique } from "./checkHeaderNamesAreUnique";
 import { checkNamePropertyIsUniqueAcrossMaps } from "./checkNamePropertyIsUniqueAcrossMaps";
 import { checkVariableTypesMatchValueData } from "./checkVariableValuesMatchTypes";

@@ -20,8 +20,8 @@ import { getHoverForVariableInCodeSection } from "../../shared/variables/getHove
 import { getHoverForVariableInNonCodeSection } from "../../shared/variables/getHoverForVariableInNonCodeSection";
 import { getHoverForYamlKey } from "./getHoverForYamlKey";
 import { getHoverForInheritedAuthInYaml } from "./getHoverForInheritedAuthInYaml";
-import { getYamlFileTypeForEditorContent } from "../getYamlFileTypeForEditorContent";
-import { getVariableSectionRequest } from "../getVariableSectionRequest";
+import { getYamlFileTypeForEditorContent } from "../shared/getYamlFileTypeForEditorContent";
+import { getVariableSectionRequest } from "../shared/getVariableSectionRequest";
 
 export function handleHoverRequest({
     baseRequest,

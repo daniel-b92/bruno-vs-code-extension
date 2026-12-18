@@ -1,6 +1,6 @@
 import { ParsedInfoWithTags } from "@global_shared";
 import { Diagnostic } from "vscode-languageserver";
-import { CommonDiagnosticParams } from "../../interfaces";
+import { CommonDiagnosticParams } from "../../shared/interfaces";
 import { checkCombinationOfPropertiesIsUnique } from "./generic/checkCombinationOfPropertiesIsUnique";
 
 export function checkTagsAreUnique(

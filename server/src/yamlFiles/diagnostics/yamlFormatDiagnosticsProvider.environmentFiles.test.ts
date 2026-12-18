@@ -2,7 +2,7 @@ import {
     createCollectionWithEnvironments,
     createItemProviderStub,
 } from "@global_shared/_testingUtils";
-import { TypedCollectionItemProvider } from "../shared/interfaces";
+import { TypedCollectionItemProvider } from "../../shared/interfaces";
 import { BrunoFileType, CollectionFormat } from "@global_shared";
 import { DiagnosticSeverity, DiagnosticTag } from "vscode-languageserver";
 import { YamlFormatDiagnosticsProvider } from "./yamlFormatDiagnosticsProvider";

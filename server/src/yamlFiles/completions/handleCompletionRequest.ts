@@ -32,8 +32,8 @@ import { getCompletionsForVariableInCodeSection } from "../../shared/variables/g
 import { getCompletionsForWriteOnlyVariablesInNonCodeSection } from "../../shared/variables/getCompletionsForWriteOnlyVariablesInNonCodeSection";
 import { VariableSectionRequest } from "../../shared/variables/interfaces";
 import { isAtBrunoCallInExpression } from "../../shared/variables/isAtBrunoCallInExpression";
-import { getVariableSectionRequest } from "../getVariableSectionRequest";
-import { getYamlFileTypeForEditorContent } from "../getYamlFileTypeForEditorContent";
+import { getVariableSectionRequest } from "../shared/getVariableSectionRequest";
+import { getYamlFileTypeForEditorContent } from "../shared/getYamlFileTypeForEditorContent";
 import { getKeyCompletions } from "./getKeyCompletions";
 import { getOAuth2FlowValueCompletions } from "./getOAuth2FlowValueCompletions";
 import { isOnlyKind } from "./renderYamlKeys";

@@ -1,5 +1,5 @@
 import { WithKeyAndValueRange } from "@global_shared";
-import { CommonDiagnosticParams } from "../../interfaces";
+import { CommonDiagnosticParams } from "../../shared/interfaces";
 import { checkPropertiesAreUnique } from "./generic/checkPropertiesAreUnique";
 
 export function checkNamePropertyIsUniqueAcrossMaps(
