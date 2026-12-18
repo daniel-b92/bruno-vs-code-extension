@@ -241,6 +241,26 @@ describe("CollectionModelMirror", () => {
         expect(mirror.getRegisteredCollections()).toHaveLength(1);
     });
 
+    it("notifies the subscribers about the reload if a refresh retries a failed initial load", async () => {
+        const { mirror, sendRequest } = createMirror(
+            createSnapshot(1, [rootItem]),
+        );
+        sendRequest.mockRejectedValueOnce(new Error("Client is not running"));
+        await expect(mirror.ensureCacheIsLoaded()).rejects.toThrow(
+            "Client is not running",
+        );
+        const onReload = jest.fn(() => getPaths(mirror));
+        mirror.subscribeToReload(onReload);
+
+        await mirror.refreshCache();
+
+        expect(sendRequest).toHaveBeenLastCalledWith(
+            CollectionModelMethod.EnsureLoaded,
+        );
+        expect(onReload).toHaveBeenCalledTimes(1);
+        expect(onReload).toHaveReturnedWith([root]);
+    });
+
     it("waits for the revision of synced paths", async () => {
         const { mirror, sendRequest, sendChanges } = createMirror(
             createSnapshot(1, [rootItem]),

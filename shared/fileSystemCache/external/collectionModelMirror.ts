@@ -79,13 +79,13 @@ export class CollectionModelMirror extends BaseCollectionModel<undefined> {
      */
     public async refreshCache() {
         try {
-            if (!this.initialCacheLoad) {
+            if (this.initialCacheLoad) {
+                await this.initialCacheLoad;
+                await this.requestSnapshot(CollectionModelMethod.Refresh);
+            } else {
+                // E.g. a retry after the initial load failed. Subscribers might show that failure until they are notified.
                 await this.ensureCacheIsLoaded();
-                return;
             }
-
-            await this.initialCacheLoad;
-            await this.requestSnapshot(CollectionModelMethod.Refresh);
             this.reloadEmitter.post();
         } catch (e) {
             this.logError("Refreshing the collections failed", e);
