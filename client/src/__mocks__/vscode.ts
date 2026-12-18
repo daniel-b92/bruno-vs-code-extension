@@ -226,6 +226,12 @@ const ConfigurationTarget = {
     WorkspaceFolder: 3,
 };
 
+const ProgressLocation = {
+    SourceControl: 1,
+    Window: 10,
+    Notification: 15,
+};
+
 const extensions = {
     getExtension: (_id: string): unknown => undefined,
     onDidChange: (_listener: () => void) => ({ dispose: () => {} }),
@@ -237,6 +243,7 @@ const env = {
 
 export {
     ConfigurationTarget,
+    ProgressLocation,
     ViewColumn,
     extensions,
     env,

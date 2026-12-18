@@ -62,7 +62,7 @@ export function informAboutTypescript7(
     collectionItemProvider.subscribeToInitialCacheLoad(check);
     // Collections might be added later during the session.
     collectionItemProvider.subscribeToUpdates(check);
-    collectionItemProvider.subscribeToReloadAfterServerRestart(check);
+    collectionItemProvider.subscribeToReload(check);
     context.subscriptions.push(
         workspace.onDidChangeConfiguration((event) => {
             if (

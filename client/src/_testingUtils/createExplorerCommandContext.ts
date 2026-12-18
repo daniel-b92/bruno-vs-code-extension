@@ -34,7 +34,7 @@ export function createExplorerCommandContext(
         },
         subscribeToUpdates: () => {},
         subscribeToAdditionalContextRootChanges: () => {},
-        subscribeToReloadAfterServerRestart: () => {},
+        subscribeToReload: () => {},
         syncPaths: () => Promise.resolve(),
     }) as unknown as TypedCollectionItemProvider;
     const contextRootProvider = new ContextRootItemProvider(

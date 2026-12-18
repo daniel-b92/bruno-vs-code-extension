@@ -164,11 +164,33 @@ export async function activateRunner(
         hasResolvedTestTree = true;
     }
 
-    collectionItemProvider.subscribeToReloadAfterServerRestart(() => {
+    let ongoingReload: Promise<void> | undefined;
+    /** Replaces the test tree with the current collections. */
+    function reloadTestTree() {
+        ongoingReload = (async () => {
+            ctrl.items.replace([]);
+            const collections =
+                collectionItemProvider.getRegisteredCollections();
+
+            await addMissingTestCollectionsAndItemsToTestTree(
+                ctrl,
+                testRunnerDataHelper,
+                collections,
+            );
+            hasResolvedTestTree = true;
+            // The displayed test tree view is only updated correctly, if you re-add the collection on top level again
+            collections.forEach((collection) =>
+                addCollectionTestItemToTestTree(ctrl, collection),
+            );
+        })();
+
+        return ongoingReload;
+    }
+
+    collectionItemProvider.subscribeToReload(() => {
         // An unresolved test tree gets the current collections once it is resolved.
         if (hasResolvedTestTree) {
-            ctrl.items.replace([]);
-            void resolveTestTree();
+            void reloadTestTree();
         }
     });
 
@@ -206,40 +228,24 @@ export async function activateRunner(
         }
     }
 
-    ctrl.refreshHandler = () => {
+    ctrl.refreshHandler = () =>
         window.withProgress(
             {
                 location: ProgressLocation.Window,
                 title: "Refreshing Bruno test tree...",
             },
-            () => {
-                return new Promise<void>((resolve) => {
-                    ctrl.items.replace([]);
+            async () => {
+                ctrl.items.replace([]);
+                const reloadBeforeRefresh = ongoingReload;
 
-                    collectionItemProvider.refreshCache().then(() => {
-                        const collections =
-                            collectionItemProvider.getRegisteredCollections();
+                await collectionItemProvider.refreshCache();
 
-                        addMissingTestCollectionsAndItemsToTestTree(
-                            ctrl,
-                            testRunnerDataHelper,
-                            collections,
-                        ).then(() => {
-                            hasResolvedTestTree = true;
-                            // The displayed test tree view is only updated correctly, if you re-add the collection on top level again
-                            collections.forEach((collection) =>
-                                addCollectionTestItemToTestTree(
-                                    ctrl,
-                                    collection,
-                                ),
-                            );
-                            resolve();
-                        });
-                    });
-                });
+                // The subscription to the reload only rebuilds the tree, if it has been resolved before (and if the refresh succeeded).
+                await (ongoingReload !== reloadBeforeRefresh
+                    ? ongoingReload
+                    : reloadTestTree());
             },
         );
-    };
 
     const defaultProfile = ctrl.createRunProfile(
         "Run Bruno Tests",

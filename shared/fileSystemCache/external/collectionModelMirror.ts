@@ -43,7 +43,7 @@ export class CollectionModelMirror extends BaseCollectionModel<undefined> {
     }
 
     private readonly logPrefix = "[CollectionModelMirror]";
-    private readonly serverRestartEmitter = Evt.create<void>();
+    private readonly reloadEmitter = Evt.create<void>();
     private collectionRegistry = new CollectionRegistry<undefined>();
     /** The revision of the replica. `undefined`, as long as there is no snapshot of the current server process. */
     private revision: number | undefined = undefined;
@@ -74,7 +74,7 @@ export class CollectionModelMirror extends BaseCollectionModel<undefined> {
     }
 
     /**
-     * Lets the server reload all collections. If they have not been loaded yet, this counts as the initial load.
+     * Lets the server reload all collections and notifies the subscribers of `subscribeToReload`. If they have not been loaded yet, this counts as the initial load.
      * Does not throw, so that the last known state is kept if the server can't be reached.
      */
     public async refreshCache() {
@@ -86,6 +86,7 @@ export class CollectionModelMirror extends BaseCollectionModel<undefined> {
 
             await this.initialCacheLoad;
             await this.requestSnapshot(CollectionModelMethod.Refresh);
+            this.reloadEmitter.post();
         } catch (e) {
             this.logError("Refreshing the collections failed", e);
         }
@@ -116,9 +117,9 @@ export class CollectionModelMirror extends BaseCollectionModel<undefined> {
         }
     }
 
-    /** The callback is called, whenever all collections have been replaced by the ones of a new server process. */
-    public subscribeToReloadAfterServerRestart(callback: () => void) {
-        this.serverRestartEmitter.attach(this.subscriptionContext, callback);
+    /** The callback is called, whenever all collections have been replaced, i.e. after a refresh or after a restart of the language server. */
+    public subscribeToReload(callback: () => void) {
+        this.reloadEmitter.attach(this.subscriptionContext, callback);
     }
 
     public handleDidChange(params: CollectionModelDidChangeParams) {
@@ -156,7 +157,7 @@ export class CollectionModelMirror extends BaseCollectionModel<undefined> {
             } else {
                 await this.ensureCacheIsLoaded();
             }
-            this.serverRestartEmitter.post();
+            this.reloadEmitter.post();
         } catch (e) {
             this.logError(
                 "Loading the collections after a restart of the language server failed",

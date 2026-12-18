@@ -183,6 +183,38 @@ describe("CollectionModelMirror", () => {
         expect(getPaths(mirror)).toEqual([root, folderPath]);
     });
 
+    it("notifies the subscribers about the reload after a refresh", async () => {
+        const { mirror, sendRequest } = createMirror(
+            createSnapshot(1, [rootItem, request]),
+        );
+        await mirror.ensureCacheIsLoaded();
+        const onReload = jest.fn(() => getPaths(mirror));
+        mirror.subscribeToReload(onReload);
+        sendRequest.mockResolvedValueOnce(
+            createSnapshot(1, [rootItem, folder]),
+        );
+
+        await mirror.refreshCache();
+
+        expect(onReload).toHaveBeenCalledTimes(1);
+        // The new collections are already available for the subscribers.
+        expect(onReload).toHaveReturnedWith([root, folderPath]);
+    });
+
+    it("does not notify the subscribers about a reload if a refresh fails", async () => {
+        const { mirror, sendRequest } = createMirror(
+            createSnapshot(1, [rootItem, request]),
+        );
+        await mirror.ensureCacheIsLoaded();
+        const onReload = jest.fn();
+        mirror.subscribeToReload(onReload);
+        sendRequest.mockRejectedValueOnce(new Error("Client is not running"));
+
+        await mirror.refreshCache();
+
+        expect(onReload).not.toHaveBeenCalled();
+    });
+
     it("keeps the collections if a refresh fails", async () => {
         const { mirror, sendRequest } = createMirror(
             createSnapshot(1, [rootItem, request]),
@@ -255,7 +287,7 @@ describe("CollectionModelMirror", () => {
             );
             await mirror.ensureCacheIsLoaded();
             const onReload = jest.fn();
-            mirror.subscribeToReloadAfterServerRestart(onReload);
+            mirror.subscribeToReload(onReload);
             sendRequest.mockResolvedValueOnce(createSnapshot(0, [rootItem]));
 
             mirror.handleServerStopped();

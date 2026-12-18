@@ -1,0 +1,1 @@
+- Fix an issue that caused a refresh in one explorer not to update the other explorer and the TypeScript plugin configuration.

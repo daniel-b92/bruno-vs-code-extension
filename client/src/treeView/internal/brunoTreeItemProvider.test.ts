@@ -213,7 +213,7 @@ describe("BrunoTreeItemProvider", () => {
 
     describe("change events", () => {
         it("redraws the whole tree with new elements after a restart of the language server", async () => {
-            const { provider, restartListeners } = createProvider({
+            const { provider, reloadListeners } = createProvider({
                 collectionRoots: [absolutePath("ws", "collection")],
                 contextRoots: [],
             });
@@ -221,7 +221,7 @@ describe("BrunoTreeItemProvider", () => {
             const changes: (BrunoTreeItem | undefined)[] = [];
             provider.onDidChangeTreeData((item) => changes.push(item));
 
-            restartListeners.forEach((listener) => listener());
+            reloadListeners.forEach((listener) => listener());
 
             expect(changes).toEqual([undefined]);
             const [redrawn] = await provider.getChildren();
@@ -264,7 +264,7 @@ function createProvider({
     contextRoots: string[];
 }) {
     const additionalContextRootListeners: (() => void)[] = [];
-    const restartListeners: (() => void)[] = [];
+    const reloadListeners: (() => void)[] = [];
     const contextRootListeners: ((item?: BrunoTreeItem) => void)[] = [];
 
     const updateListeners: ((updates: unknown[]) => void)[] = [];
@@ -287,14 +287,17 @@ function createProvider({
             updateListeners.push(listener),
         subscribeToAdditionalContextRootChanges: (listener: () => void) =>
             additionalContextRootListeners.push(listener),
-        subscribeToReloadAfterServerRestart: (listener: () => void) =>
-            restartListeners.push(listener),
+        subscribeToReload: (listener: () => void) =>
+            reloadListeners.push(listener),
         ensureCacheIsLoaded: () => Promise.resolve(),
         getRegisteredCollections: () => collections,
         getAncestorCollectionForPath: getCollection,
         getRegisteredItem: (collection: TypedCollection, path: string) =>
             collection.getStoredDataForPath(path),
-        refreshCache: () => Promise.resolve(),
+        refreshCache: () => {
+            reloadListeners.forEach((listener) => listener());
+            return Promise.resolve();
+        },
     } as unknown as TypedCollectionItemProvider;
     const contextRootProvider = {
         onDidChange: (listener: (item?: BrunoTreeItem) => void) =>
@@ -322,7 +325,7 @@ function createProvider({
         ),
         contextRootProvider,
         additionalContextRootListeners,
-        restartListeners,
+        reloadListeners,
         contextRootListeners,
         /** Registers a folder, either with new data or with the given one. */
         addFolder(
