@@ -8,8 +8,8 @@ import {
 export interface TypedCollectionItemProvider extends CollectionModel<undefined> {
     /** Waits until the current state of the given files and folders is part of the model, e.g. after writing them. */
     syncPaths(paths: string[]): Promise<void>;
-    /** The callback is called, whenever all collections have been replaced by the ones of a restarted language server. */
-    subscribeToReloadAfterServerRestart(callback: () => void): void;
+    /** The callback is called, whenever all collections have been replaced, i.e. after a refresh or after a restart of the language server. */
+    subscribeToReload(callback: () => void): void;
 }
 
 export type TypedCollection = ReadyOnlyCollection<undefined>;

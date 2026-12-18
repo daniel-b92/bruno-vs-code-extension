@@ -1,5 +1,11 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { TestController, TestItem, TestRunRequest, Uri } from "vscode";
+import {
+    CancellationToken,
+    TestController,
+    TestItem,
+    TestRunRequest,
+    Uri,
+} from "vscode";
 import {
     BrunoRequestFile,
     CollectionItem,
@@ -95,11 +101,9 @@ describe("activateRunner", () => {
         expect(getTestTreePaths(controller)).toEqual([root]);
     });
 
-    it("rebuilds a resolved test tree after a restart of the language server", async () => {
-        const { controller, collection, resolve, restartServer } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+    it("rebuilds a resolved test tree after the collections have been reloaded (e.g. after a restart of the language server or a refresh in the collection explorer)", async () => {
+        const { controller, collection, resolve, reloadCollections } =
+            await setup([dir(folderPath), file(requestPath)]);
         await resolve();
         collection.removeTestItemIfRegistered(requestPath);
         const otherPath = inTestTreeRoot("folder/b.bru");
@@ -108,7 +112,7 @@ describe("activateRunner", () => {
             additionalData: undefined,
         });
 
-        await restartServer();
+        await reloadCollections();
 
         expect(getTestTreePaths(controller)).toEqual([
             root,
@@ -117,13 +121,50 @@ describe("activateRunner", () => {
         ]);
     });
 
-    it("does not resolve the test tree due to a restart of the language server", async () => {
-        const { controller, restartServer } = await setup([
+    it("rebuilds the test tree on a refresh from the test explorer, even if it was not resolved before", async () => {
+        const { controller, refresh } = await setup([
             dir(folderPath),
             file(requestPath),
         ]);
 
-        await restartServer();
+        await refresh();
+
+        expect(getTestTreePaths(controller)).toEqual([
+            root,
+            folderPath,
+            requestPath,
+        ]);
+    });
+
+    it("rebuilds a resolved test tree only once on a refresh from the test explorer", async () => {
+        const { controller, collection, resolve, refresh } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+        await resolve();
+        const otherPath = inTestTreeRoot("folder/b.bru");
+        collection.addItem({
+            item: file(otherPath),
+            additionalData: undefined,
+        });
+
+        await refresh();
+
+        expect(getTestTreePaths(controller)).toEqual([
+            root,
+            folderPath,
+            requestPath,
+            otherPath,
+        ]);
+    });
+
+    it("does not resolve the test tree due to a reload of the collections", async () => {
+        const { controller, reloadCollections } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+
+        await reloadCollections();
 
         // The tree is left as it is, so it only contains the root.
         expect(getTestTreePaths(controller)).toEqual([root]);
@@ -168,13 +209,17 @@ async function setup(items: CollectionItem[]) {
     Object.assign(controller, { createRunProfile });
 
     const subscribers: ((updates: unknown[]) => unknown)[] = [];
-    const restartListeners: (() => void)[] = [];
+    const reloadListeners: (() => void)[] = [];
     const itemProvider = {
         subscribeToUpdates: (callback: (updates: unknown[]) => unknown) =>
             subscribers.push(callback),
-        subscribeToReloadAfterServerRestart: (listener: () => void) =>
-            restartListeners.push(listener),
+        subscribeToReload: (listener: () => void) =>
+            reloadListeners.push(listener),
         ensureCacheIsLoaded: () => Promise.resolve(),
+        refreshCache: () => {
+            reloadListeners.forEach((listener) => listener());
+            return Promise.resolve();
+        },
         getRegisteredCollections: () => [collection],
         getAncestorCollectionForPath: () => collection,
         getRegisteredItemAndCollection: (path: string) => ({
@@ -225,10 +270,13 @@ async function setup(items: CollectionItem[]) {
         resolve: async () => {
             await controller.resolveHandler!(undefined);
         },
-        restartServer: async () => {
-            restartListeners.forEach((listener) => listener());
+        reloadCollections: async () => {
+            reloadListeners.forEach((listener) => listener());
             // The test tree is rebuilt asynchronously.
             await new Promise((resolve) => setImmediate(resolve));
+        },
+        refresh: async () => {
+            await controller.refreshHandler!({} as CancellationToken);
         },
         runFromExplorer: async (path: string) => {
             await startRunForUri({ uri: Uri.file(path), withDialog: false });

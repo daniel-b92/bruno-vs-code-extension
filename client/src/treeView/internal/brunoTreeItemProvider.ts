@@ -33,9 +33,7 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
         itemProvider.subscribeToAdditionalContextRootChanges(() =>
             this._onDidChangeTreeData.fire(undefined),
         );
-        itemProvider.subscribeToReloadAfterServerRestart(() =>
-            this.redrawFromScratch(),
-        );
+        itemProvider.subscribeToReload(() => this.redrawFromScratch());
 
         itemProvider.subscribeToUpdates((updates) => {
             const relevantUpdates = updates.filter(
@@ -195,17 +193,13 @@ export class BrunoTreeItemProvider implements vscode.TreeDataProvider<BrunoTreeI
         this._onDidChangeTreeData.fire(element);
     }
 
+    /** Reloads all collections. The tree is redrawn by the subscription to the reload. */
     public refresh() {
         this.logger?.info(
             `${this.commonIdentifierForLogging} Triggering full cache refresh and afterwards a refresh of the collection explorer tree.`,
         );
 
-        return new Promise<void>((resolve) => {
-            this.itemProvider.refreshCache().then(() => {
-                this.redrawFromScratch();
-                resolve();
-            });
-        });
+        return this.itemProvider.refreshCache();
     }
 
     async getChildren(element?: BrunoTreeItem): Promise<BrunoTreeItem[]> {
