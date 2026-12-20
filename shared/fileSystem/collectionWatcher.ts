@@ -64,7 +64,7 @@ export class CollectionWatcher {
         ) {
             return Promise.resolve();
         }
-        const watcher = new Watcher(
+        const watcher = this.createWatcher(
             rootDirectory,
             {
                 ignoreInitial: true,
@@ -178,7 +178,7 @@ export class CollectionWatcher {
             return Promise.resolve();
         }
 
-        const watcher = new Watcher(
+        const watcher = this.createWatcher(
             rootDirectory,
             {
                 ignoreInitial: true,
@@ -251,6 +251,24 @@ export class CollectionWatcher {
         }
 
         this.logger?.dispose();
+    }
+
+    private createWatcher(
+        rootDirectory: string,
+        options: ConstructorParameters<typeof Watcher>[1],
+        handler: ConstructorParameters<typeof Watcher>[2],
+    ) {
+        const watcher = new Watcher(rootDirectory, options, handler);
+
+        // Without a listener, an error (e.g. for a folder without read permission) is thrown within the watcher.
+        // That stops its initial scan, so it would never become ready. With a listener, the scan skips the failing path.
+        watcher.on("error", (error) =>
+            this.logger?.warn(
+                `${this.preMessageForLogging} Error while watching '${rootDirectory}': ${error}`,
+            ),
+        );
+
+        return watcher;
     }
 
     private isWithinWorkspaceFolders(collectionRootDir: string) {
