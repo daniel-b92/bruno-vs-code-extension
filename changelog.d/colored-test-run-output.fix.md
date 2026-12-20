@@ -1,1 +1,0 @@
-- Show the colors of the Bruno CLI in the output of test runs, so that failed tests, assertions and requests are highlighted in red.

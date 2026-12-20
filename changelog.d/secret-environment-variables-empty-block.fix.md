@@ -1,1 +1,0 @@
-- Fix loading collections whose environment files contain an empty `vars:secret` block, and accept a trailing comma or blank lines in `vars:secret` blocks without reporting an error.

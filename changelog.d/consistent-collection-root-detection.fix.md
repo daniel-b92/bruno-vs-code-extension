@@ -1,1 +1,0 @@
-- Detect collections consistently in all parts of the extension: a `bruno.json` needs the type `collection` and an `opencollection.yml` needs the top-level key `opencollection`. Other files with these names no longer count as collection roots.
