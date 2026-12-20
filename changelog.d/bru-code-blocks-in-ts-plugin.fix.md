@@ -1,0 +1,1 @@
+- Detect the code blocks of `.bru` files for TypeScript features (e.g. completions) the same way as the rest of the extension, so that repeated blocks like a second `tests` block are supported and unbalanced brackets in one block no longer affect the following blocks.
