@@ -42,7 +42,11 @@ export class CollectionWatcher {
         watcher: Watcher;
     }[] = [];
 
-    public startWatchingCollection(rootDirectory: string) {
+    /**
+     * @returns A promise that resolves when the initial scan has finished, i.e. when changes are reliably reported.
+     * Changes during the initial scan are not reported, so the collection should only be read afterwards.
+     */
+    public startWatchingCollection(rootDirectory: string): Promise<void> {
         this.logger?.info(
             `${
                 this.preMessageForLogging
@@ -58,9 +62,9 @@ export class CollectionWatcher {
                     normalizePath(watched) == normalizePath(rootDirectory),
             )
         ) {
-            return;
+            return Promise.resolve();
         }
-        const watcher = new Watcher(
+        const watcher = this.createWatcher(
             rootDirectory,
             {
                 ignoreInitial: true,
@@ -72,6 +76,8 @@ export class CollectionWatcher {
         );
 
         this.watchers.push({ rootDirectory, watcher });
+
+        return waitUntilReadyOrClosed(watcher);
     }
 
     private async handleWatcherEvent(
@@ -172,7 +178,7 @@ export class CollectionWatcher {
             return Promise.resolve();
         }
 
-        const watcher = new Watcher(
+        const watcher = this.createWatcher(
             rootDirectory,
             {
                 ignoreInitial: true,
@@ -189,13 +195,7 @@ export class CollectionWatcher {
 
         this.brunoWorkspaceWatchers.push({ rootDirectory, watcher });
 
-        return new Promise((resolve) => {
-            if (watcher.isReady()) {
-                resolve();
-            } else {
-                watcher.once("ready", () => resolve());
-            }
-        });
+        return waitUntilReadyOrClosed(watcher);
     }
 
     public stopWatchingBrunoWorkspace(rootDirectory: string) {
@@ -253,9 +253,39 @@ export class CollectionWatcher {
         this.logger?.dispose();
     }
 
+    private createWatcher(
+        rootDirectory: string,
+        options: ConstructorParameters<typeof Watcher>[1],
+        handler: ConstructorParameters<typeof Watcher>[2],
+    ) {
+        const watcher = new Watcher(rootDirectory, options, handler);
+
+        // Without a listener, an error (e.g. for a folder without read permission) is thrown within the watcher.
+        // That stops its initial scan, so it would never become ready. With a listener, the scan skips the failing path.
+        watcher.on("error", (error) =>
+            this.logger?.warn(
+                `${this.preMessageForLogging} Error while watching '${rootDirectory}': ${error}`,
+            ),
+        );
+
+        return watcher;
+    }
+
     private isWithinWorkspaceFolders(collectionRootDir: string) {
         return this.workSpaceFolders.some((folder) =>
             normalizePath(collectionRootDir).includes(normalizePath(folder)),
         );
     }
+}
+
+/** A watcher that is closed during its initial scan never becomes ready, so closing it ends the waiting as well. */
+function waitUntilReadyOrClosed(watcher: Watcher) {
+    return new Promise<void>((resolve) => {
+        if (watcher.isReady() || watcher.isClosed()) {
+            resolve();
+        } else {
+            watcher.once("ready", () => resolve());
+            watcher.once("close", () => resolve());
+        }
+    });
 }

@@ -24,7 +24,10 @@ import { dirname } from "path";
 import { readProcessEnvFile } from "./readProcessEnvFile";
 import { BrunoWorkspaceRegistry } from "./brunoWorkspaces/brunoWorkspaceRegistry";
 import { findBrunoWorkspaces } from "./brunoWorkspaces/findBrunoWorkspaces";
-import { loadBrunoWorkspace } from "./brunoWorkspaces/loadBrunoWorkspace";
+import {
+    createBrunoWorkspace,
+    loadBrunoWorkspaceFiles,
+} from "./brunoWorkspaces/loadBrunoWorkspace";
 import { assignBrunoWorkspacesToCollections } from "./brunoWorkspaces/assignBrunoWorkspacesToCollections";
 
 export async function registerMissingCollectionsAndTheirItems<T>(
@@ -87,9 +90,10 @@ async function registerMissingBrunoWorkspaces(
 
     for (const foundWorkspace of found) {
         if (!registry.isRegistered(foundWorkspace.rootDirectory)) {
-            registry.registerBrunoWorkspace(
-                await loadBrunoWorkspace(foundWorkspace),
-            );
+            const workspace = createBrunoWorkspace(foundWorkspace);
+            // The files are read afterwards, so changes that happen in between are reported by the watcher.
+            await registry.registerBrunoWorkspace(workspace);
+            await loadBrunoWorkspaceFiles(workspace);
         }
     }
 }
@@ -227,7 +231,8 @@ async function registerAllExistingCollections<T>(
                                     ) == normalizedRootDir,
                             )
                     ) {
-                        registry.registerCollection(collection);
+                        // The items are read afterwards, so changes that happen in between are reported by the watcher.
+                        await registry.registerCollection(collection);
                     }
 
                     return collection;

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, jest } from "@jest/globals";
 import { Evt } from "evt";
-import { mkdir, writeFile } from "fs/promises";
+import { chmod, mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { CollectionWatcher, FileChangedEvent, normalizePath } from "..";
 import { useTemporaryDirectories, waitUntil } from "../_testingUtils";
@@ -16,6 +16,86 @@ const disposables: { dispose: () => void }[] = [];
 
 afterEach(() => {
     disposables.splice(0).forEach((disposable) => disposable.dispose());
+});
+
+describe("CollectionWatcher.startWatchingCollection", () => {
+    const createTemporaryDirectory = useTemporaryDirectories();
+
+    it("reports a file that is created right after the returned promise resolved", async () => {
+        const folder = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+        });
+        const collectionRoot = join(folder, "collection");
+        const reportedPaths: string[] = [];
+        const watcher = new CollectionWatcher(Evt.create<FileChangedEvent>(), [
+            folder,
+        ]);
+        disposables.push(watcher);
+        watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
+
+        await watcher.startWatchingCollection(collectionRoot);
+        await writeFile(join(collectionRoot, "request.bru"), "meta {}\n");
+
+        const expected = normalizePath(join(collectionRoot, "request.bru"));
+        await waitUntil(
+            () => reportedPaths.some((path) => normalizePath(path) == expected),
+            watcherEventTimeoutInMs,
+        );
+    });
+
+    it("resolves the returned promise if the watcher is stopped before it is ready", async () => {
+        const folder = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+        });
+        const collectionRoot = join(folder, "collection");
+        const watcher = new CollectionWatcher(Evt.create<FileChangedEvent>(), [
+            folder,
+        ]);
+        disposables.push(watcher);
+
+        const ready = watcher.startWatchingCollection(collectionRoot);
+        watcher.stopWatchingCollection(collectionRoot);
+
+        await ready;
+    });
+
+    it("becomes ready and reports changes even if a folder within the collection can't be watched", async () => {
+        const folder = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+            "collection/unreadable/request.bru": "meta {}\n",
+        });
+        const collectionRoot = join(folder, "collection");
+        const reportedPaths: string[] = [];
+        const watcher = new CollectionWatcher(Evt.create<FileChangedEvent>(), [
+            folder,
+        ]);
+        disposables.push(watcher);
+        watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
+
+        await withUnreadableFolder(
+            join(collectionRoot, "unreadable"),
+            async () => {
+                await waitUntilResolved(
+                    watcher.startWatchingCollection(collectionRoot),
+                );
+                await writeFile(
+                    join(collectionRoot, "request.bru"),
+                    "meta {}\n",
+                );
+
+                const expected = normalizePath(
+                    join(collectionRoot, "request.bru"),
+                );
+                await waitUntil(
+                    () =>
+                        reportedPaths.some(
+                            (path) => normalizePath(path) == expected,
+                        ),
+                    watcherEventTimeoutInMs,
+                );
+            },
+        );
+    });
 });
 
 describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
@@ -139,9 +219,69 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
             normalizePath(join(folder, ".env")),
         ]);
     });
+
+    it("becomes ready and reports changes even if a folder within the Bruno workspace can't be watched", async () => {
+        const folder = await createTemporaryDirectory({
+            "workspace.yml": "info:\n  type: workspace\n",
+            "unreadable/notes.txt": "x",
+        });
+        const reportedPaths: string[] = [];
+        const watcher = new CollectionWatcher(Evt.create<FileChangedEvent>(), [
+            folder,
+        ]);
+        disposables.push(watcher);
+        watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
+
+        await withUnreadableFolder(join(folder, "unreadable"), async () => {
+            await waitUntilResolved(
+                watcher.startWatchingBrunoWorkspace(
+                    folder,
+                    isRelevantPathFor(folder),
+                ),
+            );
+            await writeFile(join(folder, ".env"), "KEY=1\n");
+
+            const expected = normalizePath(join(folder, ".env"));
+            await waitUntil(
+                () =>
+                    reportedPaths.some(
+                        (path) => normalizePath(path) == expected,
+                    ),
+                watcherEventTimeoutInMs,
+            );
+        });
+    });
 });
 
 function isRelevantPathFor(workspaceRoot: string) {
     return (path: string) =>
         getBrunoWorkspacePathKind(workspaceRoot, path) !== undefined;
+}
+
+/**
+ * Removes the permissions of the folder while the test runs, so that watching it fails.
+ * Has no effect on Windows and when running as root, so that the test then only checks the regular case.
+ */
+async function withUnreadableFolder(folder: string, test: () => Promise<void>) {
+    await chmod(folder, 0o000);
+
+    try {
+        await test();
+    } finally {
+        // Otherwise, the temporary directory can't be removed.
+        await chmod(folder, 0o755);
+    }
+}
+
+/** Fails with a clear message instead of the generic Jest timeout if the promise never resolves. */
+async function waitUntilResolved(promise: Promise<void>) {
+    let isResolved = false;
+    void promise.then(() => (isResolved = true));
+
+    await waitUntil(
+        () => isResolved,
+        watcherEventTimeoutInMs,
+        undefined,
+        "the promise is resolved",
+    );
 }
