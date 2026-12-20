@@ -1,7 +1,11 @@
 {
     "extends": "../tsconfig.json",
     "compilerOptions": {
-        "rootDir": "./src",
+        "paths": {
+            "@global_shared": ["../shared/index.ts"],
+            "@global_shared/*": ["../shared/*"]
+        },
+        "rootDir": "..",
         "outDir": "out",
         "types": ["node"]
     },

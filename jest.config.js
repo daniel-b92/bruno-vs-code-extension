@@ -118,6 +118,11 @@ module.exports = {
                     },
                 ],
             },
+            transformIgnorePatterns: ["<rootDir>/node_modules/(?!(watcher)/)"],
+            moduleNameMapper: {
+                "^@global_shared$": path.resolve(__dirname, "shared/index.ts"),
+                "^@global_shared/(.*)$": path.resolve(__dirname, "shared/$1"),
+            },
             setupFiles: [
                 "<rootDir>/src/_testingUtils/setUpTypescriptModule.ts",
             ],

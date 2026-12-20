@@ -1,16 +1,25 @@
 import { basename } from "path";
 import type * as ts from "typescript/lib/tsserverlibrary";
+import {
+    CollectionFormat as CollectionFormatInExtension,
+    getCollectionRootFileName,
+    isCollectionRootFileContent,
+} from "@global_shared";
 import { CollectionFormat } from "../constants";
 
-const bruCollectionRootFileName = "bruno.json";
-const yamlCollectionRootFileName = "opencollection.yml";
+const rootFileNames = {
+    [CollectionFormat.Bru]: getCollectionRootFileName(
+        CollectionFormatInExtension.Bru,
+    ),
+    [CollectionFormat.Yaml]: getCollectionRootFileName(
+        CollectionFormatInExtension.Yaml,
+    ),
+};
 
 export function isCollectionRootFileName(fileName: string) {
     const name = basename(fileName);
 
-    return (
-        name == bruCollectionRootFileName || name == yamlCollectionRootFileName
-    );
+    return Object.values(rootFileNames).includes(name);
 }
 
 /**
@@ -36,32 +45,18 @@ export function getFormatOfCollectionRootFile(
         return undefined;
     }
 
-    if (basename(fileName) == bruCollectionRootFileName) {
-        return isBrunoJsonForCollection(content)
+    const format =
+        basename(fileName) == rootFileNames[CollectionFormat.Bru]
             ? CollectionFormat.Bru
-            : undefined;
-    }
+            : CollectionFormat.Yaml;
 
-    return isOpenCollectionRootFileContent(content)
-        ? CollectionFormat.Yaml
+    return isCollectionRootFileContent(content, mapToFormatInExtension(format))
+        ? format
         : undefined;
 }
 
-function isBrunoJsonForCollection(content: string) {
-    try {
-        const parsedContent = JSON.parse(content) as
-            { type: string } | undefined;
-
-        return parsedContent && parsedContent.type == "collection";
-    } catch {
-        return false;
-    }
-}
-
-/**
- * Request, folder and environment files can be named `opencollection.yml` as well.
- * Only the actual collection root file defines the top-level key `opencollection`.
- */
-function isOpenCollectionRootFileContent(content: string) {
-    return /^opencollection\s*:/m.test(content);
+function mapToFormatInExtension(format: CollectionFormat) {
+    return format == CollectionFormat.Bru
+        ? CollectionFormatInExtension.Bru
+        : CollectionFormatInExtension.Yaml;
 }

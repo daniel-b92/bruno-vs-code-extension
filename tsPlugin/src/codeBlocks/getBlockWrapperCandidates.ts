@@ -1,4 +1,4 @@
-import { CodeBlockName } from "../constants";
+import { RequestFileBlockName } from "@global_shared";
 import { wrapperVariableNames } from "../runtimeDefinitions/getRuntimeDefinitionsFileContent";
 import { getTopLevelDeclarations } from "./getTopLevelDeclarations";
 
@@ -27,7 +27,7 @@ import { getTopLevelDeclarations } from "./getTopLevelDeclarations";
  * A leading semicolon avoids that the wrapper is handled as a continuation of the previous statement.
  */
 export function getBlockWrapperCandidates(
-    blockName: CodeBlockName,
+    blockName: RequestFileBlockName,
     isGrpcRequest: boolean,
     code: string,
 ) {
@@ -52,15 +52,15 @@ export function getBlockWrapperCandidates(
  * only has the space of its block header (`tests `), so `req` and `res` are not shadowed in that case.
  */
 function getTypedWrapper(
-    blockName: CodeBlockName,
+    blockName: RequestFileBlockName,
     isGrpcRequest: boolean,
     code: string,
 ) {
     const declaredNames = getTopLevelDeclarations(code).map(({ name }) => name);
     const isPreRequest = [
-        CodeBlockName.PreRequestScript,
-        CodeBlockName.GrpcBeforeCallStartScript,
-        CodeBlockName.GrpcBeforeMessageSendScript,
+        RequestFileBlockName.PreRequestScript,
+        RequestFileBlockName.GrpcBeforeCallStartScript,
+        RequestFileBlockName.GrpcBeforeMessageSendScript,
     ].includes(blockName);
 
     const unavailableObjects = getUnavailableObjects(
@@ -70,7 +70,7 @@ function getTypedWrapper(
 
     if (
         isGrpcRequest &&
-        blockName != CodeBlockName.Tests &&
+        blockName != RequestFileBlockName.Tests &&
         !declaredNames.includes("bru")
     ) {
         return createTypedWrapper(

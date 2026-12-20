@@ -69,10 +69,10 @@ export function getCodeRanges(
 }
 
 function getCodeRangesForBruFile(fileContent: string): CodeRange[] {
-    return getCodeBlockIndizesForBruFile(fileContent)
-        .map(({ startIndex, endIndex }) => ({
+    return getCodeBlockIndizesForBruFile(fileContent).map(
+        ({ startIndex, endIndex }) => ({
             start: startIndex,
             end: endIndex - 1, // index of the closing bracket
-        }))
-        .sort(({ start: start1 }, { start: start2 }) => start1 - start2);
+        }),
+    );
 }

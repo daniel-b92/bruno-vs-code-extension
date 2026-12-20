@@ -185,6 +185,81 @@ docs {
         );
     });
 
+    it("treats a file with a gRPC-specific code block as a gRPC request, even if the meta block has no type", () => {
+        const content = `meta {
+  name: request
+}
+
+script:grpc:before-call-start {
+  const a = 1;
+}
+`;
+
+        expect(maskBruFileContent(content)).toMatch(
+            /;\$gP=async\([\s\S]*\bbru,req,res\)=>\{/,
+        );
+    });
+
+    it("keeps the code of an unclosed block after other code blocks", () => {
+        const content = `tests {
+  const a = 1;
+}
+
+script:pre-request {
+  const b = 2;
+`;
+
+        const maskedContent = maskBruFileContent(content);
+
+        expect(maskedContent).toContain("\n  const a = 1;\n}");
+        expect(maskedContent).toContain("\n  const b = 2;\n\n}");
+    });
+
+    it("keeps the code of all code blocks with the same name", () => {
+        const content = `tests {
+  const a = 1;
+}
+
+tests {
+  const b = 2;
+}
+`;
+
+        const maskedContent = maskBruFileContent(content);
+
+        expect(maskedContent).toContain("const a = 1;");
+        expect(maskedContent).toContain("const b = 2;");
+    });
+
+    it("ends a code block at the first line that only consists of the closing bracket", () => {
+        // Like in Bruno, this also applies to lines within a template literal.
+        const content = `tests {
+  const a = \`
+}
+text after the block
+\`;
+}
+`;
+
+        const maskedContent = maskBruFileContent(content);
+
+        expect(maskedContent).toContain("const a = `");
+        expect(maskedContent).not.toContain("text after the block");
+    });
+
+    it("finds code blocks after blocks that cannot be parsed", () => {
+        const content = `headers {
+  this is not a valid header
+}
+
+tests {
+  const a = 1;
+}
+`;
+
+        expect(maskBruFileContent(content)).toContain("\n  const a = 1;\n}");
+    });
+
     it("returns only whitespace for files without code blocks", () => {
         const content = `meta {
   name: request

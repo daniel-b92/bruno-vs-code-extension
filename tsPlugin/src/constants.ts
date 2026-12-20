@@ -1,18 +1,13 @@
 import { basename } from "path";
+import { InbuiltFunctionName } from "@global_shared";
 
+/**
+ * The formats of collections as they are passed to the plugin by the VS Code extension (see `PluginConfig`).
+ * This is not the same as `CollectionFormat` in the shared folder of the extension, which has different values.
+ */
 export enum CollectionFormat {
     Bru = "bru",
     Yaml = "yaml",
-}
-
-export enum CodeBlockName {
-    Tests = "tests",
-    PreRequestScript = "script:pre-request",
-    PostResponseScript = "script:post-response",
-    GrpcBeforeCallStartScript = "script:grpc:before-call-start",
-    GrpcBeforeMessageSendScript = "script:grpc:before-message-send",
-    GrpcAfterMessageReceiveScript = "script:grpc:after-message-receive",
-    GrpcAfterCallEndScript = "script:grpc:after-call-end",
 }
 
 /**
@@ -58,48 +53,8 @@ export function getNamesForInbuiltRuntimeVarsAndFunctions() {
 }
 
 /**
- * Same as `ScriptType` for Yaml files in the shared folder of the extension.
- */
-export enum ScriptType {
-    BeforeRequest = "before-request",
-    AfterResponse = "after-response",
-    Tests = "tests",
-}
-
-/**
- * Only the type that is relevant for the plugin.
- * Same as `FileInfoType` for Yaml files in the shared folder of the extension.
- */
-export enum FileInfoType {
-    Grpc = "grpc",
-}
-
-/**
- * Same as `InbuiltFunctionName` in the shared folder of the extension.
  * The first parameter of these functions is the name of a variable, for which the extension provides hovers and completions itself.
  */
 export function getNamesForInbuiltFunctionsWithVariableName() {
-    return [
-        "getGlobalEnvVar",
-        "hasGlobalEnvVar",
-        "setGlobalEnvVar",
-        "deleteGlobalEnvVar",
-        "getEnvVar",
-        "hasEnvVar",
-        "setEnvVar",
-        "deleteEnvVar",
-        "getVar",
-        "hasVar",
-        "setVar",
-        "deleteVar",
-        "getRequestVar",
-        "getFolderVar",
-        "getCollectionVar",
-        "hasCollectionVar",
-        "setCollectionVar",
-        "deleteCollectionVar",
-        "getProcessEnv",
-        "getOauth2CredentialVar",
-        "resetOauth2Credential",
-    ];
+    return Object.values(InbuiltFunctionName) as string[];
 }

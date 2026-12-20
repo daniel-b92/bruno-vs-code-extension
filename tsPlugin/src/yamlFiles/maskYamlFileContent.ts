@@ -1,8 +1,14 @@
-import { basename } from "path";
-import { Document, isMap, isScalar, isSeq, parseDocument, Scalar } from "yaml";
+import { parseDocument } from "yaml";
+import {
+    FileInfoType,
+    RequestFileBlockName,
+    ScriptType,
+    TextDocumentHelper,
+    getItemTypeOfYamlCollectionFile,
+    getScriptBlocksFromYamlFile,
+} from "@global_shared";
 import { isLineBreak, maskContent } from "../codeBlocks/maskContent";
 import { wrapCodeBlock } from "../codeBlocks/wrapCodeBlock";
-import { CodeBlockName, FileInfoType, ScriptType } from "../constants";
 
 /**
  * Returns the content of a Yaml file from a Bruno collection the way it should be seen by the Typescript server.
@@ -85,107 +91,51 @@ export function maskYamlFileContent(fileContent: string) {
 /**
  * Scripts are defined in `runtime.scripts` for request files and in `request.scripts` for folder and collection settings files.
  *
- * The same scripts are returned as by `getScriptBlocksFromYamlFile` in the shared folder of the extension:
+ * The scripts are determined by `getScriptBlocksFromYamlFile` from the shared folder of the extension:
  * Only scripts with a valid type that are defined as literal block scalars (`code: |`) are included.
  * For all other scalar styles, the raw text in the file is not equal to the code (e.g. due to quotes or line folding).
+ *
+ * The request type is defined in `info.type` of request files. Folder and collection settings files are not specific to a request type.
  */
 export function getScriptContentRanges(fileName: string, fileContent: string) {
     return parseScripts(fileName, fileContent).scripts;
 }
 
-/**
- * The request type is defined in `info.type` of request files. Folder and collection settings files are not specific to a request type.
- */
 function parseScripts(fileName: string, fileContent: string) {
-    const document = parseDocument(fileContent);
-    const scripts = document.getIn(
-        isSettingsFile(fileName, document)
-            ? ["request", "scripts"]
-            : ["runtime", "scripts"],
-        true,
+    const docHelper = new TextDocumentHelper(fileContent);
+    // Syntax errors are expected while the file is being edited and must not hide the other scripts.
+    const parsedDocument = parseDocument(fileContent);
+    const { requestType, blocks } = getScriptBlocksFromYamlFile(
+        docHelper,
+        getItemTypeOfYamlCollectionFile(fileName, fileContent, parsedDocument),
+        {
+            continueOnSyntaxErrors: true,
+            skipOtherSections: true,
+            parsedDocument,
+        },
     );
 
-    const parsedScripts = (isSeq(scripts) ? scripts.items : [])
-        .flatMap((script) => {
-            if (!isMap(script)) {
-                return [];
-            }
-
-            const scriptType = script.get("type");
-
-            if (!isValidScriptType(scriptType)) {
-                return [];
-            }
-
-            const code = script.get("code", true);
-
-            if (
-                !isScalar(code) ||
-                code.type != Scalar.BLOCK_LITERAL ||
-                !code.range
-            ) {
-                return [];
-            }
-
-            const [headerStart, valueEnd] = code.range;
-            const range = getContentRangeForBlockScalar(
-                fileContent,
-                headerStart,
-                valueEnd,
-            );
-
-            return range ? [{ ...range, scriptType }] : [];
-        })
-        .sort(({ start: start1 }, { start: start2 }) => start1 - start2);
-
     return {
-        isGrpcRequest: document.getIn(["info", "type"]) == FileInfoType.Grpc,
-        scripts: parsedScripts,
+        isGrpcRequest: requestType == FileInfoType.Grpc,
+        scripts: blocks
+            .map(({ scriptType, contentRange }) => ({
+                scriptType,
+                start: docHelper.getOffsetForPosition(contentRange.start),
+                end: docHelper.getOffsetForPosition(contentRange.end),
+            }))
+            .sort(({ start: start1 }, { start: start2 }) => start1 - start2),
     };
-}
-
-/**
- * Folder settings files are always named `folder.yml`.
- * The collection settings file is the only file that defines the top-level key `opencollection`.
- */
-function isSettingsFile(fileName: string, document: Document) {
-    return basename(fileName) == "folder.yml" || document.has("opencollection");
-}
-
-function isValidScriptType(type: unknown): type is ScriptType {
-    return (Object.values(ScriptType) as unknown[]).includes(type);
 }
 
 function mapScriptTypeToBlockName(type: ScriptType) {
     switch (type) {
         case ScriptType.BeforeRequest:
-            return CodeBlockName.PreRequestScript;
+            return RequestFileBlockName.PreRequestScript;
         case ScriptType.AfterResponse:
-            return CodeBlockName.PostResponseScript;
+            return RequestFileBlockName.PostResponseScript;
         case ScriptType.Tests:
-            return CodeBlockName.Tests;
+            return RequestFileBlockName.Tests;
     }
-}
-
-/**
- * The range of a block scalar node starts with the header (e.g. `|-`), which is followed by the content on the next lines.
- */
-function getContentRangeForBlockScalar(
-    fileContent: string,
-    headerStart: number,
-    valueEnd: number,
-) {
-    const lineBreakAfterHeader = /\r\n|\r|\n|\u2028|\u2029/g;
-    lineBreakAfterHeader.lastIndex = headerStart;
-    const match = lineBreakAfterHeader.exec(fileContent);
-
-    if (!match) {
-        return undefined;
-    }
-
-    const start = match.index + match[0].length;
-
-    return start < valueEnd ? { start, end: valueEnd } : undefined;
 }
 
 function findLastIndexWithoutLineBreak(

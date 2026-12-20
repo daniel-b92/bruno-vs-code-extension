@@ -116,6 +116,99 @@ request:
             }),
         ]);
     });
+
+    describe("with the option `skipOtherSections`", () => {
+        const requestFile = `info:
+  name: test
+  type: grpc
+grpc:
+  url: localhost:50051
+  headers:
+    - name: [unclosed
+runtime:
+  variables:
+    - name: a
+      value: 1
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("a", 1);
+    - type: unknown
+      code: |-
+        ignored();
+    - type: tests
+      code: "not a literal block scalar"
+    - type: tests
+      code: |
+        test("x", () => {});
+`;
+        const settingsFile = `info:
+  name: folder
+  type: folder
+request:
+  headers:
+    - name: a
+      value: b
+  scripts:
+    - type: after-response
+      code: |-
+        console.log(res.status);
+`;
+
+        it.each([
+            { itemType: BrunoFileType.RequestFile, content: requestFile },
+            {
+                itemType: BrunoFileType.FolderSettingsFile,
+                content: settingsFile,
+            },
+            {
+                itemType: BrunoFileType.CollectionSettingsFile,
+                content: settingsFile,
+            },
+            { itemType: BrunoFileType.AppFile, content: requestFile },
+            { itemType: BrunoFileType.RequestFile, content: "" },
+            { itemType: BrunoFileType.RequestFile, content: "runtime: 1\n" },
+            {
+                itemType: BrunoFileType.RequestFile,
+                content: "runtime:\n  scripts: not a sequence\n",
+            },
+        ])("returns the same blocks for $itemType", ({ itemType, content }) => {
+            expect(
+                getBlocks(content, itemType, {
+                    continueOnSyntaxErrors: true,
+                    skipOtherSections: true,
+                }),
+            ).toEqual(
+                getBlocks(content, itemType, {
+                    continueOnSyntaxErrors: true,
+                }),
+            );
+        });
+
+        it("returns the request type and the scripts of a request file", () => {
+            const { requestType, blocks } = getBlocks(
+                requestFile,
+                BrunoFileType.RequestFile,
+                { continueOnSyntaxErrors: true, skipOtherSections: true },
+            );
+
+            expect(requestType).toBe(FileInfoType.Grpc);
+            expect(blocks.map(({ name }) => name)).toEqual([
+                "scripts[0]:before-request",
+                "scripts[3]:tests",
+            ]);
+        });
+
+        it("returns no blocks for a file with syntax errors unless they are ignored", () => {
+            const content = "runtime:\n  scripts: [\n";
+
+            expect(
+                getBlocks(content, BrunoFileType.RequestFile, {
+                    skipOtherSections: true,
+                }).blocks,
+            ).toEqual([]);
+        });
+    });
 });
 
 function getBlocks(

@@ -1,6 +1,6 @@
 import { dirname } from "path";
 import * as ts from "typescript/lib/tsserverlibrary";
-import init = require("../index");
+import init from "../index";
 import { PluginConfig } from "../pluginConfiguration";
 
 export const helperModule = `function helper() {

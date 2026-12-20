@@ -3,7 +3,7 @@
     "version": "5.0.7",
     "main": "./out/index.js",
     "scripts": {
-        "compile": "tsc --project tsconfig.json"
+        "compile": "webpack --mode production"
     },
     "author": "zentryc5t",
     "license": "MIT",
