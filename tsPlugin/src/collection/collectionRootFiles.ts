@@ -7,19 +7,13 @@ import {
 } from "@global_shared";
 import { CollectionFormat } from "../constants";
 
-const rootFileNames = {
-    [CollectionFormat.Bru]: getCollectionRootFileName(
-        CollectionFormatInExtension.Bru,
-    ),
-    [CollectionFormat.Yaml]: getCollectionRootFileName(
-        CollectionFormatInExtension.Yaml,
-    ),
+const formatsInExtension = {
+    [CollectionFormat.Bru]: CollectionFormatInExtension.Bru,
+    [CollectionFormat.Yaml]: CollectionFormatInExtension.Yaml,
 };
 
 export function isCollectionRootFileName(fileName: string) {
-    const name = basename(fileName);
-
-    return Object.values(rootFileNames).includes(name);
+    return getFormatForRootFileName(fileName) != undefined;
 }
 
 /**
@@ -45,18 +39,19 @@ export function getFormatOfCollectionRootFile(
         return undefined;
     }
 
-    const format =
-        basename(fileName) == rootFileNames[CollectionFormat.Bru]
-            ? CollectionFormat.Bru
-            : CollectionFormat.Yaml;
+    const format = getFormatForRootFileName(fileName);
 
-    return isCollectionRootFileContent(content, mapToFormatInExtension(format))
+    return format &&
+        isCollectionRootFileContent(content, formatsInExtension[format])
         ? format
         : undefined;
 }
 
-function mapToFormatInExtension(format: CollectionFormat) {
-    return format == CollectionFormat.Bru
-        ? CollectionFormatInExtension.Bru
-        : CollectionFormatInExtension.Yaml;
+function getFormatForRootFileName(fileName: string) {
+    const name = basename(fileName);
+
+    return Object.values(CollectionFormat).find(
+        (format) =>
+            getCollectionRootFileName(formatsInExtension[format]) == name,
+    );
 }

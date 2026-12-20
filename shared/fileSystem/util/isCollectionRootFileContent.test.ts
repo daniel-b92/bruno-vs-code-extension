@@ -22,6 +22,8 @@ describe("isCollectionRootFileContent", () => {
         ["opencollection: 1.0.0\ninfo:\n  name: a\n", true],
         ["info:\n  name: a\nopencollection: 1.0.0\n", true],
         ["opencollection:\n", true],
+        [`"opencollection": 1.0.0\n`, true],
+        ["- opencollection: 1.0.0\n", false],
         ["info:\n  name: a\n  type: http\n", false],
         ["info:\n  opencollection: 1.0.0\n", false],
         ["name: env\nvariables: []\n", false],

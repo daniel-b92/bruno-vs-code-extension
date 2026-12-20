@@ -3,7 +3,22 @@ import {
     BrunoFileType,
     CollectionFormat,
     doesFileNameMatchFolderSettingsFileName,
+    TopLevelCollectionSettingsProperty,
 } from "../../..";
+
+/**
+ * Checks whether a Yaml file defines the top-level key `opencollection`, which only the collection settings file (and therefore the root file of a collection) does.
+ * Request, folder and environment files can be named `opencollection.yml` as well, but don't define it.
+ */
+export function definesCollectionSettings(
+    text: string,
+    /** If defined, it is used instead of parsing the text again. It needs to be the parsed text. */
+    parsedDocument?: Document,
+) {
+    return (parsedDocument ?? parseDocument(text)).has(
+        TopLevelCollectionSettingsProperty.OpenCollection,
+    );
+}
 
 /**
  * Determines the type of a Yaml file in a collection only from its name and its content, so no information about the collection is needed.
@@ -26,7 +41,7 @@ export function getItemTypeOfYamlCollectionFile(
         return BrunoFileType.FolderSettingsFile;
     }
 
-    return (parsedDocument ?? parseDocument(text)).has("opencollection")
+    return definesCollectionSettings(text, parsedDocument)
         ? BrunoFileType.CollectionSettingsFile
         : BrunoFileType.RequestFile;
 }
