@@ -159,4 +159,4 @@ function isPluginConfig(config: object): config is Partial<PluginConfig> {
     return "additionalContextRoots" in config || "collectionFormats" in config;
 }
 
-export = init;
+export default init;

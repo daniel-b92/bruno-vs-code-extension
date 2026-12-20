@@ -1,16 +1,19 @@
 import { basename } from "path";
 import type * as ts from "typescript/lib/tsserverlibrary";
+import {
+    CollectionFormat as CollectionFormatInExtension,
+    getCollectionRootFileName,
+    isCollectionRootFileContent,
+} from "@global_shared";
 import { CollectionFormat } from "../constants";
 
-const bruCollectionRootFileName = "bruno.json";
-const yamlCollectionRootFileName = "opencollection.yml";
+const formatsInExtension = {
+    [CollectionFormat.Bru]: CollectionFormatInExtension.Bru,
+    [CollectionFormat.Yaml]: CollectionFormatInExtension.Yaml,
+};
 
 export function isCollectionRootFileName(fileName: string) {
-    const name = basename(fileName);
-
-    return (
-        name == bruCollectionRootFileName || name == yamlCollectionRootFileName
-    );
+    return getFormatForRootFileName(fileName) != undefined;
 }
 
 /**
@@ -36,32 +39,19 @@ export function getFormatOfCollectionRootFile(
         return undefined;
     }
 
-    if (basename(fileName) == bruCollectionRootFileName) {
-        return isBrunoJsonForCollection(content)
-            ? CollectionFormat.Bru
-            : undefined;
-    }
+    const format = getFormatForRootFileName(fileName);
 
-    return isOpenCollectionRootFileContent(content)
-        ? CollectionFormat.Yaml
+    return format &&
+        isCollectionRootFileContent(content, formatsInExtension[format])
+        ? format
         : undefined;
 }
 
-function isBrunoJsonForCollection(content: string) {
-    try {
-        const parsedContent = JSON.parse(content) as
-            { type: string } | undefined;
+function getFormatForRootFileName(fileName: string) {
+    const name = basename(fileName);
 
-        return parsedContent && parsedContent.type == "collection";
-    } catch {
-        return false;
-    }
-}
-
-/**
- * Request, folder and environment files can be named `opencollection.yml` as well.
- * Only the actual collection root file defines the top-level key `opencollection`.
- */
-function isOpenCollectionRootFileContent(content: string) {
-    return /^opencollection\s*:/m.test(content);
+    return Object.values(CollectionFormat).find(
+        (format) =>
+            getCollectionRootFileName(formatsInExtension[format]) == name,
+    );
 }

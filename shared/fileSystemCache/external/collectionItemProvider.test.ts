@@ -20,7 +20,11 @@ import {
     NonBrunoSpecificItemType,
     normalizePath,
 } from "../..";
-import { useTemporaryDirectories, waitUntil } from "../../_testingUtils";
+import {
+    minimalBrunoJson,
+    useTemporaryDirectories,
+    waitUntil,
+} from "../../_testingUtils";
 
 const disposables: { dispose: () => void }[] = [];
 
@@ -82,10 +86,11 @@ describe("CollectionItemProvider.refreshCache", () => {
 
     async function createWorkspace() {
         return await createTemporaryDirectory({
-            "bruCollection/bruno.json": "{}",
+            "bruCollection/bruno.json": minimalBrunoJson,
             "bruCollection/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
-            "yamlCollection/opencollection.yml": "info:\n  name: yaml\n",
+            "yamlCollection/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
             "yamlCollection/Folder1/folder.yml":
                 "info:\n  name: Folder1\n  type: folder\n  seq: 2\n",
             "yamlCollection/Folder1/request.yml":
@@ -245,7 +250,7 @@ describe("CollectionItemProvider.ensureCacheIsLoaded", () => {
 
     async function createWorkspace() {
         return await createTemporaryDirectory({
-            "bruCollection/bruno.json": "{}",
+            "bruCollection/bruno.json": minimalBrunoJson,
             "bruCollection/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
         });
@@ -256,7 +261,7 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
     const createTemporaryDirectory = useTemporaryDirectories();
     it("updates the additional context roots when 'bruno.json' of a bru collection is modified", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
         });
@@ -272,6 +277,7 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
         await writeFile(
             rootFilePath,
             JSON.stringify({
+                type: "collection",
                 scripts: { additionalContextRoots: ["./shared"] },
             }),
         );
@@ -292,11 +298,11 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
         const requestContent =
             "meta {\n  name: request\n  type: http\n  seq: 1\n}\n";
         const workspace = await createTemporaryDirectory({
-            "colA/bruno.json": "{}",
+            "colA/bruno.json": minimalBrunoJson,
             "colA/request.bru": requestContent,
-            "colB/bruno.json": "{}",
+            "colB/bruno.json": minimalBrunoJson,
             "colB/request.bru": requestContent,
-            "colC/bruno.json": "{}",
+            "colC/bruno.json": minimalBrunoJson,
             "colC/request.bru": requestContent,
         });
         const provider = createProvider(workspace);
@@ -323,13 +329,13 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
         const requestContent =
             "meta {\n  name: request\n  type: http\n  seq: 1\n}\n";
         const workspace = await createTemporaryDirectory({
-            "colA/bruno.json": "{}",
+            "colA/bruno.json": minimalBrunoJson,
             "colA/request.bru": requestContent,
-            "colB/bruno.json": "{}",
+            "colB/bruno.json": minimalBrunoJson,
             "colB/request.bru": requestContent,
-            "colC/bruno.json": "{}",
+            "colC/bruno.json": minimalBrunoJson,
             "colC/request.bru": requestContent,
-            "colD/bruno.json": "{}",
+            "colD/bruno.json": minimalBrunoJson,
             "colD/request.bru": requestContent,
         });
         const provider = createProvider(workspace);
@@ -362,7 +368,7 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
 
     it("notifies subscribers only when the additional context roots of a collection actually change", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
         });
@@ -374,7 +380,10 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
         provider.subscribeToAdditionalContextRootChanges(callback);
 
         // Modification without a change of the context roots.
-        await writeFile(rootFilePath, JSON.stringify({ name: "collection" }));
+        await writeFile(
+            rootFilePath,
+            JSON.stringify({ type: "collection", name: "collection" }),
+        );
         fileChangedEmitter.post({
             path: rootFilePath,
             changeType: FileChangeType.Modified,
@@ -385,6 +394,7 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
         await writeFile(
             rootFilePath,
             JSON.stringify({
+                type: "collection",
                 scripts: { additionalContextRoots: ["./shared"] },
             }),
         );
@@ -456,7 +466,7 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
 
     it("updates the cached sequence of a bru app file when it is modified", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
             "collection/app.bru":
@@ -490,7 +500,7 @@ describe("CollectionItemProvider: modification of a collection root file", () =>
     it("recognizes a bru file as request file after it was edited from invalid to valid", async () => {
         await expectFileTypeChangeToBeHandled({
             files: {
-                "collection/bruno.json": "{}",
+                "collection/bruno.json": minimalBrunoJson,
                 // A Bru collection is only recognized if it contains at least one valid request file.
                 "collection/other.bru":
                     "meta {\n  name: other\n  type: http\n  seq: 2\n}\n",
@@ -563,7 +573,7 @@ describe("CollectionItemProvider: deletion of a collection root file", () => {
     it("unregisters a bru collection when 'bruno.json' is deleted", async () => {
         await expectCollectionToBeUnregisteredOnRootFileDeletion({
             files: {
-                "collection/bruno.json": "{}",
+                "collection/bruno.json": minimalBrunoJson,
                 "collection/request.bru":
                     "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
             },
@@ -819,7 +829,7 @@ describe("CollectionItemProvider: folder settings files", () => {
 
     function getBruCollectionWithSubfolder() {
         return {
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/sub/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
         };
@@ -831,7 +841,7 @@ describe("CollectionItemProvider: order of the batched notifications", () => {
 
     it("notifies about the deletion of a path before its re-creation", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
         });
@@ -863,10 +873,10 @@ describe("CollectionItemProvider: root information passed to the data provider",
 
     it("flags the root directory and the root file of a bru collection when loading the cache", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
-            "collection/sub/bruno.json": "{}",
+            "collection/sub/bruno.json": minimalBrunoJson,
         });
         const rootInfos = new Map<string, RootInfo>();
         const provider = createProvider(workspace, undefined, {
@@ -892,7 +902,8 @@ describe("CollectionItemProvider: root information passed to the data provider",
 
     it("flags the root directory and the root file of a yaml collection when loading the cache", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/opencollection.yml": "info:\n  name: yaml\n",
+            "collection/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
             "collection/request.yml":
                 "info:\n  name: request\n  type: http\n  seq: 1\n",
         });
@@ -917,7 +928,7 @@ describe("CollectionItemProvider: root information passed to the data provider",
 
     it("does not flag a file with the name of the root file that is created in a subfolder", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
             "collection/sub/placeholder.txt": "",
@@ -930,7 +941,7 @@ describe("CollectionItemProvider: root information passed to the data provider",
         await provider.refreshCache();
 
         const createdPath = join(workspace, "collection", "sub", "bruno.json");
-        await writeFile(createdPath, "{}");
+        await writeFile(createdPath, minimalBrunoJson);
         fileChangedEmitter.post({
             path: createdPath,
             changeType: FileChangeType.Created,
@@ -944,7 +955,8 @@ describe("CollectionItemProvider: root information passed to the data provider",
 
     it("keeps the flags of the root directory when 'opencollection.yml' of a yaml collection is modified", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/opencollection.yml": "info:\n  name: yaml\n",
+            "collection/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
         });
         const rootInfos = new Map<string, RootInfo>();
         const fileChangedEmitter = Evt.create<FileChangedEvent>();
@@ -1005,14 +1017,17 @@ describe("CollectionItemProvider: additional context roots", () => {
             "meta {\n  name: request\n  type: http\n  seq: 1\n}\n";
         const workspace = await createTemporaryDirectory({
             "colA/bruno.json": JSON.stringify({
+                type: "collection",
                 scripts: { additionalContextRoots: ["../shared"] },
             }),
             "colA/request.bru": requestContent,
             "colB/bruno.json": JSON.stringify({
+                type: "collection",
                 scripts: { additionalContextRoots: ["../shared"] },
             }),
             "colB/request.bru": requestContent,
             "colC/bruno.json": JSON.stringify({
+                type: "collection",
                 scripts: { additionalContextRoots: ["../shared-old"] },
             }),
             "colC/request.bru": requestContent,
@@ -1046,7 +1061,7 @@ describe("CollectionItemProvider: '.env' file in the collection root", () => {
 
     it("provides the keys of the file after the initial load", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru": requestContent,
             "collection/.env": "API_URL=http://localhost\nTOKEN=fake\n",
         });
@@ -1068,7 +1083,7 @@ describe("CollectionItemProvider: '.env' file in the collection root", () => {
 
     it("has no file if there is no '.env' file", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru": requestContent,
         });
         const provider = createProvider(workspace);
@@ -1098,7 +1113,7 @@ describe("CollectionItemProvider: '.env' file in the collection root", () => {
 
     it("updates the keys when the file is created, modified and deleted", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru": requestContent,
         });
         const envFilePath = join(workspace, "collection", ".env");
@@ -1133,7 +1148,7 @@ describe("CollectionItemProvider: '.env' file in the collection root", () => {
 
     it("ignores other '.env' files", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/request.bru": requestContent,
             "collection/.env.sample": "SAMPLE=1\n",
             "collection/sub/.env": "NESTED=1\n",
@@ -1588,11 +1603,11 @@ variables:
                 "collections/a",
                 "../outside/b",
             ),
-            "ws/collections/a/bruno.json": "{}",
+            "ws/collections/a/bruno.json": minimalBrunoJson,
             "ws/collections/a/request.bru": requestContent,
             "outside/b/opencollection.yml":
                 "opencollection: 1.0.0\ninfo:\n  name: b\n",
-            "unlisted/bruno.json": "{}",
+            "unlisted/bruno.json": minimalBrunoJson,
             "unlisted/request.bru": requestContent,
             ...files,
         });
@@ -1710,7 +1725,7 @@ describe("CollectionItemProvider.syncPaths", () => {
 
     async function loadCollection() {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/folder/request.bru": getRequestContent(1),
         });
         const provider = createProvider(workspace);

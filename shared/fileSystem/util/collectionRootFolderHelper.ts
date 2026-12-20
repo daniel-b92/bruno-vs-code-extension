@@ -1,17 +1,16 @@
-import { basename, dirname, isAbsolute, join, relative, resolve } from "path";
+import { dirname, isAbsolute, relative, resolve } from "path";
 import {
     CollectionFormat,
     CollectionItem,
     checkIfPathExistsAsync,
     convertToGlobPattern,
     getFileContent,
-    getInfoTypeFromYamlContent,
     getTestFileDescendants,
-    isInFolderForEnvironmentFiles,
     normalizePath,
     getBrunoJsonSection,
     getYamlBrunoExtension,
 } from "../..";
+import { isCollectionRootFileContent } from "./isCollectionRootFileContent";
 import { promisify } from "util";
 import { lstat } from "fs";
 import { glob } from "glob";
@@ -46,15 +45,7 @@ export async function getAllCollectionRootDirectories(
     // Only valid roots can conflict with each other (e.g. a stray `bruno.json` must not hide a Yaml collection).
     const candidates = (
         await getRootCandidates(bruRootFiles, CollectionFormat.Bru)
-    ).concat(
-        await getRootCandidates(
-            yamlRootFiles.filter(
-                (path) =>
-                    !isEnvironmentFileNamedLikeRootFile(path, yamlRootFiles),
-            ),
-            CollectionFormat.Yaml,
-        ),
-    );
+    ).concat(await getRootCandidates(yamlRootFiles, CollectionFormat.Yaml));
     const { conflicts, nonConflicting } = splitByConflicts(
         candidates.map(({ rootFilePath }) => rootFilePath),
     );
@@ -91,22 +82,6 @@ export function isCollectionRootFile(
         isSamePath(
             item.getPath(),
             getCollectionRootFilePath(collectionRootFolder, format),
-        )
-    );
-}
-
-/**
- * An environment named like the root file (`<collection>/environments/opencollection.yml`) is no collection root.
- * A collection that is itself located in a folder named 'environments' is still found, since its parent has no root file.
- */
-function isEnvironmentFileNamedLikeRootFile(
-    path: string,
-    allYamlRootFiles: string[],
-) {
-    return (
-        isInFolderForEnvironmentFiles(path) &&
-        allYamlRootFiles.some((other) =>
-            isSamePath(other, join(dirname(dirname(path)), basename(path))),
         )
     );
 }
@@ -215,6 +190,16 @@ export async function getCollectionRootData(
         return undefined;
     }
 
+    const fileContent = await getFileContent(rootFilePath);
+
+    // A file that is just named like the root file (e.g. an environment or request file) is no collection root.
+    if (
+        fileContent === undefined ||
+        !isCollectionRootFileContent(fileContent, format)
+    ) {
+        return undefined;
+    }
+
     // A stray `bruno.json` (e.g. left over from a migration to Yaml) must not be treated as a Bru collection.
     if (
         format == CollectionFormat.Bru &&
@@ -223,30 +208,14 @@ export async function getCollectionRootData(
         return undefined;
     }
 
-    const fileContent = await getFileContent(rootFilePath);
-
-    if (format == CollectionFormat.Bru) {
-        return {
-            additionalContextRoots: getAdditionalContextRootsFromBrunoJson(
-                rootFilePath,
-                fileContent,
-            ),
-        };
-    }
-
-    // A request, folder or app file that is just named like the root file (`info.type` is only set for those) is no collection root.
-    if (
-        fileContent !== undefined &&
-        getInfoTypeFromYamlContent(fileContent) !== undefined
-    ) {
-        return undefined;
-    }
-
     return {
-        additionalContextRoots: getAdditionalContextRootsFromYaml(
-            rootFilePath,
-            fileContent,
-        ),
+        additionalContextRoots:
+            format == CollectionFormat.Bru
+                ? getAdditionalContextRootsFromBrunoJson(
+                      rootFilePath,
+                      fileContent,
+                  )
+                : getAdditionalContextRootsFromYaml(rootFilePath, fileContent),
     };
 }
 
@@ -267,12 +236,8 @@ async function getRootFilePathIfExists(
 
 function getAdditionalContextRootsFromYaml(
     rootFilePath: string,
-    fileContent: string | undefined,
+    fileContent: string,
 ) {
-    if (fileContent === undefined) {
-        return undefined;
-    }
-
     const roots =
         getYamlBrunoExtension(fileContent)?.scripts?.properties
             .additionalContextRoots?.value;
@@ -282,12 +247,8 @@ function getAdditionalContextRootsFromYaml(
 
 function getAdditionalContextRootsFromBrunoJson(
     brunoJsonFilePath: string,
-    fileContent: string | undefined,
+    fileContent: string,
 ) {
-    if (fileContent === undefined) {
-        return undefined;
-    }
-
     const additionalContextRoots = getBrunoJsonSection(
         fileContent,
         "scripts",

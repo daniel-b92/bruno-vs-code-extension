@@ -267,3 +267,13 @@ export function createCollectionWithTenantAndFolderVariables() {
         root,
     ).collection;
 }
+
+/**
+ * The shortest content of a `bruno.json` that is accepted as the root file of a Bru collection (see `isCollectionRootFileContent`).
+ */
+export const minimalBrunoJson = JSON.stringify({ type: "collection" });
+
+/**
+ * The shortest content of an `opencollection.yml` that is accepted as the root file of a Yaml collection (see `isCollectionRootFileContent`).
+ */
+export const minimalOpenCollectionYml = "opencollection: 1.0.0\n";

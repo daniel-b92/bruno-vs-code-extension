@@ -12,6 +12,7 @@ import {
     normalizePath,
 } from "@global_shared";
 import {
+    minimalBrunoJson,
     useTemporaryDirectories,
     waitUntil,
 } from "@global_shared/_testingUtils";
@@ -169,6 +170,7 @@ describe("CollectionModelPublisher", () => {
         await writeFile(
             rootFile,
             JSON.stringify({
+                type: "collection",
                 scripts: { additionalContextRoots: ["./shared"] },
             }),
         );
@@ -187,7 +189,7 @@ describe("CollectionModelPublisher", () => {
         await publisher.ensureLoaded();
         const newRoot = join(workspace, "added");
         await mkdir(newRoot);
-        await writeFile(join(newRoot, "bruno.json"), "{}");
+        await writeFile(join(newRoot, "bruno.json"), minimalBrunoJson);
         await writeFile(join(newRoot, "request.bru"), getRequestContent(1));
 
         const snapshot = await publisher.refresh();
@@ -213,7 +215,7 @@ describe("CollectionModelPublisher", () => {
 
     async function createPublisher() {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/environments/Dev.bru": "extends: Base\n",
             "collection/folder/folder.bru":
                 "meta {\n  name: folder\n  seq: 2\n}\n",

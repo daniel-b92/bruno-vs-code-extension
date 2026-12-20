@@ -55,7 +55,8 @@
     "scripts": {
         "vscode:prepublish": "npm run package",
         "compile": "cd client && webpack --mode development && cd ../server && webpack --mode development && cd ..",
-        "compileWithLocalTsPlugin": "cd tsPlugin && tsc --project tsconfig.json && mkdir -p ../node_modules/typescript-for-bruno && cp -r ./out/. ../node_modules/typescript-for-bruno && cd ../client && webpack --mode development && cd ../server && webpack --mode development && cd ..",
+        "compile-ts-plugin": "cd tsPlugin && npm run compile && cd ..",
+        "compileWithLocalTsPlugin": "cd tsPlugin && webpack --mode development && mkdir -p ../node_modules/typescript-for-bruno && cp -r ./out/. ../node_modules/typescript-for-bruno && cd ../client && webpack --mode development && cd ../server && webpack --mode development && cd ..",
         "lint": "eslint \"**/*.ts\"",
         "check-lockfiles": "node .github/scripts/checkLockfiles.mjs",
         "check-changelog": "node .github/scripts/checkChangelog.mjs",

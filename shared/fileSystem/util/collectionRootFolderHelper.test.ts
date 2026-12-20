@@ -1,6 +1,10 @@
 import { describe, it, expect } from "@jest/globals";
 import { basename, join } from "path";
-import { absolutePath, useTemporaryDirectories } from "../../_testingUtils";
+import {
+    absolutePath,
+    minimalBrunoJson,
+    useTemporaryDirectories,
+} from "../../_testingUtils";
 import { CollectionFormat } from "../../baseModel/interfaces";
 import { CollectionDirectory } from "../../baseModel/collectionDirectory";
 import { NonBrunoFile } from "../../baseModel/files/nonBrunoFile";
@@ -33,9 +37,10 @@ describe("getAllCollectionRootDirectories", () => {
 
     it("ignores a root that contains another root in a subdirectory", async () => {
         const workspace = await createTemporaryDirectory({
-            "outer/bruno.json": "{}",
+            "outer/bruno.json": minimalBrunoJson,
             "outer/req.bru": bruRequest,
-            "outer/inner/opencollection.yml": "info:\n  name: yaml\n",
+            "outer/inner/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
         });
 
         const { roots, conflicts } = await getAllCollectionRootDirectories([
@@ -55,7 +60,8 @@ describe("getAllCollectionRootDirectories", () => {
 
     it("does not treat an environment named 'opencollection' as a conflicting root file", async () => {
         const workspace = await createTemporaryDirectory({
-            "yamlCollection/opencollection.yml": "info:\n  name: yaml\n",
+            "yamlCollection/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
             "yamlCollection/environments/opencollection.yml": "name: env\n",
         });
 
@@ -69,10 +75,42 @@ describe("getAllCollectionRootDirectories", () => {
         expect(conflicts).toEqual([]);
     });
 
+    it.each([
+        ["a 'bruno.json' without the type 'collection'", "{}"],
+        ["a 'bruno.json' with another type", `{"type": "workspace"}`],
+        ["a 'bruno.json' with invalid JSON", `{"type": "collection"`],
+    ])("does not find a bru collection with %s", async (_, content) => {
+        const workspace = await createTemporaryDirectory({
+            "col/bruno.json": content,
+            "col/req.bru": bruRequest,
+        });
+
+        const { roots, conflicts } = await getAllCollectionRootDirectories([
+            workspace,
+        ]);
+
+        expect(roots).toEqual([]);
+        expect(conflicts).toEqual([]);
+    });
+
+    it("does not find a yaml collection if 'opencollection.yml' does not define the key 'opencollection'", async () => {
+        const workspace = await createTemporaryDirectory({
+            "col/opencollection.yml": "info:\n  name: yaml\n",
+        });
+
+        const { roots, conflicts } = await getAllCollectionRootDirectories([
+            workspace,
+        ]);
+
+        expect(roots).toEqual([]);
+        expect(conflicts).toEqual([]);
+    });
+
     it("does not let a stray 'bruno.json' hide a yaml collection", async () => {
         const workspace = await createTemporaryDirectory({
-            "col/bruno.json": "{}",
-            "col/opencollection.yml": "info:\n  name: yaml\n",
+            "col/bruno.json": minimalBrunoJson,
+            "col/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
         });
 
         const { roots, conflicts } = await getAllCollectionRootDirectories([
@@ -85,7 +123,8 @@ describe("getAllCollectionRootDirectories", () => {
 
     it("finds a yaml collection located in a folder named 'environments'", async () => {
         const workspace = await createTemporaryDirectory({
-            "environments/opencollection.yml": "info:\n  name: yaml\n",
+            "environments/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
         });
 
         const { roots } = await getAllCollectionRootDirectories([workspace]);
@@ -95,9 +134,9 @@ describe("getAllCollectionRootDirectories", () => {
 
     it("detects nested bru collections", async () => {
         const workspace = await createTemporaryDirectory({
-            "outer/bruno.json": "{}",
+            "outer/bruno.json": minimalBrunoJson,
             "outer/req.bru": bruRequest,
-            "outer/inner/bruno.json": "{}",
+            "outer/inner/bruno.json": minimalBrunoJson,
             "outer/inner/req.bru": bruRequest,
         });
 
@@ -113,7 +152,8 @@ describe("getAllCollectionRootDirectories", () => {
 
     it("does not treat a request named 'opencollection' as a nested collection root", async () => {
         const workspace = await createTemporaryDirectory({
-            "api/opencollection.yml": "info:\n  name: api\n",
+            "api/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: api\n",
             "api/users/opencollection.yml":
                 "info:\n  name: users\n  type: http\n  seq: 1\n",
         });
@@ -138,13 +178,15 @@ describe("getAllCollectionRootDirectories", () => {
 
     async function createWorkspace() {
         return await createTemporaryDirectory({
-            "bruCollection/bruno.json": "{}",
+            "bruCollection/bruno.json": minimalBrunoJson,
             "bruCollection/req.bru": bruRequest,
-            "yamlCollection/opencollection.yml": "info:\n  name: yaml\n",
+            "yamlCollection/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
             // When both root files exist in one directory, they conflict with each other.
-            "bothFormats/bruno.json": "{}",
+            "bothFormats/bruno.json": minimalBrunoJson,
             "bothFormats/req.bru": bruRequest,
-            "bothFormats/opencollection.yml": "info:\n  name: both\n",
+            "bothFormats/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: both\n",
         });
     }
 

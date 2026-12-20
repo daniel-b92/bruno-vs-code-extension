@@ -1,7 +1,4 @@
-import {
-    getCodeBlockIndizesForBruFile,
-    isGrpcRequestFile,
-} from "../codeBlocks/bruCodeBlocks";
+import { getCodeBlocksAndRequestTypeForBruFile } from "../codeBlocks/bruCodeBlocks";
 import { maskContent } from "../codeBlocks/maskContent";
 import { wrapCodeBlock } from "../codeBlocks/wrapCodeBlock";
 
@@ -14,10 +11,8 @@ import { wrapCodeBlock } from "../codeBlocks/wrapCodeBlock";
  */
 export function maskBruFileContent(fileContent: string) {
     const maskedCharacters = maskContent(fileContent).split("");
-    const isGrpcRequest = isGrpcRequestFile(fileContent);
-    const codeBlocks = getCodeBlockIndizesForBruFile(fileContent).sort(
-        ({ startIndex: start1 }, { startIndex: start2 }) => start1 - start2,
-    );
+    const { codeBlocks, isGrpcRequest } =
+        getCodeBlocksAndRequestTypeForBruFile(fileContent);
     let firstFreeIndex = 0;
     let suffix = "";
 

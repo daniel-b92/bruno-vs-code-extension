@@ -1,4 +1,4 @@
-import { CodeBlockName } from "../constants";
+import { RequestFileBlockName } from "@global_shared";
 import { getBlockWrapperCandidates } from "./getBlockWrapperCandidates";
 import { isLineBreak } from "./maskContent";
 
@@ -18,7 +18,7 @@ export function wrapCodeBlock(
         firstFreeIndex,
         openingBracketIndex,
     }: {
-        blockName: CodeBlockName;
+        blockName: RequestFileBlockName;
         isGrpcRequest: boolean;
         code: string;
         fileContent: string;

@@ -8,6 +8,7 @@ import {
     normalizePath,
 } from "@global_shared";
 import {
+    minimalBrunoJson,
     useTemporaryDirectories,
     waitUntil,
 } from "@global_shared/_testingUtils";
@@ -85,7 +86,7 @@ describe("CollectionModelMirror connected to CollectionModelPublisher", () => {
 
     async function createConnectedMirror() {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             "collection/environments/Dev.bru": "extends: Base\n",
             "collection/folder/folder.bru":
                 "meta {\n  name: folder\n  seq: 2\n}\n",

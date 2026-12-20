@@ -6,7 +6,10 @@ import {
     Position,
     Range,
 } from "@global_shared";
-import { useTemporaryDirectories } from "@global_shared/_testingUtils";
+import {
+    minimalBrunoJson,
+    useTemporaryDirectories,
+} from "@global_shared/_testingUtils";
 import { join } from "path";
 import { AdditionalCollectionData } from ".";
 import {
@@ -19,7 +22,7 @@ describe("HelpersProvider", () => {
 
     it("reports conflicting collection root files", async () => {
         const workspace = await createTemporaryDirectory({
-            "collection/bruno.json": "{}",
+            "collection/bruno.json": minimalBrunoJson,
             // Without a `.bru` file, the `bruno.json` would be ignored.
             "collection/request.bru":
                 "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",

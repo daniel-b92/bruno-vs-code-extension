@@ -133,6 +133,22 @@ request:
         },
     );
 
+    it("keeps the scripts of a file with syntax errors elsewhere", () => {
+        const content = `info:
+  name: [unclosed
+  type: http
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test();
+`;
+
+        expect(maskYamlCollectionFileContent("request.yml", content)).toContain(
+            "        test();",
+        );
+    });
+
     it("keeps line breaks of all kinds", () => {
         const content =
             "runtime:\r\n  scripts:\r\n    - type: tests\r\n      code: |-\r\n        test();\r\n";

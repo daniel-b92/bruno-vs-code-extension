@@ -1,79 +1,57 @@
-import type * as ts from "typescript/lib/tsserverlibrary";
-import { getTypescript } from "../typescriptModule";
-import { CodeBlockName } from "../constants";
+import {
+    BruCodeBlockBounds,
+    RequestFileBlockName,
+    TextDocumentHelper,
+    getCodeBlockBoundsFromBruFile,
+    isGrpcRequestInBruFile,
+} from "@global_shared";
 
-export function getCodeBlockIndizesForBruFile(fileContent: string) {
-    const indizes: {
-        blockName: CodeBlockName;
-        startIndex: number;
-        endIndex: number;
-    }[] = [];
-
-    for (const blockName of Object.values(CodeBlockName)) {
-        const indizesForBlock = getCodeBlockStartAndEndIndex(
-            fileContent,
-            blockName,
-        );
-
-        if (indizesForBlock) {
-            indizes.push({ blockName, ...indizesForBlock });
-        }
-    }
-
-    return indizes;
-}
-
-function getCodeBlockStartAndEndIndex(
-    fullTextContent: string,
-    blockName: CodeBlockName,
-) {
-    const openingBracketChar = "{";
-
-    const startPattern = new RegExp(
-        `^\\s*${blockName}\\s*${openingBracketChar}\\s*$`,
-        "m",
-    );
-    const startMatches = startPattern.exec(fullTextContent);
-
-    if (!startMatches || startMatches.length == 0) {
-        return undefined;
-    }
-
-    const blockStartIndex = startMatches.index;
-    const remainingDoc = fullTextContent.substring(blockStartIndex);
-
-    const sourceFile = getTypescript().createSourceFile(
-        "test.js",
-        remainingDoc,
-        getTypescript().ScriptTarget.ES2020,
-    );
-
-    const blockNodeInSubDocument = (sourceFile as ts.Node)
-        .getChildAt(0, sourceFile)
-        .getChildren(sourceFile)
-        .find(({ kind }) => kind == getTypescript().SyntaxKind.Block);
-
-    if (!blockNodeInSubDocument) {
-        throw new Error(
-            `Could not find code block within given subdocument: ${remainingDoc}`,
-        );
-    }
-
-    return {
-        startIndex:
-            blockStartIndex + startMatches[0].indexOf(openingBracketChar) + 1,
-        endIndex: blockStartIndex + blockNodeInSubDocument.end,
-    };
+export interface BruCodeBlockIndizes {
+    blockName: RequestFileBlockName;
+    /** The index directly after the opening bracket. */
+    startIndex: number;
+    /** The index directly after the closing bracket. For blocks without closing bracket, it is the end of the file. */
+    endIndex: number;
 }
 
 /**
- * Only gRPC requests can have gRPC-specific code blocks, but other code blocks (e.g. `tests`) are available for gRPC requests as well.
+ * The blocks are found like for the other features of the extension (see `getCodeBlockBoundsFromBruFile`).
+ * All code blocks are returned, even if several blocks have the same name.
  */
-export function isGrpcRequestFile(fileContent: string) {
-    const metaBlockContent = /^meta\s*\{([\s\S]*?)^\}/m.exec(fileContent)?.[1];
+export function getCodeBlockIndizesForBruFile(fileContent: string) {
+    const docHelper = new TextDocumentHelper(fileContent);
 
-    return (
-        /^\s*type\s*:\s*grpc\s*$/m.test(metaBlockContent ?? "") ||
-        /^\s*script:grpc:[a-z-]+\s*\{\s*$/m.test(fileContent)
+    return mapToIndizes(
+        docHelper,
+        getCodeBlockBoundsFromBruFile(docHelper),
+        fileContent,
     );
+}
+
+/**
+ * Same as `getCodeBlockIndizesForBruFile`, but also determines whether the file is a gRPC request (only they can have gRPC-specific code blocks, but other code blocks like `tests` are available for them as well).
+ * The file only needs to be analyzed once.
+ */
+export function getCodeBlocksAndRequestTypeForBruFile(fileContent: string) {
+    const docHelper = new TextDocumentHelper(fileContent);
+    const bounds = getCodeBlockBoundsFromBruFile(docHelper);
+
+    return {
+        codeBlocks: mapToIndizes(docHelper, bounds, fileContent),
+        isGrpcRequest: isGrpcRequestInBruFile(docHelper, bounds),
+    };
+}
+
+function mapToIndizes(
+    docHelper: TextDocumentHelper,
+    bounds: BruCodeBlockBounds[],
+    fileContent: string,
+): BruCodeBlockIndizes[] {
+    return bounds.map(({ name, openingBracket, closingBracket }) => ({
+        blockName: name as RequestFileBlockName,
+        startIndex: docHelper.getOffsetForPosition(openingBracket) + 1,
+        endIndex: closingBracket
+            ? docHelper.getOffsetForPosition(closingBracket) + 1
+            : fileContent.length,
+    }));
 }

@@ -19,6 +19,7 @@ export * from "./fileSystem/util/isInFolderForEnvironmentFiles";
 export * from "./fileSystem/util/isReservedPath";
 export * from "./fileSystem/util/getTestFileDescendants";
 export * from "./fileSystem/util/collectionRootFolderHelper";
+export * from "./fileSystem/util/isCollectionRootFileContent";
 export * from "./fileSystem/util/getItemType";
 export * from "./fileSystem/util/getMatchingTextContainingPosition";
 export * from "./fileSystem/util/doesFileNameMatchCollectionSettingsFile";
@@ -38,6 +39,7 @@ export * from "./fileSystemCache/external/interfaces";
 
 // file parsing - bru format
 export * from "./fileParsing/external/bruFormat/parseBruFile";
+export * from "./fileParsing/external/bruFormat/getCodeBlockBoundsFromBruFile";
 export * from "./fileParsing/external/shared/getSequenceForFile";
 export * from "./fileParsing/external/bruFormat/getFieldFromMetaBlock";
 export * from "./fileParsing/external/bruFormat/getSequenceFieldFromMetaBlock";
@@ -72,6 +74,7 @@ export * from "./fileParsing/external/yamlFormat/parseYamlEnvironmentFile";
 export * from "./fileParsing/external/yamlFormat/parseYamlWorkspaceFile";
 export * from "./fileParsing/external/yamlFormat/parseInfoFromYamlFile";
 export * from "./fileParsing/external/yamlFormat/getScriptBlocksFromYamlFile";
+export * from "./fileParsing/external/yamlFormat/getItemTypeOfYamlCollectionFile";
 export * from "./fileParsing/external/yamlFormat/getVariableScopeSectionsFromYamlFile";
 export * from "./fileParsing/external/bruFormat/getVariableScopeSectionsFromBlocks";
 export * from "./fileParsing/external/shared/getParsedFileData";

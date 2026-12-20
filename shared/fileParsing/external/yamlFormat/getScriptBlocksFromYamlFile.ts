@@ -1,8 +1,25 @@
+import { YAMLMap, isMap, isScalar, isSeq } from "yaml";
 import { BrunoFileType, ItemType, Range, TextDocumentHelper } from "../../..";
 import { YamlParsingOptions } from "./interfaces";
-import { ParsedScript } from "../../internal/yamlFormat/interfaces";
+import {
+    CommonParsingArgs,
+    ParsedScript,
+} from "../../internal/yamlFormat/interfaces";
+import { parseDocumentIntoYamlMap } from "../../internal/yamlFormat/util/parseDocumentIntoYamlMap";
+import { parseScriptsFromYamlSequence } from "../../internal/yamlFormat/brunoSpecific/parseScriptsFromYamlSequence";
+import {
+    RequestFileRuntimeProperty,
+    TopLevelRequestFileProperty,
+} from "./constants/requestFileConstants";
+import { TopLevelFolderSettingsProperty } from "./constants/folderSettingsFileConstants";
+import { TopLevelCollectionSettingsProperty } from "./constants/collectionSettingsFileConstants";
 import { getBlockScalarContentRange } from "./getBlockScalarContentRange";
-import { FileInfoType, ScriptType } from "./constants/sharedConstants";
+import {
+    FileInfoProperty,
+    FileInfoType,
+    ScriptType,
+    SettingsFileRequestSectionProperty,
+} from "./constants/sharedConstants";
 import { parseCollectionSettingsFile } from "./parseCollectionSettingsFile";
 import { parseFolderSettingsFile } from "./parseFolderSettingsFile";
 import { parseRequestFile } from "./parseRequestFile";
@@ -24,6 +41,12 @@ export interface YamlScriptBlockOptions extends YamlParsingOptions {
      * Their content range starts within the line of the `code` key, so it does not consist of whole lines.
      */
     includeSingleLinePlainScalars?: boolean;
+    /**
+     * If true, only the sections with the scripts and the request type are read. All other sections are neither parsed nor validated.
+     * This is considerably faster for large files (e.g. with many headers), since the whole file does not need to be parsed for every change.
+     * The returned scripts are the same. Only the descriptors of the maps (see `mapDescriptors`) are limited to the ones of the scripts.
+     */
+    skipOtherSections?: boolean;
 }
 
 /**
@@ -35,7 +58,9 @@ export function getScriptBlocksFromYamlFile(
     itemType: ItemType,
     options?: YamlScriptBlockOptions,
 ): { requestType?: FileInfoType; blocks: YamlScriptBlock[] } {
-    const { scripts, requestType } = parseScripts(docHelper, itemType, options);
+    const { scripts, requestType } = options?.skipOtherSections
+        ? parseOnlyScripts(docHelper, itemType, options)
+        : parseScripts(docHelper, itemType, options);
 
     return {
         requestType,
@@ -80,6 +105,75 @@ function parseScripts(
         default:
             return { scripts: [] };
     }
+}
+
+function parseOnlyScripts(
+    docHelper: TextDocumentHelper,
+    itemType: ItemType,
+    options?: YamlParsingOptions,
+): { scripts: ParsedScript[]; requestType?: FileInfoType } {
+    const commonArgs: CommonParsingArgs = {
+        docHelper,
+        fullDocumentRange: docHelper.getTextRange(),
+        mapDescriptors: options?.mapDescriptors,
+        continueOnSyntaxErrors: options?.continueOnSyntaxErrors,
+        parsedDocument: options?.parsedDocument,
+    };
+    const maybeTopLevelMap = parseDocumentIntoYamlMap(commonArgs);
+
+    if ("errors" in maybeTopLevelMap) {
+        return { scripts: [] };
+    }
+
+    const { map } = maybeTopLevelMap;
+    const scriptsSequence = getScriptsSequence(map, itemType);
+
+    return {
+        scripts: scriptsSequence
+            ? (parseScriptsFromYamlSequence(scriptsSequence, commonArgs)
+                  .result ?? [])
+            : [],
+        requestType:
+            itemType == BrunoFileType.RequestFile
+                ? getRequestType(map)
+                : undefined,
+    };
+}
+
+function getScriptsSequence(topLevelMap: YAMLMap, itemType: ItemType) {
+    const [sectionKey, scriptsKey] =
+        itemType == BrunoFileType.RequestFile
+            ? [
+                  TopLevelRequestFileProperty.Runtime,
+                  RequestFileRuntimeProperty.Scripts,
+              ]
+            : itemType == BrunoFileType.FolderSettingsFile
+              ? [
+                    TopLevelFolderSettingsProperty.Request,
+                    SettingsFileRequestSectionProperty.Scripts,
+                ]
+              : itemType == BrunoFileType.CollectionSettingsFile
+                ? [
+                      TopLevelCollectionSettingsProperty.Request,
+                      SettingsFileRequestSectionProperty.Scripts,
+                  ]
+                : [];
+    const section = sectionKey ? topLevelMap.get(sectionKey, true) : undefined;
+    const scripts = isMap(section) ? section.get(scriptsKey, true) : undefined;
+
+    return isSeq(scripts) ? scripts : undefined;
+}
+
+function getRequestType(topLevelMap: YAMLMap) {
+    const info = topLevelMap.get(TopLevelRequestFileProperty.Info, true);
+    const type = isMap(info)
+        ? info.get(FileInfoProperty.Type, true)
+        : undefined;
+
+    return isScalar(type) &&
+        (Object.values(FileInfoType) as unknown[]).includes(type.value)
+        ? (type.value as FileInfoType)
+        : undefined;
 }
 
 function mapToBlock(

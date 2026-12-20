@@ -9,7 +9,7 @@ import {
     removalOptionsForTemporaryDirectories,
     writeFilesSync,
 } from "../../shared/_testingUtils/temporaryDirectoryUtils";
-import init = require("./index");
+import init from "./index";
 
 const waitTimeoutInMs = 10_000;
 // Must exceed the timeout for waiting, so that its error message is shown instead of the generic Jest timeout.
