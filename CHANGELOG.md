@@ -1,3 +1,13 @@
+## [2.5.1] (2026-12-20)
+
+### Fixes / Maintenance
+
+- Show the colors of the Bruno CLI in the output of test runs, so that failed tests, assertions and requests are highlighted in red.
+- Fix loading collections whose environment files contain an empty `vars:secret` block, and accept a trailing comma or blank lines in `vars:secret` blocks without reporting an error.
+- Fix TypeScript features (e.g. completions) in `.bru` files with repeated blocks (e.g. a second `tests` block) or with unbalanced brackets in a previous block.
+- Refresh the collection explorer and the test explorer without restarting the language server, and fix an issue that caused a refresh in one explorer not to update the other one and the TypeScript plugin configuration.
+- Detect collections consistently in all parts of the extension: a `bruno.json` needs the type `collection` and an `opencollection.yml` needs the top-level key `opencollection`. Other files with these names no longer count as collection roots.
+
 ## [2.5.0] (2026-12-13)
 
 ### Features
