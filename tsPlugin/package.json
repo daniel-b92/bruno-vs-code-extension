@@ -1,6 +1,6 @@
 {
     "name": "@zentryc5t/ts-plugin-for-bruno",
-    "version": "5.0.7",
+    "version": "5.0.8",
     "main": "./out/index.js",
     "scripts": {
         "compile": "webpack --mode production"
