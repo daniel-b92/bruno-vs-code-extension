@@ -1,0 +1,1 @@
+- Fix an issue that caused files created while the collections were being loaded (e.g. right after a restart of the language server) to be missing from the collection explorer and the language features. This also applies to the global environments and the `.env` file of Bruno workspaces.

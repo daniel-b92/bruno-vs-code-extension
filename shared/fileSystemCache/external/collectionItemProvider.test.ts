@@ -248,6 +248,43 @@ describe("CollectionItemProvider.ensureCacheIsLoaded", () => {
         expect(calls).toBe(1);
     });
 
+    it("reads the items of a collection only after its watcher is ready, so that files created in between are not missed", async () => {
+        const workspace = await createWorkspace();
+        const collectionWatcher = new CollectionWatcher(
+            Evt.create<FileChangedEvent>(),
+            [workspace],
+        );
+        const startWatching =
+            collectionWatcher.startWatchingCollection.bind(collectionWatcher);
+        let markWatcherAsReady = () => {};
+        const watcherReady = new Promise<void>(
+            (resolve) => (markWatcherAsReady = resolve),
+        );
+        const startWatchingSpy = jest
+            .spyOn(collectionWatcher, "startWatchingCollection")
+            .mockImplementation(async (rootDirectory) => {
+                await startWatching(rootDirectory);
+                await watcherReady;
+            });
+        const provider = createProvider(workspace, undefined, {
+            collectionWatcher,
+        });
+
+        const load = provider.ensureCacheIsLoaded();
+        await waitUntil(() => startWatchingSpy.mock.calls.length > 0);
+        const addedFile = join(workspace, "bruCollection", "added.bru");
+        await writeFile(
+            addedFile,
+            "meta {\n  name: added\n  type: http\n  seq: 2\n}\n",
+        );
+        markWatcherAsReady();
+        await load;
+
+        expect(
+            provider.getRegisteredItemAndCollection(addedFile),
+        ).toBeDefined();
+    });
+
     async function createWorkspace() {
         return await createTemporaryDirectory({
             "bruCollection/bruno.json": minimalBrunoJson,
@@ -1232,6 +1269,48 @@ variables:
         );
     });
 
+    it("reads the files of a Bruno workspace only after its watcher is ready, so that files created in between are not missed", async () => {
+        const folder = await createFolder();
+        const collectionWatcher = new CollectionWatcher(
+            Evt.create<FileChangedEvent>(),
+            [folder],
+        );
+        const startWatching =
+            collectionWatcher.startWatchingBrunoWorkspace.bind(
+                collectionWatcher,
+            );
+        let markWatcherAsReady = () => {};
+        const watcherReady = new Promise<void>(
+            (resolve) => (markWatcherAsReady = resolve),
+        );
+        const startWatchingSpy = jest
+            .spyOn(collectionWatcher, "startWatchingBrunoWorkspace")
+            .mockImplementation(async (rootDirectory, isRelevantPath) => {
+                await startWatching(rootDirectory, isRelevantPath);
+                await watcherReady;
+            });
+        const provider = createProvider(folder, undefined, {
+            collectionWatcher,
+        });
+
+        const load = provider.ensureCacheIsLoaded();
+        await waitUntil(() => startWatchingSpy.mock.calls.length > 0);
+        await mkdir(join(folder, "ws", "environments"));
+        await writeFile(
+            join(folder, "ws", "environments", "dev.yml"),
+            devEnvironmentContent,
+        );
+        markWatcherAsReady();
+        await load;
+
+        expect(
+            getCollection(provider, "a")
+                .getBrunoWorkspace()
+                ?.getEnvironments()
+                .map(({ environmentName }) => environmentName),
+        ).toEqual(["dev"]);
+    });
+
     it("ignores 'workspace.yml' files that are not the file of a Bruno workspace", async () => {
         const folder = await createFolder({
             "other/workspace.yml": "info:\n  name: x\n  type: collection\n",
@@ -1765,11 +1844,12 @@ function createProvider(
         runInitialCacheLoad?: (load: () => Promise<void>) => Promise<void>;
         callback?: AdditionalDataCallback;
         isAdditionalDataOutdated?: () => boolean;
+        collectionWatcher?: CollectionWatcher;
     },
 ) {
-    const collectionWatcher = new CollectionWatcher(fileChangedEmitter, [
-        workspace,
-    ]);
+    const collectionWatcher =
+        options?.collectionWatcher ??
+        new CollectionWatcher(fileChangedEmitter, [workspace]);
     const provider = new CollectionItemProvider<undefined>({
         collectionWatcher,
         workspaceFolders: [workspace],

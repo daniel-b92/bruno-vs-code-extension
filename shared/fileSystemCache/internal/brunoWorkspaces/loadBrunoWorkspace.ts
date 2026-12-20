@@ -11,17 +11,25 @@ import { readProcessEnvFile } from "../readProcessEnvFile";
 import { FoundBrunoWorkspace } from "./findBrunoWorkspaces";
 import { GLOBAL_ENVIRONMENTS_FOLDER_NAME } from "./brunoWorkspacePaths";
 
-/** Creates the Bruno workspace with its global environments and its `.env` file. */
-export async function loadBrunoWorkspace({
+/** Creates the Bruno workspace from its `workspace.yml`, without its global environments and its `.env` file. */
+export function createBrunoWorkspace({
     rootDirectory,
     name,
     collectionPaths,
 }: FoundBrunoWorkspace) {
-    const workspace = new BrunoWorkspace(
+    return new BrunoWorkspace(
         rootDirectory,
         name,
         resolveBrunoWorkspaceCollectionPaths(rootDirectory, collectionPaths),
     );
+}
+
+/**
+ * Reads the global environments and the `.env` file of the Bruno workspace.
+ * Should only be called once the workspace is watched, so that changes in between are not missed.
+ */
+export async function loadBrunoWorkspaceFiles(workspace: BrunoWorkspace) {
+    const rootDirectory = workspace.getRootDirectory();
 
     workspace.setProcessEnvFile(await readProcessEnvFile(rootDirectory));
 
@@ -49,6 +57,4 @@ export async function loadBrunoWorkspace({
             }
         }
     }
-
-    return workspace;
 }

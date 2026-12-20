@@ -42,7 +42,11 @@ export class CollectionWatcher {
         watcher: Watcher;
     }[] = [];
 
-    public startWatchingCollection(rootDirectory: string) {
+    /**
+     * @returns A promise that resolves when the initial scan has finished, i.e. when changes are reliably reported.
+     * Changes during the initial scan are not reported, so the collection should only be read afterwards.
+     */
+    public startWatchingCollection(rootDirectory: string): Promise<void> {
         this.logger?.info(
             `${
                 this.preMessageForLogging
@@ -58,7 +62,7 @@ export class CollectionWatcher {
                     normalizePath(watched) == normalizePath(rootDirectory),
             )
         ) {
-            return;
+            return Promise.resolve();
         }
         const watcher = new Watcher(
             rootDirectory,
@@ -72,6 +76,8 @@ export class CollectionWatcher {
         );
 
         this.watchers.push({ rootDirectory, watcher });
+
+        return waitUntilReadyOrClosed(watcher);
     }
 
     private async handleWatcherEvent(
@@ -189,13 +195,7 @@ export class CollectionWatcher {
 
         this.brunoWorkspaceWatchers.push({ rootDirectory, watcher });
 
-        return new Promise((resolve) => {
-            if (watcher.isReady()) {
-                resolve();
-            } else {
-                watcher.once("ready", () => resolve());
-            }
-        });
+        return waitUntilReadyOrClosed(watcher);
     }
 
     public stopWatchingBrunoWorkspace(rootDirectory: string) {
@@ -258,4 +258,16 @@ export class CollectionWatcher {
             normalizePath(collectionRootDir).includes(normalizePath(folder)),
         );
     }
+}
+
+/** A watcher that is closed during its initial scan never becomes ready, so closing it ends the waiting as well. */
+function waitUntilReadyOrClosed(watcher: Watcher) {
+    return new Promise<void>((resolve) => {
+        if (watcher.isReady() || watcher.isClosed()) {
+            resolve();
+        } else {
+            watcher.once("ready", () => resolve());
+            watcher.once("close", () => resolve());
+        }
+    });
 }

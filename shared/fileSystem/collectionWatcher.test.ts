@@ -18,6 +18,48 @@ afterEach(() => {
     disposables.splice(0).forEach((disposable) => disposable.dispose());
 });
 
+describe("CollectionWatcher.startWatchingCollection", () => {
+    const createTemporaryDirectory = useTemporaryDirectories();
+
+    it("reports a file that is created right after the returned promise resolved", async () => {
+        const folder = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+        });
+        const collectionRoot = join(folder, "collection");
+        const reportedPaths: string[] = [];
+        const watcher = new CollectionWatcher(Evt.create<FileChangedEvent>(), [
+            folder,
+        ]);
+        disposables.push(watcher);
+        watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
+
+        await watcher.startWatchingCollection(collectionRoot);
+        await writeFile(join(collectionRoot, "request.bru"), "meta {}\n");
+
+        const expected = normalizePath(join(collectionRoot, "request.bru"));
+        await waitUntil(
+            () => reportedPaths.some((path) => normalizePath(path) == expected),
+            watcherEventTimeoutInMs,
+        );
+    });
+
+    it("resolves the returned promise if the watcher is stopped before it is ready", async () => {
+        const folder = await createTemporaryDirectory({
+            "collection/bruno.json": "{}",
+        });
+        const collectionRoot = join(folder, "collection");
+        const watcher = new CollectionWatcher(Evt.create<FileChangedEvent>(), [
+            folder,
+        ]);
+        disposables.push(watcher);
+
+        const ready = watcher.startWatchingCollection(collectionRoot);
+        watcher.stopWatchingCollection(collectionRoot);
+
+        await ready;
+    });
+});
+
 describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
     const createTemporaryDirectory = useTemporaryDirectories();
 

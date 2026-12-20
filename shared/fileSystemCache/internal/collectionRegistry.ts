@@ -18,13 +18,17 @@ export class CollectionRegistry<T> {
         );
     }
 
-    public registerCollection(collection: Collection<T>) {
+    /**
+     * @returns A promise that resolves when the watcher reliably reports the changes of the collection.
+     * Its items should only be read from the file system afterwards, so that no change in between gets lost.
+     */
+    public async registerCollection(collection: Collection<T>) {
         if (!this.isCollectionRegistered(collection.getRootDirectory())) {
-            this.collectionWatcher?.startWatchingCollection(
+            this.collections.push(collection);
+
+            await this.collectionWatcher?.startWatchingCollection(
                 collection.getRootDirectory(),
             );
-
-            this.collections.push(collection);
         } else {
             console.warn(
                 `Collection with root directory '${collection.getRootDirectory()}' is already registered. Skipped registering it again.`,

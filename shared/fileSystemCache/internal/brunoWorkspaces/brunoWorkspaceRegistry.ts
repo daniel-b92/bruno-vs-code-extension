@@ -21,7 +21,11 @@ export class BrunoWorkspaceRegistry {
         );
     }
 
-    public registerBrunoWorkspace(workspace: BrunoWorkspace) {
+    /**
+     * @returns A promise that resolves when the watcher reliably reports the changes of the Bruno workspace.
+     * Its files should only be read afterwards, so that no change in between gets lost.
+     */
+    public async registerBrunoWorkspace(workspace: BrunoWorkspace) {
         if (this.isRegistered(workspace.getRootDirectory())) {
             console.warn(
                 `Bruno workspace with root directory '${workspace.getRootDirectory()}' is already registered. Skipped registering it again.`,
@@ -31,12 +35,13 @@ export class BrunoWorkspaceRegistry {
 
         const rootDirectory = workspace.getRootDirectory();
 
-        this.collectionWatcher.startWatchingBrunoWorkspace(
+        // Registered before the watcher is ready, so that the events of the watcher are not ignored.
+        this.brunoWorkspaces.push(workspace);
+        await this.collectionWatcher.startWatchingBrunoWorkspace(
             rootDirectory,
             (path) =>
                 getBrunoWorkspacePathKind(rootDirectory, path) !== undefined,
         );
-        this.brunoWorkspaces.push(workspace);
     }
 
     public unregisterBrunoWorkspace(rootDirectory: string) {
