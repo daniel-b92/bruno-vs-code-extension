@@ -6,6 +6,7 @@ import {
     BrunoRequestFile,
     CollectionFormat,
     CollectionItem,
+    getFileExtensionForFormat,
 } from "@global_shared";
 import {
     createFolderItem,
@@ -78,6 +79,35 @@ describe("renameItem command", () => {
             expect(
                 await readFile(join(directory, enteredName), "utf-8"),
             ).toContain("name: new\n");
+        },
+    );
+
+    it.each([
+        [CollectionFormat.Bru, "v1.brunch"],
+        [CollectionFormat.Yaml, "v1.yml-backup"],
+    ])(
+        "removes only the final extension from the stored name when renaming a request (%s)",
+        async (format, name) => {
+            const extension = getFileExtensionForFormat(format);
+            const originalName = `old${extension}`;
+            const enteredName = `${name}${extension}`;
+            const directory = await createTemporaryDirectory({
+                [originalName]: requestContent(format, "old", 1),
+            });
+            mockInputBox(enteredName);
+            const { context, runCommand, getTreeItem } = setup(directory, [
+                new BrunoRequestFile(join(directory, originalName), 1),
+            ]);
+            const [collection] =
+                context.itemProvider.getRegisteredCollections();
+            jest.spyOn(collection, "getFormat").mockReturnValue(format);
+
+            await runCommand("renameItem", getTreeItem(originalName));
+
+            expect(await readdir(directory)).toEqual([enteredName]);
+            expect(await readFile(join(directory, enteredName), "utf-8")).toBe(
+                requestContent(format, name, 1),
+            );
         },
     );
 

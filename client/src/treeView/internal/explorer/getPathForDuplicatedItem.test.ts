@@ -91,6 +91,35 @@ describe("getPathForDuplicatedItem", () => {
         );
     });
 
+    it.each([
+        [CollectionFormat.Bru, "v1.brunch"],
+        [CollectionFormat.Yaml, "v1.yml-backup"],
+    ])(
+        "adds the copy suffix before the final extension even if it also occurs in the name (%s)",
+        async (format, name) => {
+            mockPrefixSetting(false);
+            const extension = getFileExtensionForFormat(format);
+
+            expect(await duplicateFile(format, [name])).toBe(
+                `${name}_Copy${extension}`,
+            );
+            expect(await duplicateFile(format, [name, `${name}_Copy`])).toBe(
+                `${name}_Copy1${extension}`,
+            );
+        },
+    );
+
+    it("keeps the parent folder when its name contains the file name", async () => {
+        const directory = await createTemporaryDirectory({
+            "request.bru-old/request.bru": "",
+        });
+        const folder = join(directory, "request.bru-old");
+
+        expect(
+            await getPathForDuplicatedItem(join(folder, "request.bru")),
+        ).toBe(join(folder, "request_Copy.bru"));
+    });
+
     it("returns undefined if the original item does not exist", async () => {
         const directory = await createTemporaryDirectory();
 

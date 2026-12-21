@@ -185,11 +185,11 @@ export function registerRenamingCommands(
                         if (isRequestFile) {
                             await replaceItemName(
                                 newPath,
-                                newItemNameWithoutPrefix.replace(
+                                basename(
+                                    newItemNameWithoutPrefix,
                                     getFileExtensionForFormat(
                                         oldCollection.getFormat(),
                                     ),
-                                    "",
                                 ),
                                 oldItem.getItemType(),
                                 oldCollection.getFormat(),

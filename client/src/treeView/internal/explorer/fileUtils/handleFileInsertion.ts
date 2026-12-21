@@ -87,25 +87,17 @@ export async function handleFileInsertion(
     );
 
     if (wasSuccessful && itemType == BrunoFileType.RequestFile) {
+        const extension = getFileExtensionForFormat(format);
         await replaceItemName(
             newPath,
-            getStoredNameForCopiedItem(
-                basename(newPath).replace(
-                    getFileExtensionForFormat(format),
-                    "",
-                ),
-                {
-                    name: basename(
-                        sourceItem.getPath(),
-                        getFileExtensionForFormat(format),
-                    ),
-                    sequence: isCollectionItemWithSequence(sourceItem)
-                        ? sourceItem.getSequence()
-                        : undefined,
-                    // The inserted file still has the content of the source file, which may have been changed since it was copied.
-                    storedName: await getStoredItemNameFromFile(newPath),
-                },
-            ),
+            getStoredNameForCopiedItem(basename(newPath, extension), {
+                name: basename(sourceItem.getPath(), extension),
+                sequence: isCollectionItemWithSequence(sourceItem)
+                    ? sourceItem.getSequence()
+                    : undefined,
+                // The inserted file still has the content of the source file, which may have been changed since it was copied.
+                storedName: await getStoredItemNameFromFile(newPath),
+            }),
             itemType,
             format,
         );

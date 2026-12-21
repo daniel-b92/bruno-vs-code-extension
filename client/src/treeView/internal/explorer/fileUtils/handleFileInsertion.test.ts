@@ -7,11 +7,13 @@ import {
     BrunoRequestFile,
     CollectionFormat,
     CollectionItem,
+    getFileExtensionForFormat,
     NonBrunoFile,
 } from "@global_shared";
 import {
     createCollectionWithEnvironments,
     createItemProviderStub,
+    requestContent,
     useTemporaryDirectories,
 } from "@global_shared/_testingUtils";
 import { TypedCollectionItemProvider } from "@shared";
@@ -140,6 +142,48 @@ describe("handleFileInsertion", () => {
         );
         expect(showErrorMessage).not.toHaveBeenCalled();
     });
+
+    it.each([
+        [CollectionFormat.Bru, "v1.brunch", "v1.brunch"],
+        [CollectionFormat.Bru, "v1.brunch", "v1.brunch_Copy"],
+        [CollectionFormat.Yaml, "v1.yml-backup", "v1.yml-backup"],
+        [CollectionFormat.Yaml, "v1.yml-backup", "v1.yml-backup_Copy"],
+    ])(
+        "removes only the final extension from the stored request name (%s: %s to %s)",
+        async (format, sourceName, targetName) => {
+            mockVsCodeSettings({});
+            const extension = getFileExtensionForFormat(format);
+            const sourceFile = join("source", `${sourceName}${extension}`);
+            const content = requestContent(format, sourceName);
+            const directory = await createTemporaryDirectory({
+                [sourceFile]: content,
+            });
+            const isPaste = sourceName == targetName;
+            const targetPath = join(
+                directory,
+                isPaste ? "" : "source",
+                `${targetName}${extension}`,
+            );
+
+            const result = await handleFileInsertion(
+                new BrunoRequestFile(join(directory, sourceFile)),
+                {
+                    insertionPosition: RequestFileInsertionPositionType.Folder,
+                    newPath: targetPath,
+                },
+                createItemProviderStub<TypedCollectionItemProvider>(
+                    directory,
+                    format,
+                ),
+                isPaste ? content : undefined,
+            );
+
+            expect(result).toBe(true);
+            expect(await readFile(targetPath, "utf-8")).toBe(
+                requestContent(format, targetName),
+            );
+        },
+    );
 
     it.each([
         [true, 10, "copy"],

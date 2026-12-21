@@ -1,0 +1,1 @@
+- Preserve `.bru` and `.yml` within request names when renaming, pasting or duplicating files such as `v1.brunch.bru` in the collection explorer.
