@@ -1,11 +1,14 @@
 import {
     BrunoWorkspace,
+    checkIfPathExistsAsync,
     FileChangeType,
     getFileContent,
     Logger,
     parseYamlWorkspaceFile,
+    WORKSPACE_FILE_NAME,
 } from "../../..";
 import { CollectionRegistry } from "../collectionRegistry";
+import { join } from "path";
 import { collectionItemProviderLogPrefix } from "../collectionItemProviderLogPrefix";
 import { LatestReadTracker } from "../latestReadTracker";
 import { readProcessEnvFile } from "../readProcessEnvFile";
@@ -49,10 +52,7 @@ export class BrunoWorkspaceFileChangeHandler<T> {
         switch (kind) {
             case BrunoWorkspacePathKind.WorkspaceFile:
                 if (isDeletion) {
-                    brunoWorkspaceRegistry.unregisterBrunoWorkspace(
-                        workspace.getRootDirectory(),
-                    );
-                    this.assignBrunoWorkspaces();
+                    this.handleBrunoWorkspaceDeletion(workspace);
                 } else {
                     await this.updateBrunoWorkspaceFile(workspace, path);
                 }
@@ -91,6 +91,31 @@ export class BrunoWorkspaceFileChangeHandler<T> {
                 }
                 break;
         }
+    }
+
+    /**
+     * Reads the `workspace.yml` of a registered Bruno workspace again.
+     * It is first read before the workspace is watched, since it is needed for registering it.
+     * So this should be called once the watcher is ready, to not miss changes in between.
+     */
+    public async reloadWorkspaceFile(workspace: BrunoWorkspace) {
+        const workspaceFilePath = join(
+            workspace.getRootDirectory(),
+            WORKSPACE_FILE_NAME,
+        );
+
+        if (await checkIfPathExistsAsync(workspaceFilePath)) {
+            await this.updateBrunoWorkspaceFile(workspace, workspaceFilePath);
+        } else {
+            this.handleBrunoWorkspaceDeletion(workspace);
+        }
+    }
+
+    private handleBrunoWorkspaceDeletion(workspace: BrunoWorkspace) {
+        this.dependencies.brunoWorkspaceRegistry.unregisterBrunoWorkspace(
+            workspace.getRootDirectory(),
+        );
+        this.assignBrunoWorkspaces();
     }
 
     private async updateBrunoWorkspaceFile(

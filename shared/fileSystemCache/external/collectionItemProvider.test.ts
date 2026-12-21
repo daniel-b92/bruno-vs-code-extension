@@ -294,6 +294,270 @@ describe("CollectionItemProvider.ensureCacheIsLoaded", () => {
     }
 });
 
+describe("CollectionItemProvider: changes of the root data while the watcher gets ready", () => {
+    const createTemporaryDirectory = useTemporaryDirectories();
+    const requestContent =
+        "meta {\n  name: request\n  type: http\n  seq: 1\n}\n";
+
+    it.each<{
+        format: CollectionFormat;
+        files: Record<string, string>;
+        rootFile: string;
+        changedContent: string;
+    }>([
+        {
+            format: CollectionFormat.Bru,
+            files: {
+                "collection/bruno.json": minimalBrunoJson,
+                "collection/request.bru": requestContent,
+            },
+            rootFile: "bruno.json",
+            changedContent: JSON.stringify({
+                type: "collection",
+                scripts: { additionalContextRoots: ["./shared"] },
+            }),
+        },
+        {
+            format: CollectionFormat.Yaml,
+            files: {
+                "collection/opencollection.yml":
+                    "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
+            },
+            rootFile: "opencollection.yml",
+            changedContent: [
+                "opencollection: 1.0.0",
+                "info:",
+                "  name: yaml",
+                "extensions:",
+                "  bruno:",
+                "    scripts:",
+                "      additionalContextRoots:",
+                '        - "./shared"',
+                "",
+            ].join("\n"),
+        },
+    ])(
+        "applies a changed root file of a $format collection",
+        async ({ files, rootFile, changedContent }) => {
+            const workspace = await createTemporaryDirectory(files);
+            const rootDir = join(workspace, "collection");
+
+            const { provider, contextRootsChanged } =
+                await loadWithUnreportedChanges(
+                    workspace,
+                    "startWatchingCollection",
+                    () => writeFile(join(rootDir, rootFile), changedContent),
+                );
+
+            expect(
+                provider
+                    .getRegisteredCollections()[0]
+                    .getAdditionalContextRoots(),
+            ).toEqual([join(rootDir, "shared")]);
+            expect(contextRootsChanged).toHaveBeenCalledTimes(1);
+        },
+    );
+
+    it.each([
+        {
+            change: "created",
+            initial: undefined,
+            updated: "CREATED=1\n",
+            expectedKeys: ["CREATED"],
+        },
+        {
+            change: "modified",
+            initial: "OLD=1\n",
+            updated: "NEW=1\n",
+            expectedKeys: ["NEW"],
+        },
+        {
+            change: "deleted",
+            initial: "OLD=1\n",
+            updated: undefined,
+            expectedKeys: undefined,
+        },
+    ])(
+        "applies a $change '.env' file of a collection",
+        async ({ initial, updated, expectedKeys }) => {
+            const workspace = await createTemporaryDirectory({
+                "collection/bruno.json": minimalBrunoJson,
+                "collection/request.bru": requestContent,
+                ...(initial === undefined
+                    ? {}
+                    : { "collection/.env": initial }),
+            });
+            const envFile = join(workspace, "collection", ".env");
+
+            const { provider } = await loadWithUnreportedChanges(
+                workspace,
+                "startWatchingCollection",
+                () =>
+                    updated === undefined
+                        ? rm(envFile)
+                        : writeFile(envFile, updated),
+            );
+
+            expect(
+                provider
+                    .getRegisteredCollections()[0]
+                    .getProcessEnvFile()
+                    ?.variables.map(({ key }) => key),
+            ).toEqual(expectedKeys);
+        },
+    );
+
+    it("applies created root folder settings of a collection", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": minimalBrunoJson,
+            "collection/request.bru": requestContent,
+        });
+        const rootDir = join(workspace, "collection");
+        const settingsFile = join(rootDir, "collection.bru");
+
+        const { provider, notifications } = await loadWithUnreportedChanges(
+            workspace,
+            "startWatchingCollection",
+            () =>
+                writeFile(settingsFile, "vars:pre-request {\n  added: 1\n}\n"),
+        );
+
+        expect(
+            normalizePath(
+                getRegisteredFolder(
+                    provider,
+                    rootDir,
+                ).getSettingsFilePath() as string,
+            ),
+        ).toBe(normalizePath(settingsFile));
+        expect(notifications.map(({ path }) => normalizePath(path))).toEqual([
+            normalizePath(rootDir),
+        ]);
+    });
+
+    it("does not send notifications if the root data did not change", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": minimalBrunoJson,
+            "collection/collection.bru": "vars:pre-request {\n  a: 1\n}\n",
+            "collection/request.bru": requestContent,
+        });
+
+        const { notifications, contextRootsChanged } =
+            await loadWithUnreportedChanges(
+                workspace,
+                "startWatchingCollection",
+                async () => {},
+            );
+
+        expect(notifications).toEqual([]);
+        expect(contextRootsChanged).not.toHaveBeenCalled();
+    });
+
+    it("unregisters a collection if its root file was deleted", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": minimalBrunoJson,
+            "collection/request.bru": requestContent,
+        });
+
+        const { provider } = await loadWithUnreportedChanges(
+            workspace,
+            "startWatchingCollection",
+            () => rm(join(workspace, "collection", "bruno.json")),
+        );
+
+        expect(provider.getRegisteredCollections()).toEqual([]);
+    });
+
+    it("applies a changed 'workspace.yml' of a Bruno workspace", async () => {
+        const workspace = await createTemporaryDirectory({
+            "workspace.yml": brunoWorkspaceContent("old"),
+            "collection/bruno.json": minimalBrunoJson,
+            "collection/request.bru": requestContent,
+        });
+
+        const { provider } = await loadWithUnreportedChanges(
+            workspace,
+            "startWatchingBrunoWorkspace",
+            () =>
+                writeFile(
+                    join(workspace, "workspace.yml"),
+                    brunoWorkspaceContent("new", "collection"),
+                ),
+        );
+
+        const [brunoWorkspace] = provider.getBrunoWorkspaces();
+        expect(brunoWorkspace.getName()).toBe("new");
+        expect(provider.getRegisteredCollections()[0].getBrunoWorkspace()).toBe(
+            brunoWorkspace,
+        );
+    });
+
+    it("unregisters a Bruno workspace if its 'workspace.yml' was deleted", async () => {
+        const workspace = await createTemporaryDirectory({
+            "workspace.yml": brunoWorkspaceContent("deleted"),
+        });
+
+        const { provider } = await loadWithUnreportedChanges(
+            workspace,
+            "startWatchingBrunoWorkspace",
+            () => rm(join(workspace, "workspace.yml")),
+        );
+
+        expect(provider.getBrunoWorkspaces()).toEqual([]);
+    });
+
+    /**
+     * Loads the cache and applies the changes while the load waits for the watcher.
+     * The watcher is not started, so the changes are not reported, like changes during its initial scan.
+     */
+    async function loadWithUnreportedChanges(
+        workspace: string,
+        watchMethod: "startWatchingCollection" | "startWatchingBrunoWorkspace",
+        applyChanges: () => Promise<unknown>,
+    ) {
+        const collectionWatcher = new CollectionWatcher(
+            Evt.create<FileChangedEvent>(),
+            [workspace],
+        );
+        let markWatcherAsReady = () => {};
+        const watcherReady = new Promise<void>(
+            (resolve) => (markWatcherAsReady = resolve),
+        );
+        const startWatchingSpy = jest
+            .spyOn(collectionWatcher, watchMethod)
+            .mockReturnValue(watcherReady);
+        const provider = createProvider(workspace, undefined, {
+            collectionWatcher,
+        });
+        const notifications = recordNotifications(provider);
+        const contextRootsChanged = jest.fn();
+        provider.subscribeToAdditionalContextRootChanges(contextRootsChanged);
+
+        const load = provider.ensureCacheIsLoaded();
+        await waitUntil(() => startWatchingSpy.mock.calls.length > 0);
+        await applyChanges();
+        markWatcherAsReady();
+        await load;
+        provider.flushPendingNotifications();
+
+        return { provider, notifications, contextRootsChanged };
+    }
+
+    function brunoWorkspaceContent(name: string, collectionPath?: string) {
+        return [
+            "opencollection: 1.0.0",
+            "info:",
+            `  name: ${name}`,
+            "  type: workspace",
+            "collections:",
+            ...(collectionPath
+                ? [`  - name: collection`, `    path: "${collectionPath}"`]
+                : []),
+            "",
+        ].join("\n");
+    }
+});
+
 describe("CollectionItemProvider: modification of a collection root file", () => {
     const createTemporaryDirectory = useTemporaryDirectories();
     it("updates the additional context roots when 'bruno.json' of a bru collection is modified", async () => {

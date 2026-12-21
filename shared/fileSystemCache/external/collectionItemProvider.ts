@@ -261,6 +261,8 @@ export class CollectionItemProvider<T> extends BaseCollectionModel<T> {
             this.options.workspaceFolders,
             this.options.filePathsToIgnore,
             this.options.additionalDataProvider,
+            this.collectionFileChangeHandler,
+            this.brunoWorkspaceFileChangeHandler,
             this.options.logger,
             this.options.onConflictingCollectionRootFiles,
         );
