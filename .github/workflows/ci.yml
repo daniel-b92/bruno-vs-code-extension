@@ -43,6 +43,14 @@ jobs:
             - name: Run tests
               run: npm run test
 
+            # The bundle must only load the packages that are installed together with the plugin.
+            - name: Install TS plugin dependencies
+              run: npm ci
+              working-directory: tsPlugin
+
+            - name: Run tests against the built TS plugin
+              run: npm run test-ts-plugin-bundle
+
             - name: Check changelog entries
               run: npm run check-changelog
 
