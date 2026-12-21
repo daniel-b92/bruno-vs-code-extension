@@ -21,7 +21,8 @@ import { createCollectionDirectoryInstance } from "./createCollectionDirectoryIn
 import { getFileSystemDataPath } from "./fileSystemDataUtils";
 import { getCollectionItemForFile } from "./getCollectionItem";
 import { dirname } from "path";
-import { readProcessEnvFile } from "./readProcessEnvFile";
+import { CollectionFileChangeHandler } from "./collectionFileChangeHandler";
+import { BrunoWorkspaceFileChangeHandler } from "./brunoWorkspaces/brunoWorkspaceFileChangeHandler";
 import { BrunoWorkspaceRegistry } from "./brunoWorkspaces/brunoWorkspaceRegistry";
 import { findBrunoWorkspaces } from "./brunoWorkspaces/findBrunoWorkspaces";
 import {
@@ -36,6 +37,8 @@ export async function registerMissingCollectionsAndTheirItems<T>(
     workspaceFolders: string[],
     filePathsToIgnore: RegExp[],
     additionalDataProvider: AdditionalCollectionDataProvider<T>,
+    collectionFileChangeHandler: CollectionFileChangeHandler<T>,
+    brunoWorkspaceFileChangeHandler: BrunoWorkspaceFileChangeHandler<T>,
     logger?: Logger,
     onConflictingCollectionRootFiles?: (
         conflicts: ConflictingCollectionRootFiles[],
@@ -45,6 +48,7 @@ export async function registerMissingCollectionsAndTheirItems<T>(
         collectionRegistry,
         workspaceFolders,
         additionalDataProvider,
+        collectionFileChangeHandler,
         onConflictingCollectionRootFiles,
     );
 
@@ -74,6 +78,7 @@ export async function registerMissingCollectionsAndTheirItems<T>(
     await registerMissingBrunoWorkspaces(
         brunoWorkspaceRegistry,
         workspaceFolders,
+        brunoWorkspaceFileChangeHandler,
     );
     assignBrunoWorkspacesToCollections(
         collectionRegistry.getRegisteredCollections(),
@@ -82,9 +87,10 @@ export async function registerMissingCollectionsAndTheirItems<T>(
     );
 }
 
-async function registerMissingBrunoWorkspaces(
+async function registerMissingBrunoWorkspaces<T>(
     registry: BrunoWorkspaceRegistry,
     workspaceFolders: string[],
+    fileChangeHandler: BrunoWorkspaceFileChangeHandler<T>,
 ) {
     const found = await findBrunoWorkspaces(workspaceFolders);
 
@@ -93,6 +99,7 @@ async function registerMissingBrunoWorkspaces(
             const workspace = createBrunoWorkspace(foundWorkspace);
             // The files are read afterwards, so changes that happen in between are reported by the watcher.
             await registry.registerBrunoWorkspace(workspace);
+            await fileChangeHandler.reloadWorkspaceFile(workspace);
             await loadBrunoWorkspaceFiles(workspace);
         }
     }
@@ -181,6 +188,7 @@ async function registerAllExistingCollections<T>(
     registry: CollectionRegistry<T>,
     workspaceFolders: string[],
     additionalDataProvider: AdditionalCollectionDataProvider<T>,
+    fileChangeHandler: CollectionFileChangeHandler<T>,
     onConflictingCollectionRootFiles?: (
         conflicts: ConflictingCollectionRootFiles[],
     ) => void,
@@ -233,6 +241,7 @@ async function registerAllExistingCollections<T>(
                     ) {
                         // The items are read afterwards, so changes that happen in between are reported by the watcher.
                         await registry.registerCollection(collection);
+                        await fileChangeHandler.reloadRootData(collection);
                     }
 
                     return collection;
@@ -262,15 +271,10 @@ async function createCollectionInstance<T>(
         format,
     );
 
-    const collection = new Collection(
+    return new Collection(
         rootFolderItem,
         additionalData,
         additionalContextRoots ?? [],
         format,
     );
-    collection.setProcessEnvFile(
-        await readProcessEnvFile(rootFolderItem.getPath()),
-    );
-
-    return collection;
 }

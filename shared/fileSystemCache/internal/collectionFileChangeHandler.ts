@@ -10,6 +10,7 @@ import {
     AdditionalCollectionDataProvider,
     getCollectionRootFilePath,
     getCollectionRootData,
+    checkIfPathExistsAsync,
     getItemType,
     NonBrunoSpecificItemType,
 } from "../..";
@@ -21,6 +22,7 @@ import {
 import { collectionItemProviderLogPrefix } from "./collectionItemProviderLogPrefix";
 import { CollectionRegistry } from "./collectionRegistry";
 import { isModifiedItemOutdated } from "./isModifiedItemOutdated";
+import { LatestReadTracker } from "./latestReadTracker";
 import { NotificationBatcher } from "./notificationBatcher";
 import { ProcessEnvFileUpdater } from "./processEnvFileUpdater";
 
@@ -40,6 +42,45 @@ export class CollectionFileChangeHandler<T> {
     ) {}
 
     private processEnvFileUpdater = new ProcessEnvFileUpdater();
+    private rootFileReadTracker = new LatestReadTracker();
+
+    /**
+     * Reads the root data of a registered collection again, i.e. its root file, its root folder settings and its `.env` file.
+     * The root file and the root folder settings are first read before the collection is watched, since they are needed for registering it.
+     * So this should be called once the watcher is ready, to not miss changes in between.
+     */
+    public async reloadRootData(collection: Collection<T>) {
+        if (
+            !this.dependencies.collectionRegistry
+                .getRegisteredCollections()
+                .includes(collection)
+        ) {
+            return;
+        }
+
+        const rootDirectory = collection.getRootDirectory();
+        const rootFilePath = getCollectionRootFilePath(
+            rootDirectory,
+            collection.getFormat(),
+        );
+
+        if (!(await checkIfPathExistsAsync(rootFilePath))) {
+            this.handleCollectionDeletion(rootDirectory);
+            return;
+        }
+
+        const rootFolderData = collection.getStoredDataForPath(rootDirectory);
+
+        await Promise.all([
+            this.processEnvFileUpdater.updateProcessEnvFile(collection),
+            this.updateAdditionalContextRoots(collection),
+            rootFolderData
+                ? this.handleFolderSettingsUpdate(collection, rootFolderData, {
+                      onlyNotifyIfOutdated: true,
+                  })
+                : undefined,
+        ]);
+    }
 
     /** Paths that don't belong to a registered collection are ignored. */
     public async handleFileChange(
@@ -243,27 +284,7 @@ export class CollectionFileChangeHandler<T> {
         }
 
         if (this.doesPathMatchCollectionRootFile(collectionForItem, itemPath)) {
-            const collectionRootData = await getCollectionRootData(
-                collectionForItem.getRootDirectory(),
-                collectionForItem.getFormat(),
-            );
-
-            if (collectionRootData) {
-                const oldRoots = collectionForItem.getAdditionalContextRoots();
-                const newRoots =
-                    collectionRootData.additionalContextRoots ?? [];
-
-                collectionForItem.setAdditionalContextRoots(newRoots);
-
-                if (
-                    oldRoots.length != newRoots.length ||
-                    oldRoots.some((root, index) => root != newRoots[index])
-                ) {
-                    this.dependencies.onAdditionalContextRootsChanged(
-                        collectionForItem,
-                    );
-                }
-            }
+            await this.updateAdditionalContextRoots(collectionForItem);
 
             // Changes to the additionalContextRoots are not relevant for the subscribers of the item updates. Therefore, no notifications
             // need to be sent for them.
@@ -341,6 +362,41 @@ export class CollectionFileChangeHandler<T> {
         }
     }
 
+    /** Reads the additional context roots from the collection root file. An unreadable or invalid file keeps the last known ones. */
+    private async updateAdditionalContextRoots(collection: Collection<T>) {
+        await this.rootFileReadTracker.readLatest(
+            getCollectionRootFilePath(
+                collection.getRootDirectory(),
+                collection.getFormat(),
+            ),
+            () =>
+                getCollectionRootData(
+                    collection.getRootDirectory(),
+                    collection.getFormat(),
+                ),
+            (collectionRootData) => {
+                if (!collectionRootData) {
+                    return;
+                }
+
+                const oldRoots = collection.getAdditionalContextRoots();
+                const newRoots =
+                    collectionRootData.additionalContextRoots ?? [];
+
+                collection.setAdditionalContextRoots(newRoots);
+
+                if (
+                    oldRoots.length != newRoots.length ||
+                    oldRoots.some((root, index) => root != newRoots[index])
+                ) {
+                    this.dependencies.onAdditionalContextRootsChanged(
+                        collection,
+                    );
+                }
+            },
+        );
+    }
+
     /**
      * The type of some files depends on their content (e.g. a file that was invalid or empty can become a valid request file).
      * If the type of such a file changed, the old item is replaced by a new one.
@@ -386,6 +442,7 @@ export class CollectionFileChangeHandler<T> {
     private async handleFolderSettingsUpdate(
         collection: Collection<T>,
         oldFolderData: CollectionData<T>,
+        { onlyNotifyIfOutdated } = { onlyNotifyIfOutdated: false },
     ) {
         const folderPath = oldFolderData.item.getPath();
 
@@ -401,12 +458,17 @@ export class CollectionFileChangeHandler<T> {
         }
 
         const {
+            isOutdated,
             details: { sequenceOutdated, tagsOutdated, additionalDataOutdated },
         } = isModifiedItemOutdated(
             oldFolderData,
             newCollectionData,
             this.dependencies.additionalDataProvider,
         );
+
+        if (onlyNotifyIfOutdated && !isOutdated) {
+            return;
+        }
 
         this.dependencies.notificationBatcher.add({
             collection,

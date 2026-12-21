@@ -1,0 +1,1 @@
+- Fix an issue that caused changes of a collection's `bruno.json`, `opencollection.yml`, root folder settings or `.env` file, or of a `workspace.yml`, to be missed if they happened while the collections were being loaded.
