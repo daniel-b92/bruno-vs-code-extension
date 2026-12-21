@@ -15,13 +15,14 @@ import { ExplorerCommandContext } from "../treeView/internal/explorer/commands/i
 export function createExplorerCommandContext(
     directory: string,
     items: CollectionItem[],
+    format = CollectionFormat.Bru,
 ) {
     jest.replaceProperty(workspace, "workspaceFolders", [
         { uri: Uri.file(directory), name: "workspace", index: 0 },
     ]);
     const { collection, itemProvider } = createCollectionWithItems<object>(
         items,
-        CollectionFormat.Bru,
+        format,
         [],
         directory,
     );

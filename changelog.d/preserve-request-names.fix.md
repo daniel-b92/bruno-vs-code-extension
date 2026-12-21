@@ -1,0 +1,1 @@
+- Preserve request names containing `.bru` or `.yml` when renaming, pasting or duplicating requests.

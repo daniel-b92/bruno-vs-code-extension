@@ -1,6 +1,6 @@
 import { jest } from "@jest/globals";
 import { commands } from "vscode";
-import { CollectionItem } from "@global_shared";
+import { CollectionFormat, CollectionItem } from "@global_shared";
 import { ExplorerCommandContext } from "../treeView/internal/explorer/commands/interfaces";
 import { createExplorerCommandContext } from "./createExplorerCommandContext";
 
@@ -14,12 +14,14 @@ export function setupExplorerCommands(
     register: (context: ExplorerCommandContext) => unknown,
     directory: string,
     items: CollectionItem[],
+    format = CollectionFormat.Bru,
 ) {
     const registerCommand = jest.spyOn(commands, "registerCommand");
     const executeCommand = jest.spyOn(commands, "executeCommand");
     const { context, getTreeItem } = createExplorerCommandContext(
         directory,
         items,
+        format,
     );
     register(context);
 

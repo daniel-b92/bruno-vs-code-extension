@@ -26,6 +26,24 @@ describe("getPathForDuplicatedItem", () => {
     });
 
     it.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
+        "preserves the name and parent directory when duplicating a request (%s)",
+        async (format) => {
+            const extension = getFileExtensionForFormat(format);
+            const name = `v1${extension}-request`;
+            const fileName = name + extension;
+            const parent = fileName + "-old";
+            const directory = await createTemporaryDirectory({
+                [join(parent, fileName)]: requestContent(format, name),
+            });
+            expect(
+                await getPathForDuplicatedItem(
+                    join(directory, parent, fileName),
+                ),
+            ).toBe(join(directory, parent, `${name}_Copy${extension}`));
+        },
+    );
+
+    it.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
         "does not use names of files that only differ in the prefix (%s)",
         async (format) => {
             mockPrefixSetting(true);

@@ -1,5 +1,5 @@
 import { lstat } from "fs/promises";
-import { basename, extname } from "path";
+import { basename, dirname, extname, join } from "path";
 import { checkIfPathExistsAsync } from "@global_shared";
 
 /**
@@ -47,12 +47,13 @@ function getBasePathForNewItem(
     toAppend: string,
     isDirectory: boolean,
 ) {
-    return isDirectory
-        ? `${path}${toAppend}`
-        : path.replace(
-              basename(path),
-              `${basename(path).replace(extname(path), "")}${toAppend}${extname(
-                  path,
-              )}`,
-          );
+    if (isDirectory) {
+        return path + toAppend;
+    }
+
+    const extension = extname(path);
+    return join(
+        dirname(path),
+        basename(path, extension) + toAppend + extension,
+    );
 }

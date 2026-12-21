@@ -7,11 +7,13 @@ import {
     BrunoRequestFile,
     CollectionFormat,
     CollectionItem,
+    getFileExtensionForFormat,
     NonBrunoFile,
 } from "@global_shared";
 import {
     createCollectionWithEnvironments,
     createItemProviderStub,
+    requestContent,
     useTemporaryDirectories,
 } from "@global_shared/_testingUtils";
 import { TypedCollectionItemProvider } from "@shared";
@@ -25,6 +27,39 @@ describe("handleFileInsertion", () => {
     afterEach(() => {
         jest.restoreAllMocks();
     });
+
+    it.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
+        "preserves the request name when copying it (%s)",
+        async (format) => {
+            const extension = getFileExtensionForFormat(format);
+            const name = `v1${extension}-request`;
+            const fileName = name + extension;
+            const directory = await createTemporaryDirectory({
+                [join("source", fileName)]: requestContent(format, name, 10),
+            });
+            const targetPath = join(directory, fileName);
+            expect(
+                await handleFileInsertion(
+                    new BrunoRequestFile(
+                        join(directory, "source", fileName),
+                        10,
+                    ),
+                    {
+                        insertionPosition:
+                            RequestFileInsertionPositionType.Folder,
+                        newPath: targetPath,
+                    },
+                    createItemProviderStub<TypedCollectionItemProvider>(
+                        directory,
+                        format,
+                    ),
+                ),
+            ).toBe(true);
+            expect(await readFile(targetPath, "utf-8")).toContain(
+                `name: ${name}\n`,
+            );
+        },
+    );
 
     it("does not rename an existing file at the target path when copying the source file failed", async () => {
         const existingContent =
