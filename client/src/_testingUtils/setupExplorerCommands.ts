@@ -20,9 +20,8 @@ export function setupExplorerCommands(
     const executeCommand = jest.spyOn(commands, "executeCommand");
     const { context, getTreeItem } = createExplorerCommandContext(
         directory,
-        CollectionFormat.Bru,
-        items,
         format,
+        items,
     );
     register(context);
 

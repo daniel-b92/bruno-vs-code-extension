@@ -5,6 +5,8 @@ on:
         branches:
             - main
     pull_request:
+    # Runs the checks for the merge queue on the result of merging the pull request into the latest `main`.
+    merge_group:
 
 permissions:
     contents: read
