@@ -1,3 +1,6 @@
+/**
+ * @jest-environment ./src/_testingUtils/builtPluginEnvironment.ts
+ */
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "fs";
 import { tmpdir } from "os";
@@ -9,7 +12,14 @@ import {
     removalOptionsForTemporaryDirectories,
     writeFilesSync,
 } from "../../shared/_testingUtils/temporaryDirectoryUtils";
-import init from "./index";
+import initFromSources from "./index";
+
+// Set by the test environment, see the docblock at the top of this file.
+const init =
+    process.env.TEST_TS_PLUGIN_BUNDLE == "true"
+        ? (globalThis as unknown as { builtPlugin: typeof initFromSources })
+              .builtPlugin
+        : initFromSources;
 
 const waitTimeoutInMs = 10_000;
 // Must exceed the timeout for waiting, so that its error message is shown instead of the generic Jest timeout.
@@ -17,7 +27,8 @@ const asyncTestTimeoutInMs = waitTimeoutInMs + 5_000;
 
 /**
  * Unlike the other tests (which use a language service with a mocked host), these tests use the project service of the Typescript server
- * with the real file system and real file watchers, like VS Code does. The plugin is loaded from the sources, so no build is needed.
+ * with the real file system and real file watchers, like VS Code does. By default, the plugin is loaded from the sources, so no build is needed.
+ * With `npm run test-ts-plugin-bundle`, the built bundle is loaded instead, which is what the Typescript server does in production.
  */
 describe("plugin within the Typescript server", () => {
     let server: TypescriptServer;

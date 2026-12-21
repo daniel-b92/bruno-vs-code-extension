@@ -10,7 +10,7 @@ You need to have `Node.js` (the CI uses version 24) and `npm` installed. Run the
 npm install && cd tsPlugin && npm install && cd ..
 ```
 
-Before opening a pull request, run `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test`. If you added a changelog entry, also run `npm run check-changelog`. These are the same steps as in the `build-and-test` job of the CI. The CI also runs the tests on Windows (`test-windows` job), so they must not depend on the platform (e.g. on `/` as path separator). It also runs the [end-to-end tests](#end-to-end-tests) in a separate job.
+Before opening a pull request, run `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test`. If you added a changelog entry, also run `npm run check-changelog`. For changes that affect the Typescript plugin, also run `npm run compile-ts-plugin` and `npm run test-ts-plugin-bundle`. These are the same steps as in the `build-and-test` job of the CI. The CI also runs the tests on Windows (`test-windows` job), so they must not depend on the platform (e.g. on `/` as path separator). It also runs the [end-to-end tests](#end-to-end-tests) in a separate job.
 
 ## Project structure
 
@@ -34,6 +34,8 @@ Open the repository in VS Code and start one of the launch configurations from [
 The extension writes logs to the output channels `BruAsCode` and `BruAsCode Language Server` (View > Output).
 
 Tests can be run for all projects via `npm run test`, or for a single project via `npm run test-server`, `npm run test-shared`, `npm run test-ts-plugin` or `npm run test-syntaxes`.
+
+The tests of the Typescript plugin import its sources. `npm run test-ts-plugin-bundle` runs the tests with the real Typescript server ([typescriptServer.test.ts](./tsPlugin/src/typescriptServer.test.ts)) against the bundle `tsPlugin/out/index.js` instead, which is the file that is loaded in production. It does not build the bundle, so run `npm run compile-ts-plugin` first. On Windows, run it in WSL, since `cmd` (which npm uses there by default, even within Git Bash) does not support the syntax for setting the environment variable. You can also skip it, since the CI runs it as well.
 
 ### End-to-end tests
 
