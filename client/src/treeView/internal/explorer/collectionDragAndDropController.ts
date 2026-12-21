@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { basename, dirname, resolve } from "path";
 import {
     checkIfPathExistsAsync,
+    isPathEqualOrDescendant,
     isRequestFileOrCollectionDirectory,
 } from "@global_shared";
 import { BrunoTreeItem, TypedCollectionData } from "@shared";
@@ -149,7 +150,7 @@ export class CollectionDragAndDropController implements vscode.TreeDragAndDropCo
             );
             return;
         }
-        if (target.getPath().includes(sourcePath)) {
+        if (isPathEqualOrDescendant(target.getPath(), sourcePath)) {
             vscode.window.showInformationMessage(
                 "Cannot use a descendant item as a target for moving a folder to. Please select a different target folder.",
             );

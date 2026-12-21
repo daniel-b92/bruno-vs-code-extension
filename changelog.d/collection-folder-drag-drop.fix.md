@@ -1,0 +1,1 @@
+- Fix dragging a folder into another folder whose name starts with the same text (e.g. `users` into `users-admin`) in the collection explorer.

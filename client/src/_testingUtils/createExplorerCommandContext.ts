@@ -9,11 +9,12 @@ import { ContextRootItemProvider } from "../treeView/internal/contextRoots/conte
 import { ExplorerCommandContext } from "../treeView/internal/explorer/commands/interfaces";
 
 /**
- * Creates the context of the collection explorer's commands for a Bru collection with the given items.
+ * Creates the context of the collection explorer's commands for a collection with the given items.
  * `getTreeItem` returns the tree item for a path relative to the directory.
  */
 export function createExplorerCommandContext(
     directory: string,
+    format: CollectionFormat,
     items: CollectionItem[],
 ) {
     jest.replaceProperty(workspace, "workspaceFolders", [
@@ -21,7 +22,7 @@ export function createExplorerCommandContext(
     ]);
     const { collection, itemProvider } = createCollectionWithItems<object>(
         items,
-        CollectionFormat.Bru,
+        format,
         [],
         directory,
     );
