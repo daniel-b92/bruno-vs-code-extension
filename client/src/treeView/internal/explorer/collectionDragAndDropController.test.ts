@@ -7,6 +7,7 @@ import {
     CollectionDirectory,
     CollectionFormat,
     CollectionItem,
+    getFileExtensionForFormat,
 } from "@global_shared";
 import {
     createFolderItem,
@@ -27,10 +28,71 @@ import { FolderDropInsertionOption } from "./folderDropInsertionOptionEnum";
 
 describe("CollectionDragAndDropController", () => {
     const createTemporaryDirectory = useTemporaryDirectories();
+    const bru = CollectionFormat.Bru;
 
     afterEach(() => {
         jest.restoreAllMocks();
     });
+
+    describe.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
+        "handleDrop for folders with similar paths (%s)",
+        (format) => {
+            it.each(["users-admin", join("users-admin", "reports")])(
+                "moves users into %s",
+                async (target) => {
+                    const extension = getFileExtensionForFormat(format);
+                    const request = `get-user${extension}`;
+                    const directory = await createTemporaryDirectory({
+                        [join("users", request)]: requestContent(
+                            format,
+                            "get-user",
+                        ),
+                        [join(target, `get-admin${extension}`)]: requestContent(
+                            format,
+                            "get-admin",
+                        ),
+                    });
+                    const { showInformationMessage } = mockDialogsAndSettings();
+                    const { drop } = createDragAndDrop(directory, format, [
+                        new CollectionDirectory(join(directory, "users")),
+                        new CollectionDirectory(join(directory, target)),
+                    ]);
+
+                    await drop("users", target);
+
+                    expect(showInformationMessage).not.toHaveBeenCalled();
+                    expect(await readdir(directory)).not.toContain("users");
+                    expect(
+                        await readdir(join(directory, target, "users")),
+                    ).toContain(request);
+                },
+            );
+
+            it.each(["users", join("users", "reports")])(
+                "rejects moving users into %s",
+                async (target) => {
+                    const directory = await createTemporaryDirectory({
+                        "users/reports/.keep": "",
+                    });
+                    const { applyEdit, showInformationMessage } =
+                        mockDialogsAndSettings();
+                    const { drop } = createDragAndDrop(directory, format, [
+                        new CollectionDirectory(join(directory, "users")),
+                        new CollectionDirectory(
+                            join(directory, "users", "reports"),
+                        ),
+                    ]);
+
+                    await drop("users", target);
+
+                    expect(getShownMessages(showInformationMessage)).toEqual([
+                        expect.stringContaining("Cannot use a descendant item"),
+                    ]);
+                    expect(applyEdit).not.toHaveBeenCalled();
+                },
+            );
+        },
+    );
 
     describe("handleDrop with names that are prefixed with sequences", () => {
         it("offers to overwrite a file with the same name", async () => {
@@ -45,7 +107,7 @@ describe("CollectionDragAndDropController", () => {
             });
             const { showInformationMessage, showErrorMessage } =
                 mockDialogsAndSettings();
-            const { drop } = createDragAndDrop(directory, [
+            const { drop } = createDragAndDrop(directory, bru, [
                 new CollectionDirectory(join(directory, "a")),
                 new CollectionDirectory(join(directory, "b")),
                 new BrunoRequestFile(join(directory, "a", "00010_x.bru"), 10),
@@ -88,7 +150,7 @@ describe("CollectionDragAndDropController", () => {
                 const { showInformationMessage, showErrorMessage } =
                     mockDialogsAndSettings();
                 const target = join(directory, "b");
-                const { drop } = createDragAndDrop(directory, [
+                const { drop } = createDragAndDrop(directory, bru, [
                     new CollectionDirectory(join(directory, "a")),
                     targetSequence === undefined
                         ? new CollectionDirectory(target)
@@ -144,7 +206,7 @@ describe("CollectionDragAndDropController", () => {
             const { applyEdit, showErrorMessage } = mockDialogsAndSettings(
                 FolderDropInsertionOption.InsertBeforeTarget,
             );
-            const { drop } = createDragAndDrop(directory, [
+            const { drop } = createDragAndDrop(directory, bru, [
                 new CollectionDirectory(join(directory, "a")),
                 new CollectionDirectory(join(directory, "b")),
                 ...[
@@ -197,7 +259,7 @@ describe("CollectionDragAndDropController", () => {
                     insertionOption,
                     { prefixNamesWithSequence: false },
                 );
-                const { drop } = createDragAndDrop(directory, [
+                const { drop } = createDragAndDrop(directory, bru, [
                     new CollectionDirectory(join(directory, "a")),
                     new CollectionDirectory(join(directory, "b")),
                     createFolderItem(
@@ -248,7 +310,7 @@ describe("CollectionDragAndDropController", () => {
                 FolderDropInsertionOption.InsertBeforeTarget,
                 { prefixNamesWithSequence: false },
             );
-            const { drop } = createDragAndDrop(directory, [
+            const { drop } = createDragAndDrop(directory, bru, [
                 createFolderItem(
                     join(directory, "orders"),
                     CollectionFormat.Bru,
@@ -301,12 +363,17 @@ function getShownMessages(dialogSpy: { mock: { calls: unknown[][] } }) {
 }
 
 /**
- * Creates a drag and drop controller for a Bru collection with the given items.
+ * Creates a drag and drop controller for a collection with the given items.
  * Returns a function for dragging and dropping one item onto another (all paths are relative to the directory).
  */
-function createDragAndDrop(directory: string, items: CollectionItem[]) {
+function createDragAndDrop(
+    directory: string,
+    format: CollectionFormat,
+    items: CollectionItem[],
+) {
     const { context, getTreeItem } = createExplorerCommandContext(
         directory,
+        format,
         items,
     );
     const controller = new CollectionDragAndDropController(context);
