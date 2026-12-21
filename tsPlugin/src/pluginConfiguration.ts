@@ -82,9 +82,13 @@ export class PluginConfiguration {
 function normalizePath(path: string) {
     const withForwardSlashes = path.replace(/\\/g, "/");
 
-    return withForwardSlashes.length > 1
-        ? withForwardSlashes.replace(/\/+$/, "")
-        : withForwardSlashes;
+    // A loop instead of a regular expression like /\/+$/, which is slow for strings with many slashes.
+    let end = withForwardSlashes.length;
+    while (end > 1 && withForwardSlashes[end - 1] === "/") {
+        end--;
+    }
+
+    return withForwardSlashes.slice(0, end);
 }
 
 function haveSameElements(first: string[], second: string[]) {
