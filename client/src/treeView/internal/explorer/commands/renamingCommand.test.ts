@@ -6,6 +6,7 @@ import {
     BrunoRequestFile,
     CollectionFormat,
     CollectionItem,
+    getFileExtensionForFormat,
 } from "@global_shared";
 import {
     createFolderItem,
@@ -28,6 +29,31 @@ describe("renameItem command", () => {
     afterEach(() => {
         jest.restoreAllMocks();
     });
+
+    it.each([CollectionFormat.Bru, CollectionFormat.Yaml])(
+        "preserves the request name when renaming it (%s)",
+        async (format) => {
+            const extension = getFileExtensionForFormat(format);
+            const originalName = "old" + extension;
+            const name = `v1${extension}-request`;
+            const fileName = name + extension;
+            const directory = await createTemporaryDirectory({
+                [originalName]: requestContent(format, "old", 10),
+            });
+            mockInputBox(fileName);
+            const { runCommand, getTreeItem } = setup(
+                directory,
+                [new BrunoRequestFile(join(directory, originalName), 10)],
+                false,
+                format,
+            );
+            await runCommand("renameItem", getTreeItem(originalName));
+            expect(await readdir(directory)).toEqual([fileName]);
+            expect(
+                await readFile(join(directory, fileName), "utf-8"),
+            ).toContain(`name: ${name}\n`);
+        },
+    );
 
     it.each([
         {
@@ -132,11 +158,17 @@ function setup(
     directory: string,
     items: CollectionItem[],
     prefixNamesWithSequence = false,
+    format = CollectionFormat.Bru,
 ) {
     mockVsCodeSettings({
         "bru-as-code.prefixNamesWithSequence": prefixNamesWithSequence,
     });
     jest.spyOn(workspace, "applyEdit").mockImplementation(applyWorkspaceEdit);
 
-    return setupExplorerCommands(registerRenamingCommands, directory, items);
+    return setupExplorerCommands(
+        registerRenamingCommands,
+        directory,
+        items,
+        format,
+    );
 }

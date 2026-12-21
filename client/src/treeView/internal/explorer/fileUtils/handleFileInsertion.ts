@@ -90,10 +90,7 @@ export async function handleFileInsertion(
         await replaceItemName(
             newPath,
             getStoredNameForCopiedItem(
-                basename(newPath).replace(
-                    getFileExtensionForFormat(format),
-                    "",
-                ),
+                basename(newPath, getFileExtensionForFormat(format)),
                 {
                     name: basename(
                         sourceItem.getPath(),
