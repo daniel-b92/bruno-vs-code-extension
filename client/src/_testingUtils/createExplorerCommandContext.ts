@@ -16,7 +16,6 @@ export function createExplorerCommandContext(
     directory: string,
     format: CollectionFormat,
     items: CollectionItem[],
-    format = CollectionFormat.Bru,
 ) {
     jest.replaceProperty(workspace, "workspaceFolders", [
         { uri: Uri.file(directory), name: "workspace", index: 0 },
