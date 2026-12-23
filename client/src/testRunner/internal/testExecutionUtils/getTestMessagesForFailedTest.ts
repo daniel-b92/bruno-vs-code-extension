@@ -1,10 +1,15 @@
 import { MarkdownString, TestMessage } from "vscode";
+import { ScriptType } from "@global_shared";
 import {
     isFailedCheck,
     ReportedCheck,
     ReportedRequestResult,
 } from "./jsonReportParser";
-import { codeBlock, escapeMarkdown, inlineCode } from "./markdown";
+import { codeBlock, escapeMarkdown, fileLink, inlineCode } from "./markdown";
+import {
+    ScriptErrorSource,
+    ScriptErrorSourceFinder,
+} from "./scriptErrorSources";
 
 type NamedCheck = ReportedCheck & { name: string };
 
@@ -12,7 +17,25 @@ type NamedCheck = ReportedCheck & { name: string };
  * @returns The message describing the failure, followed by one message with a diff for every failed check with an expected and actual value.
  * VS Code shows a diff instead of the message text, so both can't be combined in one message.
  */
-export function getTestMessagesForFailedTest(result: ReportedRequestResult) {
+export function getTestMessagesForFailedTest(
+    result: ReportedRequestResult,
+    findScriptErrorSource: ScriptErrorSourceFinder,
+) {
+    const getSourceSections = (
+        errorMessage: string | undefined,
+        scriptType: ScriptType | undefined,
+    ) => {
+        const source =
+            errorMessage && scriptType
+                ? findScriptErrorSource(
+                      result.test.filename,
+                      errorMessage,
+                      scriptType,
+                  )
+                : undefined;
+
+        return source ? [formatScriptErrorSource(source, scriptType!)] : [];
+    };
     const checks = getNamedChecks(result);
     const failedChecks = checks
         .filter(isFailedCheck)
@@ -22,11 +45,26 @@ export function getTestMessagesForFailedTest(result: ReportedRequestResult) {
 
     const sections = [
         getHeader(result),
-        ...(result.error ? ["### Error", codeBlock(result.error)] : []),
+        // The CLI only reports the errors of pre-request scripts like this. Errors of other scripts are reported as failed checks.
+        ...(result.error
+            ? [
+                  "### Error",
+                  ...getSourceSections(result.error, ScriptType.BeforeRequest),
+                  codeBlock(result.error),
+              ]
+            : []),
         ...(failedChecks.length > 0
             ? [
                   `### Failed (${failedChecks.length})`,
-                  ...failedChecks.map(formatFailedCheck),
+                  ...failedChecks.map((check) =>
+                      formatFailedCheck(
+                          check,
+                          getSourceSections(
+                              check.error,
+                              getTypeOfFailedScript(check),
+                          ),
+                      ),
+                  ),
               ]
             : []),
         ...(passedChecks.length > 0
@@ -104,7 +142,36 @@ function getHeader({ request, response }: ReportedRequestResult) {
         .join(" ");
 }
 
-function formatFailedCheck(check: NamedCheck) {
+function getTypeOfFailedScript({ isScriptError, description }: ReportedCheck) {
+    if (!isScriptError) {
+        return undefined;
+    }
+
+    // The descriptions that the CLI uses for script errors
+    switch (description) {
+        case "Post-Response Script Error":
+            return ScriptType.AfterResponse;
+        case "Test Script Error":
+            return ScriptType.Tests;
+        default:
+            return undefined;
+    }
+}
+
+function formatScriptErrorSource(
+    { level, absolutePath, relativePath, line }: ScriptErrorSource,
+    scriptType: ScriptType,
+) {
+    const scriptName = {
+        [ScriptType.BeforeRequest]: "Pre-request",
+        [ScriptType.AfterResponse]: "Post-response",
+        [ScriptType.Tests]: "Test",
+    }[scriptType];
+
+    return `${scriptName} script of the ${level}: ${fileLink(absolutePath, relativePath, line)}`;
+}
+
+function formatFailedCheck(check: NamedCheck, sourceSections: string[]) {
     const details = [
         check.error,
         hasExpectedValue(check)
@@ -113,9 +180,11 @@ function formatFailedCheck(check: NamedCheck) {
     ].filter(Boolean);
     const title = `**✗ ${escapeMarkdown(check.name)}**`;
 
-    return details.length > 0
-        ? `${title}\n\n${codeBlock(details.join("\n\n"))}`
-        : title;
+    return [
+        title,
+        ...sourceSections,
+        ...(details.length > 0 ? [codeBlock(details.join("\n\n"))] : []),
+    ].join("\n\n");
 }
 
 /**

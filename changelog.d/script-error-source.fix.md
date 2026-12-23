@@ -1,0 +1,1 @@
+- Show in the details of a failed request, which collection, folder or request script has caused a script error, with a link to the script.

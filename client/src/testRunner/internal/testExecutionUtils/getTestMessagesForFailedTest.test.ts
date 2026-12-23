@@ -1,7 +1,11 @@
-import { describe, it, expect } from "@jest/globals";
+import { describe, it, expect, jest } from "@jest/globals";
 import { MarkdownString, TestMessage } from "vscode";
+import { resolve } from "path";
+import { pathToFileURL } from "url";
+import { ScriptType } from "@global_shared";
 import { getTestMessagesForFailedTest } from "./getTestMessagesForFailedTest";
 import { ReportedRequestResult } from "./jsonReportParser";
+import { ScriptErrorSourceFinder } from "./scriptErrorSources";
 
 describe("getTestMessagesForFailedTest", () => {
     it("shows the failed checks before the passed ones, the request and the response", () => {
@@ -144,31 +148,34 @@ describe("getTestMessagesForFailedTest", () => {
     });
 
     it("shows expected and actual values and adds a diff for them", () => {
-        const messages = getTestMessagesForFailedTest({
-            test: { filename: "request.bru" },
-            testResults: [
-                {
-                    status: "fail",
-                    description: "name",
-                    error: "expected undefined to equal 'Ann'",
-                    expected: "Ann",
-                },
-                {
-                    status: "fail",
-                    description: "greeting",
-                    expected: "Hello",
-                    actual: "Hi",
-                },
-                {
-                    status: "fail",
-                    description: "id",
-                    expected: "1",
-                    actual: 1,
-                },
-                // Checks without an expected value, e.g. `to.exist`
-                { status: "fail", description: "exists", actual: null },
-            ],
-        });
+        const messages = getTestMessagesForFailedTest(
+            {
+                test: { filename: "request.bru" },
+                testResults: [
+                    {
+                        status: "fail",
+                        description: "name",
+                        error: "expected undefined to equal 'Ann'",
+                        expected: "Ann",
+                    },
+                    {
+                        status: "fail",
+                        description: "greeting",
+                        expected: "Hello",
+                        actual: "Hi",
+                    },
+                    {
+                        status: "fail",
+                        description: "id",
+                        expected: "1",
+                        actual: 1,
+                    },
+                    // Checks without an expected value, e.g. `to.exist`
+                    { status: "fail", description: "exists", actual: null },
+                ],
+            },
+            () => undefined,
+        );
 
         expect((messages[0].message as MarkdownString).value).toContain(
             "```\nexpected undefined to equal 'Ann'\n\nexpected: \"Ann\"\nactual:   undefined\n```",
@@ -197,6 +204,73 @@ describe("getTestMessagesForFailedTest", () => {
         expect(markdown).toContain("```\nfailed\n```");
     });
 
+    it("links the file of a failed script", () => {
+        const absolutePath = resolve("collection (1)", "folder", "folder.yml");
+        const findScriptErrorSource = jest.fn<ScriptErrorSourceFinder>(() => ({
+            level: "folder",
+            relativePath: "folder/folder.yml",
+            absolutePath,
+            line: 12,
+        }));
+
+        const markdown = getMarkdown(
+            {
+                error: "'foo' is not defined",
+                testResults: [
+                    {
+                        status: "fail",
+                        description: "Test Script Error",
+                        error: "'bar' is not defined",
+                        isScriptError: true,
+                    },
+                ],
+                postResponseTestResults: [
+                    {
+                        status: "fail",
+                        description: "Post-Response Script Error",
+                        error: "'baz' is not defined",
+                        isScriptError: true,
+                    },
+                ],
+            },
+            findScriptErrorSource,
+        );
+
+        const url = pathToFileURL(absolutePath)
+            .toString()
+            .replace("(1)", "%281%29");
+        const link = `[folder/folder\\.yml](${url}#L12)`;
+        expect(markdown).toContain(
+            `### Error\n\nPre-request script of the folder: ${link}\n\n\`\`\`\n'foo' is not defined`,
+        );
+        expect(markdown).toContain(
+            `Error**\n\nTest script of the folder: ${link}\n\n\`\`\`\n'bar' is not defined`,
+        );
+        expect(markdown).toContain(
+            `Post-response script of the folder: ${link}`,
+        );
+        expect(findScriptErrorSource.mock.calls).toEqual([
+            ["request.bru", "'foo' is not defined", ScriptType.BeforeRequest],
+            ["request.bru", "'baz' is not defined", ScriptType.AfterResponse],
+            ["request.bru", "'bar' is not defined", ScriptType.Tests],
+        ]);
+    });
+
+    it("does not search the script of failed checks that are no script errors", () => {
+        const findScriptErrorSource = jest.fn<ScriptErrorSourceFinder>();
+
+        getMarkdown(
+            {
+                testResults: [
+                    { status: "fail", description: "a", error: "failed" },
+                ],
+            },
+            findScriptErrorSource,
+        );
+
+        expect(findScriptErrorSource).not.toHaveBeenCalled();
+    });
+
     it("keeps backticks in the values from ending the code formatting", () => {
         const markdown = getMarkdown({
             request: { url: "http://a.test/`x`" },
@@ -208,11 +282,14 @@ describe("getTestMessagesForFailedTest", () => {
     });
 });
 
-function getMarkdown(reportData: Omit<ReportedRequestResult, "test">) {
-    const [{ message }] = getTestMessagesForFailedTest({
-        test: { filename: "request.bru" },
-        ...reportData,
-    });
+function getMarkdown(
+    reportData: Omit<ReportedRequestResult, "test">,
+    findScriptErrorSource: ScriptErrorSourceFinder = () => undefined,
+) {
+    const [{ message }] = getTestMessagesForFailedTest(
+        { test: { filename: "request.bru" }, ...reportData },
+        findScriptErrorSource,
+    );
 
     return (message as MarkdownString).value;
 }

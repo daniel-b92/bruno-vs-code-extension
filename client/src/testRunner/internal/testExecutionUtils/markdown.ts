@@ -1,3 +1,5 @@
+import { pathToFileURL } from "url";
+
 /** Escapes the text, so that it is shown literally within a line of Markdown. */
 export function escapeMarkdown(text: string) {
     return toSingleLine(text).replace(/[\\`*_{}[\]()<>#+\-.!|~&]/g, "\\$&");
@@ -9,6 +11,16 @@ export function inlineCode(text: string) {
     const padding = content.startsWith("`") || content.endsWith("`") ? " " : "";
 
     return `${delimiter}${padding}${content}${padding}${delimiter}`;
+}
+
+export function fileLink(absolutePath: string, label: string, line?: number) {
+    // Parentheses are not encoded in file URLs, but would end the link.
+    const url = pathToFileURL(absolutePath)
+        .toString()
+        .replace(/\(/g, "%28")
+        .replace(/\)/g, "%29");
+
+    return `[${escapeMarkdown(label)}](${url}${line ? `#L${line}` : ""})`;
 }
 
 export function codeBlock(content: string, language = "") {

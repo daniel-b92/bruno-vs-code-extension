@@ -7,6 +7,7 @@ import {
     getResultsFromJsonReport,
 } from "./jsonReportParser";
 import { getTestMessagesForFailedTest } from "./getTestMessagesForFailedTest";
+import { ScriptErrorSourceFinder } from "./scriptErrorSources";
 
 export function setStatusForDescendantItems(
     testDirectoryItem: vscodeTestItem,
@@ -14,6 +15,7 @@ export function setStatusForDescendantItems(
     collectionRootDirectory: string,
     options: TestRun,
     lineBreakForRunOutput: string,
+    findScriptErrorSource: ScriptErrorSourceFinder,
 ) {
     const results = getResultsFromJsonReport(jsonReportPath);
 
@@ -74,7 +76,10 @@ export function setStatusForDescendantItems(
             // Only log details on failure for failed test file
             options.failed(
                 child,
-                getTestMessagesForFailedTest(maybeTestFailure.result),
+                getTestMessagesForFailedTest(
+                    maybeTestFailure.result,
+                    findScriptErrorSource,
+                ),
             );
         } else {
             // For ancestor test directories only log generic message

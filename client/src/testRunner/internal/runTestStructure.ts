@@ -16,6 +16,7 @@ import { TestRunReportingAndOptionalData } from "./interfaces";
 import { spawnChildProcess } from "./testExecutionUtils/spawnChildProcess";
 import { setStatusForDescendantItems } from "./testExecutionUtils/setStatusForDescendantItems";
 import { getTestMessagesForFailedTest } from "./testExecutionUtils/getTestMessagesForFailedTest";
+import { createScriptErrorSourceFinder } from "./testExecutionUtils/scriptErrorSources";
 
 export async function runTestStructure(
     item: vscodeTestItem,
@@ -106,7 +107,10 @@ export async function runTestStructure(
             resolve(false);
         });
 
+        const stdoutChunks: Buffer[] = [];
+
         childProcess.stdout.on("data", (data) => {
+            stdoutChunks.push(data);
             options.appendOutput(
                 (data.toString() as string).replace(/\n/g, lineBreak),
             );
@@ -123,6 +127,10 @@ export async function runTestStructure(
                 `Child process for test run exited with code ${exitCode}`,
             );
             duration = Date.now() - start;
+            const findScriptErrorSource = createScriptErrorSourceFinder(
+                Buffer.concat(stdoutChunks).toString(),
+                collectionRootDirectory,
+            );
             if (htmlReport?.isConfiguredByUser && existsSync(htmlReport.path)) {
                 options.appendOutput(
                     `HTML report has been saved in file: '${htmlReport.path}'${lineBreak}`,
@@ -146,6 +154,7 @@ export async function runTestStructure(
                         collectionRootDirectory,
                         options,
                         getLineBreakForTestRunOutput(),
+                        findScriptErrorSource,
                     );
                 }
             } else {
@@ -157,6 +166,7 @@ export async function runTestStructure(
                         collectionRootDirectory,
                         options,
                         getLineBreakForTestRunOutput(),
+                        findScriptErrorSource,
                     );
                 } else {
                     const testFilesWithFailures =
@@ -167,6 +177,7 @@ export async function runTestStructure(
                             item,
                             getTestMessagesForFailedTest(
                                 testFilesWithFailures[0],
+                                findScriptErrorSource,
                             ),
                         );
                     }

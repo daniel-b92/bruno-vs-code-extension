@@ -147,6 +147,7 @@ describe("setStatusForDescendantItems", () => {
             root,
             run,
             "\r\n",
+            () => undefined,
         );
 
         return { items, run, statuses: getStatuses(run) };
