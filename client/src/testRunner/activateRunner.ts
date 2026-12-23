@@ -11,12 +11,15 @@ import {
     ProgressLocation,
     ExtensionContext,
     commands,
+    TextDocument,
+    workspace,
 } from "vscode";
 import { startTestRun } from "./internal/startTestRun";
 import { TestRunQueue } from "./internal/testRunQueue";
 import { addTestItemAndAncestorsToTestTree } from "./testTreeUtils/addTestItemAndAncestorsToTestTree";
 import { removeTestItemFromTree } from "./testTreeUtils/removeTestItemFromTree";
 import { findTestItemInTree } from "./testTreeUtils/findTestItemInTree";
+import { keepTestItemRangesUpToDate } from "./testTreeUtils/testItemRange";
 import {
     normalizePath,
     isPathEqualOrDescendant,
@@ -63,6 +66,9 @@ export async function activateRunner(
     );
 
     handleTestTreeUpdates(ctrl, collectionItemProvider, testRunnerDataHelper);
+    context.subscriptions.push(
+        ...keepTestItemRangesUpToDate(ctrl, collectionItemProvider),
+    );
 
     collectionItemProvider.subscribeToUpdates(async (updates) => {
         // Stop watching items that don't exist anymore (the deleted item itself and all of its descendants).
@@ -193,6 +199,30 @@ export async function activateRunner(
             void reloadTestTree();
         }
     });
+
+    /**
+     * The test controls in the editor (e.g. the run icon) need the test item of the file. VS Code does not resolve the
+     * test tree for opened files, so this needs to be done here.
+     */
+    function resolveTestTreeForDocument({ uri }: TextDocument) {
+        if (
+            !hasResolvedTestTree &&
+            uri.scheme == "file" &&
+            collectionItemProvider.isFileRelevantForCollections(uri.fsPath)
+        ) {
+            collectionItemProvider
+                .ensureCacheIsLoaded()
+                .then(resolveTestTree)
+                // Failures are logged by the model.
+                .catch(() => undefined);
+        }
+    }
+
+    context.subscriptions.push(
+        workspace.onDidOpenTextDocument(resolveTestTreeForDocument),
+    );
+    // E.g. editors that are restored on startup.
+    workspace.textDocuments.forEach(resolveTestTreeForDocument);
 
     async function runHandler(
         request: TestRunRequest,

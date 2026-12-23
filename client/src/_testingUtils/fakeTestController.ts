@@ -109,12 +109,15 @@ export function createRequestFileItem(path: string) {
  * Creates a collection with the given items (in addition to the root directory).
  * The test tree only contains the root directory.
  */
-export function createCollectionForTestTree(items: CollectionItem[]) {
+export function createCollectionForTestTree(
+    items: CollectionItem[],
+    format = CollectionFormat.Bru,
+) {
     const collection = new Collection<undefined>(
         new CollectionDirectory(testTreeRoot),
         undefined,
         [],
-        CollectionFormat.Bru,
+        format,
     );
 
     items.forEach((item) =>

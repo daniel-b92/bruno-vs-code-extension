@@ -1,13 +1,24 @@
-import { describe, it, expect, jest, beforeEach } from "@jest/globals";
+import {
+    describe,
+    it,
+    expect,
+    jest,
+    beforeEach,
+    afterEach,
+} from "@jest/globals";
 import {
     CancellationToken,
     TestController,
     TestItem,
     TestRunRequest,
+    TextDocument,
+    TextDocumentChangeEvent,
     Uri,
+    workspace,
 } from "vscode";
 import {
     BrunoRequestFile,
+    CollectionFormat,
     CollectionItem,
     FileChangeType,
 } from "@global_shared";
@@ -202,9 +213,163 @@ describe("activateRunner", () => {
     });
 });
 
+describe("activateRunner: ranges of request test items", () => {
+    let openDocuments: TextDocument[];
+
+    beforeEach(() => {
+        openDocuments = [];
+        jest.replaceProperty(workspace, "textDocuments", openDocuments);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it.each([
+        [CollectionFormat.Bru, "a.bru", "meta {\n  seq: 1\n}\n"],
+        [CollectionFormat.Yaml, "a.yml", "info:\n  seq: 1\n"],
+    ])(
+        "sets the range of a %s request, that is open while the tree is resolved",
+        async (format, fileName, content) => {
+            const path = inTestTreeRoot(`folder/${fileName}`);
+            openDocuments.push(createDocument(path, content));
+            const { getTestItem, resolve } = await setup(
+                [dir(folderPath), file(path)],
+                format,
+            );
+
+            await resolve();
+
+            expect(getStartLine(getTestItem(path))).toBe(0);
+        },
+    );
+
+    it("only sets a range for request items", async () => {
+        openDocuments.push(createDocument(requestPath, "meta {\n}\n"));
+        const { getTestItem, resolve } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+
+        await resolve();
+
+        expect(getTestItem(folderPath)!.range).toBeUndefined();
+        expect(getTestItem(root)!.range).toBeUndefined();
+    });
+
+    it("sets the range, once the file of a request is opened", async () => {
+        const { getTestItem, resolve, openDocument } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+        await resolve();
+        expect(getTestItem(requestPath)!.range).toBeUndefined();
+
+        openDocument(createDocument(requestPath, "meta {\n}\n"));
+
+        expect(getStartLine(getTestItem(requestPath))).toBe(0);
+    });
+
+    it("moves the range, when the file is edited", async () => {
+        const { getTestItem, resolve, openDocument, changeDocument } =
+            await setup([dir(folderPath), file(requestPath)]);
+        await resolve();
+        openDocument(createDocument(requestPath, "meta {\n}\n"));
+
+        changeDocument(createDocument(requestPath, "\n\nmeta {\n}\n"));
+
+        expect(getStartLine(getTestItem(requestPath))).toBe(2);
+    });
+
+    it("removes the range, while the meta block is missing", async () => {
+        const { getTestItem, resolve, openDocument, changeDocument } =
+            await setup([dir(folderPath), file(requestPath)]);
+        await resolve();
+        openDocument(createDocument(requestPath, "meta {\n}\n"));
+
+        changeDocument(createDocument(requestPath, "met {\n}\n"));
+
+        expect(getTestItem(requestPath)!.range).toBeUndefined();
+    });
+
+    it("sets the range of a recreated test item", async () => {
+        openDocuments.push(createDocument(requestPath, "meta {\n}\n"));
+        const { getTestItem, replaceItem, postUpdate, resolve } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+        await resolve();
+        const previousItem = getTestItem(requestPath);
+        const modified = new BrunoRequestFile(requestPath, 2);
+        replaceItem(modified);
+
+        await postUpdate(FileChangeType.Modified, modified, {
+            sequenceChanged: true,
+        });
+
+        expect(getTestItem(requestPath)).not.toBe(previousItem);
+        expect(getStartLine(getTestItem(requestPath))).toBe(0);
+    });
+
+    it("ignores documents that are not files (e.g. of a diff with a previous revision)", async () => {
+        const { getTestItem, resolve, openDocument } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+        await resolve();
+
+        openDocument(createDocument(requestPath, "meta {\n}\n", "git"));
+
+        expect(getTestItem(requestPath)!.range).toBeUndefined();
+    });
+
+    it("resolves the test tree for a file, that is already open on activation (e.g. a restored editor)", async () => {
+        openDocuments.push(createDocument(requestPath, "meta {\n}\n"));
+
+        const { getTestItem } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+        await waitForPendingPromises();
+
+        expect(getStartLine(getTestItem(requestPath))).toBe(0);
+    });
+
+    it("resolves the test tree, once a file of a collection is opened", async () => {
+        const { getTestItem, openDocument } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+
+        openDocument(createDocument(requestPath, "meta {\n}\n"));
+        await waitForPendingPromises();
+
+        expect(getTestItem(requestPath)).toBeDefined();
+    });
+
+    it.each([
+        ["a file outside of the collections", inTestTreeRoot("a.txt"), "file"],
+        ["a document that is not a file", requestPath, "git"],
+    ])("does not resolve the test tree for %s", async (_, path, scheme) => {
+        const { controller, openDocument } = await setup([
+            dir(folderPath),
+            file(requestPath),
+        ]);
+
+        openDocument(createDocument(path, "meta {\n}\n", scheme));
+        await waitForPendingPromises();
+
+        // The tree is left as it is, so it only contains the root.
+        expect(getTestTreePaths(controller)).toEqual([root]);
+    });
+});
+
 /** Activates the test runner for a collection with the given items. */
-async function setup(items: CollectionItem[]) {
-    const { controller, collection } = createCollectionForTestTree(items);
+async function setup(items: CollectionItem[], format?: CollectionFormat) {
+    const { controller, collection } = createCollectionForTestTree(
+        items,
+        format,
+    );
     const createRunProfile = jest.fn((..._args: unknown[]) => ({}));
     Object.assign(controller, { createRunProfile });
 
@@ -216,6 +381,7 @@ async function setup(items: CollectionItem[]) {
         subscribeToReload: (listener: () => void) =>
             reloadListeners.push(listener),
         ensureCacheIsLoaded: () => Promise.resolve(),
+        isFileRelevantForCollections: (path: string) => path.endsWith(".bru"),
         refreshCache: () => {
             reloadListeners.forEach((listener) => listener());
             return Promise.resolve();
@@ -229,6 +395,20 @@ async function setup(items: CollectionItem[]) {
     } as unknown as TypedCollectionItemProvider;
 
     let startRunForUri: (e: { uri: Uri; withDialog: boolean }) => unknown;
+    const openListeners: ((document: TextDocument) => void)[] = [];
+    let changeDocument: (e: TextDocumentChangeEvent) => void = () => {};
+    jest.spyOn(workspace, "onDidOpenTextDocument").mockImplementation(
+        (listener) => {
+            openListeners.push(listener);
+            return { dispose: () => {} };
+        },
+    );
+    jest.spyOn(workspace, "onDidChangeTextDocument").mockImplementation(
+        (listener) => {
+            changeDocument = listener;
+            return { dispose: () => {} };
+        },
+    );
 
     await activateRunner(
         Object.assign(createExtensionContextStub(), {
@@ -245,6 +425,10 @@ async function setup(items: CollectionItem[]) {
     return {
         controller,
         collection,
+        openDocument: (document: TextDocument) =>
+            openListeners.forEach((listener) => listener(document)),
+        changeDocument: (document: TextDocument) =>
+            changeDocument({ document } as TextDocumentChangeEvent),
         getTestItem: (path: string) =>
             findTestItemInTree(controller, collection, path),
         replaceItem: (item: CollectionItem) => {
@@ -273,7 +457,7 @@ async function setup(items: CollectionItem[]) {
         reloadCollections: async () => {
             reloadListeners.forEach((listener) => listener());
             // The test tree is rebuilt asynchronously.
-            await new Promise((resolve) => setImmediate(resolve));
+            await waitForPendingPromises();
         },
         refresh: async () => {
             await controller.refreshHandler!({} as CancellationToken);
@@ -294,6 +478,21 @@ async function setup(items: CollectionItem[]) {
             );
         },
     };
+}
+
+function waitForPendingPromises() {
+    return new Promise((resolve) => setImmediate(resolve));
+}
+
+function createDocument(path: string, content: string, scheme = "file") {
+    return {
+        uri: { scheme, fsPath: path },
+        getText: () => content,
+    } as unknown as TextDocument;
+}
+
+function getStartLine(testItem: TestItem | undefined) {
+    return testItem!.range?.start.line;
 }
 
 /** Returns the items of the (single) started test run. */

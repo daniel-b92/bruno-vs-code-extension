@@ -40,7 +40,11 @@ export function addTestItemAndAncestorsToTestTree(
                 return undefined;
             }
 
-            testItem = createVsCodeTestItem(controller, data.item);
+            testItem = createVsCodeTestItem(
+                controller,
+                data.item,
+                collection.getFormat(),
+            );
             siblings.add(testItem);
         }
 
