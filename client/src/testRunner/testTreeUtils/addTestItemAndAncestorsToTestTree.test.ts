@@ -1,4 +1,5 @@
 import { describe, it, expect, jest, afterEach } from "@jest/globals";
+import { CollectionFormat } from "@global_shared";
 import {
     createCollectionForTestTree,
     createDirectoryItem as dir,
@@ -16,7 +17,10 @@ describe("addTestItemAndAncestorsToTestTree", () => {
 
     it("adds an item below the collection root", () => {
         const a = file(inTestTreeRoot("a.bru"));
-        const { controller, collection } = createCollectionForTestTree([a]);
+        const { controller, collection } = createCollectionForTestTree(
+            [a],
+            CollectionFormat.Bru,
+        );
 
         addTestItemAndAncestorsToTestTree(controller, collection, a);
 
@@ -28,11 +32,14 @@ describe("addTestItemAndAncestorsToTestTree", () => {
 
     it("adds all missing ancestor directories", () => {
         const a = file(inTestTreeRoot("outer/inner/a.bru"));
-        const { controller, collection } = createCollectionForTestTree([
-            dir(inTestTreeRoot("outer")),
-            dir(inTestTreeRoot("outer/inner")),
-            a,
-        ]);
+        const { controller, collection } = createCollectionForTestTree(
+            [
+                dir(inTestTreeRoot("outer")),
+                dir(inTestTreeRoot("outer/inner")),
+                a,
+            ],
+            CollectionFormat.Bru,
+        );
 
         addTestItemAndAncestorsToTestTree(controller, collection, a);
 
@@ -47,11 +54,10 @@ describe("addTestItemAndAncestorsToTestTree", () => {
     it("keeps the items that are already part of the tree", () => {
         const a = file(inTestTreeRoot("folder/a.bru"));
         const b = file(inTestTreeRoot("folder/b.bru"));
-        const { controller, collection } = createCollectionForTestTree([
-            dir(inTestTreeRoot("folder")),
-            a,
-            b,
-        ]);
+        const { controller, collection } = createCollectionForTestTree(
+            [dir(inTestTreeRoot("folder")), a, b],
+            CollectionFormat.Bru,
+        );
 
         addTestItemAndAncestorsToTestTree(controller, collection, a);
         addTestItemAndAncestorsToTestTree(controller, collection, b);
@@ -68,11 +74,14 @@ describe("addTestItemAndAncestorsToTestTree", () => {
         "does not add a directory, whose name is only a prefix of the path '%s'",
         (path) => {
             const item = file(path);
-            const { controller, collection } = createCollectionForTestTree([
-                dir(inTestTreeRoot("user")),
-                dir(inTestTreeRoot("users")),
-                item,
-            ]);
+            const { controller, collection } = createCollectionForTestTree(
+                [
+                    dir(inTestTreeRoot("user")),
+                    dir(inTestTreeRoot("users")),
+                    item,
+                ],
+                CollectionFormat.Bru,
+            );
 
             addTestItemAndAncestorsToTestTree(controller, collection, item);
 
@@ -85,10 +94,10 @@ describe("addTestItemAndAncestorsToTestTree", () => {
 
     it("returns the item of the tree and keeps it when the item is added again", () => {
         const a = file(inTestTreeRoot("folder/a.bru"));
-        const { controller, collection } = createCollectionForTestTree([
-            dir(inTestTreeRoot("folder")),
-            a,
-        ]);
+        const { controller, collection } = createCollectionForTestTree(
+            [dir(inTestTreeRoot("folder")), a],
+            CollectionFormat.Bru,
+        );
 
         const first = addTestItemAndAncestorsToTestTree(
             controller,
@@ -107,7 +116,10 @@ describe("addTestItemAndAncestorsToTestTree", () => {
 
     it("does not add an item that is not part of the collection", () => {
         const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-        const { controller, collection } = createCollectionForTestTree([]);
+        const { controller, collection } = createCollectionForTestTree(
+            [],
+            CollectionFormat.Bru,
+        );
 
         addTestItemAndAncestorsToTestTree(
             controller,

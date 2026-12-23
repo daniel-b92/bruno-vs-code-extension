@@ -12,7 +12,7 @@ import {
 } from "vscode";
 import { activateRunner } from "./testRunner";
 import { activateTreeView } from "./treeView";
-import { OutputChannelLogger, TypedCollectionItemProvider } from "@shared";
+import { OutputChannelLogger } from "@shared";
 import { activateLanguageFeatures } from "./languageFeatures";
 import { suggestCreatingTsConfigsForCollections } from "./languageFeatures/suggestCreatingTsConfigsForCollections";
 import { join } from "path";
@@ -77,12 +77,6 @@ export async function activate(
 
     await Promise.all(toAwait);
 
-    // Nothing else reacts to editors that were restored on startup.
-    if (hasVisibleEditorForRelevantFile(collectionModel)) {
-        // Failures are logged by the model.
-        collectionModel.ensureCacheIsLoaded().catch(() => undefined);
-    }
-
     // Only for the e2e tests. Other extensions must not be able to depend on it.
     return context.extensionMode == ExtensionMode.Test
         ? {
@@ -91,16 +85,6 @@ export async function activate(
               onDidChangeLanguageClientState: client.onDidChangeState,
           }
         : undefined;
-}
-
-function hasVisibleEditorForRelevantFile(
-    collectionModel: TypedCollectionItemProvider,
-) {
-    return window.visibleTextEditors.some(
-        ({ document: { uri, fileName } }) =>
-            uri.scheme == "file" &&
-            collectionModel.isFileRelevantForCollections(fileName),
-    );
 }
 
 export function deactivate() {

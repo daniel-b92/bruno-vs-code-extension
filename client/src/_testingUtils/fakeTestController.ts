@@ -111,7 +111,7 @@ export function createRequestFileItem(path: string) {
  */
 export function createCollectionForTestTree(
     items: CollectionItem[],
-    format = CollectionFormat.Bru,
+    format: CollectionFormat,
 ) {
     const collection = new Collection<undefined>(
         new CollectionDirectory(testTreeRoot),
@@ -135,11 +135,11 @@ export function createCollectionForTestTree(
 }
 
 /**
- * Like `createCollectionForTestTree`, but the test tree contains all items.
+ * Like `createCollectionForTestTree`, but for a Bru collection, and the test tree contains all items.
  * The test items are linked to their parents like the test runner does it, so parent directories have to be listed before their content.
  */
 export function createTestTree(items: CollectionItem[]) {
-    const tree = createCollectionForTestTree(items);
+    const tree = createCollectionForTestTree(items, CollectionFormat.Bru);
     const testItems = new Map([
         [testTreeRoot, tree.controller.items.get(createTestId(testTreeRoot))!],
     ]);

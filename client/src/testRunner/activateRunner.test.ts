@@ -34,6 +34,7 @@ import {
 } from "../_testingUtils";
 import { activateRunner } from "./activateRunner";
 import { startTestRun } from "./internal/startTestRun";
+import { TestRunnerDataHelper } from "./testRunnerDataHelper";
 import { findTestItemInTree } from "./testTreeUtils/findTestItemInTree";
 
 jest.mock("./internal/startTestRun", () => ({ startTestRun: jest.fn() }));
@@ -47,7 +48,10 @@ describe("activateRunner", () => {
     });
 
     it("adds a created request together with its directories", async () => {
-        const { controller, collection, postUpdate } = await setup([]);
+        const { controller, collection, postUpdate } = await setup(
+            [],
+            CollectionFormat.Bru,
+        );
         const request = file(requestPath);
         collection.addItem({
             item: dir(folderPath),
@@ -66,7 +70,10 @@ describe("activateRunner", () => {
 
     it("recreates the test item of a request, whose sequence has changed", async () => {
         const { controller, getTestItem, replaceItem, postUpdate, resolve } =
-            await setup([dir(folderPath), file(requestPath)]);
+            await setup(
+                [dir(folderPath), file(requestPath)],
+                CollectionFormat.Bru,
+            );
         await resolve();
         const modified = new BrunoRequestFile(requestPath, 2);
         replaceItem(modified);
@@ -84,10 +91,10 @@ describe("activateRunner", () => {
     });
 
     it("keeps the test item of a request, whose content has changed", async () => {
-        const { getTestItem, replaceItem, postUpdate, resolve } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { getTestItem, replaceItem, postUpdate, resolve } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
         await resolve();
         const testItem = getTestItem(requestPath);
         const modified = file(requestPath);
@@ -100,10 +107,10 @@ describe("activateRunner", () => {
 
     it("removes the test items of a deleted directory", async () => {
         const directory = dir(folderPath);
-        const { controller, collection, postUpdate, resolve } = await setup([
-            directory,
-            file(requestPath),
-        ]);
+        const { controller, collection, postUpdate, resolve } = await setup(
+            [directory, file(requestPath)],
+            CollectionFormat.Bru,
+        );
         await resolve();
         collection.removeTestItemAndDescendants(directory);
 
@@ -114,7 +121,10 @@ describe("activateRunner", () => {
 
     it("rebuilds a resolved test tree after the collections have been reloaded (e.g. after a restart of the language server or a refresh in the collection explorer)", async () => {
         const { controller, collection, resolve, reloadCollections } =
-            await setup([dir(folderPath), file(requestPath)]);
+            await setup(
+                [dir(folderPath), file(requestPath)],
+                CollectionFormat.Bru,
+            );
         await resolve();
         collection.removeTestItemIfRegistered(requestPath);
         const otherPath = inTestTreeRoot("folder/b.bru");
@@ -133,10 +143,10 @@ describe("activateRunner", () => {
     });
 
     it("rebuilds the test tree on a refresh from the test explorer, even if it was not resolved before", async () => {
-        const { controller, refresh } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { controller, refresh } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
 
         await refresh();
 
@@ -148,10 +158,10 @@ describe("activateRunner", () => {
     });
 
     it("rebuilds a resolved test tree only once on a refresh from the test explorer", async () => {
-        const { controller, collection, resolve, refresh } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { controller, collection, resolve, refresh } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
         await resolve();
         const otherPath = inTestTreeRoot("folder/b.bru");
         collection.addItem({
@@ -170,10 +180,10 @@ describe("activateRunner", () => {
     });
 
     it("does not resolve the test tree due to a reload of the collections", async () => {
-        const { controller, reloadCollections } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { controller, reloadCollections } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
 
         await reloadCollections();
 
@@ -182,10 +192,10 @@ describe("activateRunner", () => {
     });
 
     it("runs the item of the test tree, even if the tree was not resolved before", async () => {
-        const { getTestItem, runFromExplorer } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { getTestItem, runFromExplorer } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
 
         await runFromExplorer(requestPath);
 
@@ -196,7 +206,10 @@ describe("activateRunner", () => {
 
     it("runs the current test item, if a watched item was recreated", async () => {
         const { getTestItem, replaceItem, postUpdate, resolve, watch } =
-            await setup([dir(folderPath), file(requestPath)]);
+            await setup(
+                [dir(folderPath), file(requestPath)],
+                CollectionFormat.Bru,
+            );
         await resolve();
         const watchedItem = getTestItem(folderPath)!;
         await watch(watchedItem);
@@ -246,10 +259,10 @@ describe("activateRunner: ranges of request test items", () => {
 
     it("only sets a range for request items", async () => {
         openDocuments.push(createDocument(requestPath, "meta {\n}\n"));
-        const { getTestItem, resolve } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { getTestItem, resolve } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
 
         await resolve();
 
@@ -258,10 +271,10 @@ describe("activateRunner: ranges of request test items", () => {
     });
 
     it("sets the range, once the file of a request is opened", async () => {
-        const { getTestItem, resolve, openDocument } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { getTestItem, resolve, openDocument } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
         await resolve();
         expect(getTestItem(requestPath)!.range).toBeUndefined();
 
@@ -272,7 +285,10 @@ describe("activateRunner: ranges of request test items", () => {
 
     it("moves the range, when the file is edited", async () => {
         const { getTestItem, resolve, openDocument, changeDocument } =
-            await setup([dir(folderPath), file(requestPath)]);
+            await setup(
+                [dir(folderPath), file(requestPath)],
+                CollectionFormat.Bru,
+            );
         await resolve();
         openDocument(createDocument(requestPath, "meta {\n}\n"));
 
@@ -283,7 +299,10 @@ describe("activateRunner: ranges of request test items", () => {
 
     it("removes the range, while the meta block is missing", async () => {
         const { getTestItem, resolve, openDocument, changeDocument } =
-            await setup([dir(folderPath), file(requestPath)]);
+            await setup(
+                [dir(folderPath), file(requestPath)],
+                CollectionFormat.Bru,
+            );
         await resolve();
         openDocument(createDocument(requestPath, "meta {\n}\n"));
 
@@ -294,10 +313,10 @@ describe("activateRunner: ranges of request test items", () => {
 
     it("sets the range of a recreated test item", async () => {
         openDocuments.push(createDocument(requestPath, "meta {\n}\n"));
-        const { getTestItem, replaceItem, postUpdate, resolve } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { getTestItem, replaceItem, postUpdate, resolve } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
         await resolve();
         const previousItem = getTestItem(requestPath);
         const modified = new BrunoRequestFile(requestPath, 2);
@@ -312,10 +331,10 @@ describe("activateRunner: ranges of request test items", () => {
     });
 
     it("ignores documents that are not files (e.g. of a diff with a previous revision)", async () => {
-        const { getTestItem, resolve, openDocument } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { getTestItem, resolve, openDocument } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
         await resolve();
 
         openDocument(createDocument(requestPath, "meta {\n}\n", "git"));
@@ -326,20 +345,42 @@ describe("activateRunner: ranges of request test items", () => {
     it("resolves the test tree for a file, that is already open on activation (e.g. a restored editor)", async () => {
         openDocuments.push(createDocument(requestPath, "meta {\n}\n"));
 
-        const { getTestItem } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { getTestItem } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
         await waitForPendingPromises();
 
         expect(getStartLine(getTestItem(requestPath))).toBe(0);
     });
 
+    it("builds the test tree only once, if several files are open on activation", async () => {
+        const otherPath = inTestTreeRoot("folder/b.bru");
+        openDocuments.push(
+            createDocument(requestPath, "meta {\n}\n"),
+            createDocument(otherPath, "meta {\n}\n"),
+        );
+        const buildTree = jest.spyOn(
+            TestRunnerDataHelper.prototype,
+            "addTestTreeItemsForDirectoryAndDescendants",
+        );
+
+        const { getTestItem } = await setup(
+            [dir(folderPath), file(requestPath), file(otherPath)],
+            CollectionFormat.Bru,
+        );
+        await waitForPendingPromises();
+
+        expect(buildTree).toHaveBeenCalledTimes(1);
+        expect(getStartLine(getTestItem(requestPath))).toBe(0);
+        expect(getStartLine(getTestItem(otherPath))).toBe(0);
+    });
+
     it("resolves the test tree, once a file of a collection is opened", async () => {
-        const { getTestItem, openDocument } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { getTestItem, openDocument } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
 
         openDocument(createDocument(requestPath, "meta {\n}\n"));
         await waitForPendingPromises();
@@ -351,10 +392,10 @@ describe("activateRunner: ranges of request test items", () => {
         ["a file outside of the collections", inTestTreeRoot("a.txt"), "file"],
         ["a document that is not a file", requestPath, "git"],
     ])("does not resolve the test tree for %s", async (_, path, scheme) => {
-        const { controller, openDocument } = await setup([
-            dir(folderPath),
-            file(requestPath),
-        ]);
+        const { controller, openDocument } = await setup(
+            [dir(folderPath), file(requestPath)],
+            CollectionFormat.Bru,
+        );
 
         openDocument(createDocument(path, "meta {\n}\n", scheme));
         await waitForPendingPromises();
@@ -365,7 +406,7 @@ describe("activateRunner: ranges of request test items", () => {
 });
 
 /** Activates the test runner for a collection with the given items. */
-async function setup(items: CollectionItem[], format?: CollectionFormat) {
+async function setup(items: CollectionItem[], format: CollectionFormat) {
     const { controller, collection } = createCollectionForTestTree(
         items,
         format,
