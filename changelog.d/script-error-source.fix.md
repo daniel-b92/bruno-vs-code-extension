@@ -1,1 +1,1 @@
-- Show in the details of a failed request, which collection, folder or request script has caused a script error, with a link to the script.
+- Link the collection or folder script of a failed test in the details of a failed request, as well as the script that has caused a script error.

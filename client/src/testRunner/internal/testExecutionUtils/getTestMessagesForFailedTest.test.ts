@@ -1,11 +1,11 @@
-import { describe, it, expect, jest } from "@jest/globals";
+import { describe, it, expect } from "@jest/globals";
 import { MarkdownString, TestMessage } from "vscode";
 import { resolve } from "path";
 import { pathToFileURL } from "url";
 import { ScriptType } from "@global_shared";
 import { getTestMessagesForFailedTest } from "./getTestMessagesForFailedTest";
 import { ReportedRequestResult } from "./jsonReportParser";
-import { ScriptErrorSourceFinder } from "./scriptErrorSources";
+import { createFakeScriptSourceFinder } from "../../../_testingUtils";
 
 describe("getTestMessagesForFailedTest", () => {
     it("shows the failed checks before the passed ones, the request and the response", () => {
@@ -174,7 +174,7 @@ describe("getTestMessagesForFailedTest", () => {
                     { status: "fail", description: "exists", actual: null },
                 ],
             },
-            () => undefined,
+            createFakeScriptSourceFinder(),
         );
 
         expect((messages[0].message as MarkdownString).value).toContain(
@@ -204,14 +204,15 @@ describe("getTestMessagesForFailedTest", () => {
         expect(markdown).toContain("```\nfailed\n```");
     });
 
-    it("links the file of a failed script", () => {
+    it("links the files of failed scripts and shared tests", () => {
         const absolutePath = resolve("collection (1)", "folder", "folder.yml");
-        const findScriptErrorSource = jest.fn<ScriptErrorSourceFinder>(() => ({
-            level: "folder",
+        const source = {
+            level: "folder" as const,
             relativePath: "folder/folder.yml",
             absolutePath,
             line: 12,
-        }));
+        };
+        const finder = createFakeScriptSourceFinder(source);
 
         const markdown = getMarkdown(
             {
@@ -225,15 +226,10 @@ describe("getTestMessagesForFailedTest", () => {
                     },
                 ],
                 postResponseTestResults: [
-                    {
-                        status: "fail",
-                        description: "Post-Response Script Error",
-                        error: "'baz' is not defined",
-                        isScriptError: true,
-                    },
+                    { status: "fail", description: "has_id", error: "no id" },
                 ],
             },
-            findScriptErrorSource,
+            finder,
         );
 
         const url = pathToFileURL(absolutePath)
@@ -247,28 +243,27 @@ describe("getTestMessagesForFailedTest", () => {
             `Error**\n\nTest script of the folder: ${link}\n\n\`\`\`\n'bar' is not defined`,
         );
         expect(markdown).toContain(
-            `Post-response script of the folder: ${link}`,
+            `**✗ has\\_id \\(post\\-response\\)**\n\nPost-response script of the folder: ${link}\n\n\`\`\`\nno id`,
         );
-        expect(findScriptErrorSource.mock.calls).toEqual([
+        expect(finder.findSourceOfScriptError.mock.calls).toEqual([
             ["request.bru", "'foo' is not defined", ScriptType.BeforeRequest],
-            ["request.bru", "'baz' is not defined", ScriptType.AfterResponse],
             ["request.bru", "'bar' is not defined", ScriptType.Tests],
+        ]);
+        expect(finder.findSharedSourceOfTest.mock.calls).toEqual([
+            ["request.bru", "has_id", ScriptType.AfterResponse],
         ]);
     });
 
-    it("does not search the script of failed checks that are no script errors", () => {
-        const findScriptErrorSource = jest.fn<ScriptErrorSourceFinder>();
+    it("does not search the source of failed assertions", () => {
+        const finder = createFakeScriptSourceFinder();
 
         getMarkdown(
-            {
-                testResults: [
-                    { status: "fail", description: "a", error: "failed" },
-                ],
-            },
-            findScriptErrorSource,
+            { assertionResults: [{ status: "fail", error: "failed" }] },
+            finder,
         );
 
-        expect(findScriptErrorSource).not.toHaveBeenCalled();
+        expect(finder.findSourceOfScriptError).not.toHaveBeenCalled();
+        expect(finder.findSharedSourceOfTest).not.toHaveBeenCalled();
     });
 
     it("keeps backticks in the values from ending the code formatting", () => {
@@ -284,11 +279,11 @@ describe("getTestMessagesForFailedTest", () => {
 
 function getMarkdown(
     reportData: Omit<ReportedRequestResult, "test">,
-    findScriptErrorSource: ScriptErrorSourceFinder = () => undefined,
+    finder = createFakeScriptSourceFinder(),
 ) {
     const [{ message }] = getTestMessagesForFailedTest(
         { test: { filename: "request.bru" }, ...reportData },
-        findScriptErrorSource,
+        finder,
     );
 
     return (message as MarkdownString).value;

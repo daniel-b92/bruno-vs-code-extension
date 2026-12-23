@@ -6,12 +6,10 @@ import {
     ReportedRequestResult,
 } from "./jsonReportParser";
 import { codeBlock, escapeMarkdown, fileLink, inlineCode } from "./markdown";
-import {
-    ScriptErrorSource,
-    ScriptErrorSourceFinder,
-} from "./scriptErrorSources";
+import { ScriptSource, ScriptSourceFinder } from "./scriptSources";
 
-type NamedCheck = ReportedCheck & { name: string };
+/** The script type is undefined for assertions. */
+type NamedCheck = ReportedCheck & { name: string; scriptType?: ScriptType };
 
 /**
  * @returns The message describing the failure, followed by one message with a diff for every failed check with an expected and actual value.
@@ -19,22 +17,49 @@ type NamedCheck = ReportedCheck & { name: string };
  */
 export function getTestMessagesForFailedTest(
     result: ReportedRequestResult,
-    findScriptErrorSource: ScriptErrorSourceFinder,
+    scriptSourceFinder: ScriptSourceFinder,
 ) {
+    const requestPath = result.test.filename;
     const getSourceSections = (
-        errorMessage: string | undefined,
-        scriptType: ScriptType | undefined,
-    ) => {
-        const source =
-            errorMessage && scriptType
-                ? findScriptErrorSource(
-                      result.test.filename,
-                      errorMessage,
-                      scriptType,
-                  )
-                : undefined;
+        scriptType: ScriptType,
+        source: ScriptSource | undefined,
+    ) => (source ? [formatScriptSource(source, scriptType)] : []);
+    const getSourceSectionsForError = (
+        errorMessage: string,
+        scriptType: ScriptType,
+    ) =>
+        getSourceSections(
+            scriptType,
+            scriptSourceFinder.findSourceOfScriptError(
+                requestPath,
+                errorMessage,
+                scriptType,
+            ),
+        );
+    const getSourceSectionsForCheck = ({
+        scriptType,
+        isScriptError,
+        description,
+        error,
+    }: NamedCheck) => {
+        if (!scriptType) {
+            return [];
+        }
 
-        return source ? [formatScriptErrorSource(source, scriptType!)] : [];
+        if (isScriptError) {
+            return error ? getSourceSectionsForError(error, scriptType) : [];
+        }
+
+        return description
+            ? getSourceSections(
+                  scriptType,
+                  scriptSourceFinder.findSharedSourceOfTest(
+                      requestPath,
+                      description,
+                      scriptType,
+                  ),
+              )
+            : [];
     };
     const checks = getNamedChecks(result);
     const failedChecks = checks
@@ -49,7 +74,10 @@ export function getTestMessagesForFailedTest(
         ...(result.error
             ? [
                   "### Error",
-                  ...getSourceSections(result.error, ScriptType.BeforeRequest),
+                  ...getSourceSectionsForError(
+                      result.error,
+                      ScriptType.BeforeRequest,
+                  ),
                   codeBlock(result.error),
               ]
             : []),
@@ -59,10 +87,7 @@ export function getTestMessagesForFailedTest(
                   ...failedChecks.map((check) =>
                       formatFailedCheck(
                           check,
-                          getSourceSections(
-                              check.error,
-                              getTypeOfFailedScript(check),
-                          ),
+                          getSourceSectionsForCheck(check),
                       ),
                   ),
               ]
@@ -103,26 +128,29 @@ function getNamedChecks({
     postResponseTestResults = [],
     testResults = [],
 }: ReportedRequestResult): NamedCheck[] {
-    const withName = (checks: ReportedCheck[], scriptType?: string) =>
-        checks.map((check) => {
+    const withName = (checks: ReportedCheck[], scriptType?: ScriptType) =>
+        checks.map((check): NamedCheck => {
             const name =
                 check.description ??
                 [check.lhsExpr, check.rhsExpr].filter(Boolean).join(" ");
+            // Tests of the tests script don't need to be distinguished, and script errors name their script already.
+            const suffix =
+                scriptType && !check.isScriptError
+                    ? {
+                          [ScriptType.BeforeRequest]: " (pre-request)",
+                          [ScriptType.AfterResponse]: " (post-response)",
+                          [ScriptType.Tests]: "",
+                      }[scriptType]
+                    : "";
 
-            return {
-                ...check,
-                name:
-                    scriptType && !check.isScriptError
-                        ? `${name} (${scriptType})`
-                        : name,
-            };
+            return { ...check, scriptType, name: `${name}${suffix}` };
         });
 
     return [
         ...withName(assertionResults),
-        ...withName(preRequestTestResults, "pre-request"),
-        ...withName(postResponseTestResults, "post-response"),
-        ...withName(testResults),
+        ...withName(preRequestTestResults, ScriptType.BeforeRequest),
+        ...withName(postResponseTestResults, ScriptType.AfterResponse),
+        ...withName(testResults, ScriptType.Tests),
     ];
 }
 
@@ -142,24 +170,8 @@ function getHeader({ request, response }: ReportedRequestResult) {
         .join(" ");
 }
 
-function getTypeOfFailedScript({ isScriptError, description }: ReportedCheck) {
-    if (!isScriptError) {
-        return undefined;
-    }
-
-    // The descriptions that the CLI uses for script errors
-    switch (description) {
-        case "Post-Response Script Error":
-            return ScriptType.AfterResponse;
-        case "Test Script Error":
-            return ScriptType.Tests;
-        default:
-            return undefined;
-    }
-}
-
-function formatScriptErrorSource(
-    { level, absolutePath, relativePath, line }: ScriptErrorSource,
+function formatScriptSource(
+    { level, absolutePath, relativePath, line }: ScriptSource,
     scriptType: ScriptType,
 ) {
     const scriptName = {

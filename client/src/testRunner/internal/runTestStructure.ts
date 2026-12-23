@@ -16,7 +16,7 @@ import { TestRunReportingAndOptionalData } from "./interfaces";
 import { spawnChildProcess } from "./testExecutionUtils/spawnChildProcess";
 import { setStatusForDescendantItems } from "./testExecutionUtils/setStatusForDescendantItems";
 import { getTestMessagesForFailedTest } from "./testExecutionUtils/getTestMessagesForFailedTest";
-import { createScriptErrorSourceFinder } from "./testExecutionUtils/scriptErrorSources";
+import { createScriptSourceFinder } from "./testExecutionUtils/scriptSources";
 
 export async function runTestStructure(
     item: vscodeTestItem,
@@ -127,7 +127,7 @@ export async function runTestStructure(
                 `Child process for test run exited with code ${exitCode}`,
             );
             duration = Date.now() - start;
-            const findScriptErrorSource = createScriptErrorSourceFinder(
+            const scriptSourceFinder = createScriptSourceFinder(
                 Buffer.concat(stdoutChunks).toString(),
                 collectionRootDirectory,
             );
@@ -154,7 +154,7 @@ export async function runTestStructure(
                         collectionRootDirectory,
                         options,
                         getLineBreakForTestRunOutput(),
-                        findScriptErrorSource,
+                        scriptSourceFinder,
                     );
                 }
             } else {
@@ -166,7 +166,7 @@ export async function runTestStructure(
                         collectionRootDirectory,
                         options,
                         getLineBreakForTestRunOutput(),
-                        findScriptErrorSource,
+                        scriptSourceFinder,
                     );
                 } else {
                     const testFilesWithFailures =
@@ -177,7 +177,7 @@ export async function runTestStructure(
                             item,
                             getTestMessagesForFailedTest(
                                 testFilesWithFailures[0],
-                                findScriptErrorSource,
+                                scriptSourceFinder,
                             ),
                         );
                     }

@@ -7,7 +7,7 @@ import {
     getResultsFromJsonReport,
 } from "./jsonReportParser";
 import { getTestMessagesForFailedTest } from "./getTestMessagesForFailedTest";
-import { ScriptErrorSourceFinder } from "./scriptErrorSources";
+import { ScriptSourceFinder } from "./scriptSources";
 
 export function setStatusForDescendantItems(
     testDirectoryItem: vscodeTestItem,
@@ -15,7 +15,7 @@ export function setStatusForDescendantItems(
     collectionRootDirectory: string,
     options: TestRun,
     lineBreakForRunOutput: string,
-    findScriptErrorSource: ScriptErrorSourceFinder,
+    scriptSourceFinder: ScriptSourceFinder,
 ) {
     const results = getResultsFromJsonReport(jsonReportPath);
 
@@ -78,7 +78,7 @@ export function setStatusForDescendantItems(
                 child,
                 getTestMessagesForFailedTest(
                     maybeTestFailure.result,
-                    findScriptErrorSource,
+                    scriptSourceFinder,
                 ),
             );
         } else {

@@ -7,6 +7,7 @@ import {
 } from "@global_shared/_testingUtils";
 import {
     createDirectoryItem as dir,
+    createFakeScriptSourceFinder,
     createFakeTestRun,
     createRequestFileItem as file,
     createTestTree,
@@ -147,7 +148,7 @@ describe("setStatusForDescendantItems", () => {
             root,
             run,
             "\r\n",
-            () => undefined,
+            createFakeScriptSourceFinder(),
         );
 
         return { items, run, statuses: getStatuses(run) };
