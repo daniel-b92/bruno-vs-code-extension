@@ -46,6 +46,7 @@ export * from "./fileParsing/external/bruFormat/getSequenceFieldFromMetaBlock";
 export * from "./fileParsing/external/bruFormat/parseSequenceFromMetaBlock";
 export * from "./fileParsing/external/bruFormat/util/getBlockStartPatternByName";
 export * from "./fileParsing/external/shared/codeBlocks/findFunctionCalls";
+export * from "./fileParsing/external/shared/codeBlocks/findTestDefinitions";
 export * from "./fileParsing/external/shared/codeBlocks/getInbuiltFunctionAndFirstParameterIfStringLiteral";
 export * from "./fileParsing/external/shared/codeBlocks/getRunRequestPathLiterals";
 export * from "./fileParsing/external/shared/parseSequenceFromFile";

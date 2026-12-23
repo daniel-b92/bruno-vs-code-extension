@@ -15,7 +15,8 @@ import { promisify } from "util";
 import { TestRunReportingAndOptionalData } from "./interfaces";
 import { spawnChildProcess } from "./testExecutionUtils/spawnChildProcess";
 import { setStatusForDescendantItems } from "./testExecutionUtils/setStatusForDescendantItems";
-import { getTestMessageForFailedTest } from "./testExecutionUtils/getTestMessageForFailedTest";
+import { getTestMessagesForFailedTest } from "./testExecutionUtils/getTestMessagesForFailedTest";
+import { createScriptSourceFinder } from "./testExecutionUtils/scriptSources";
 
 export async function runTestStructure(
     item: vscodeTestItem,
@@ -106,7 +107,10 @@ export async function runTestStructure(
             resolve(false);
         });
 
+        const stdoutChunks: Buffer[] = [];
+
         childProcess.stdout.on("data", (data) => {
+            stdoutChunks.push(data);
             options.appendOutput(
                 (data.toString() as string).replace(/\n/g, lineBreak),
             );
@@ -123,6 +127,10 @@ export async function runTestStructure(
                 `Child process for test run exited with code ${exitCode}`,
             );
             duration = Date.now() - start;
+            const scriptSourceFinder = createScriptSourceFinder(
+                Buffer.concat(stdoutChunks).toString(),
+                collectionRootDirectory,
+            );
             if (htmlReport?.isConfiguredByUser && existsSync(htmlReport.path)) {
                 options.appendOutput(
                     `HTML report has been saved in file: '${htmlReport.path}'${lineBreak}`,
@@ -146,6 +154,7 @@ export async function runTestStructure(
                         collectionRootDirectory,
                         options,
                         getLineBreakForTestRunOutput(),
+                        scriptSourceFinder,
                     );
                 }
             } else {
@@ -157,40 +166,20 @@ export async function runTestStructure(
                         collectionRootDirectory,
                         options,
                         getLineBreakForTestRunOutput(),
+                        scriptSourceFinder,
                     );
                 } else {
                     const testFilesWithFailures =
                         getTestFilesWithFailures(jsonReportPath);
 
-                    if (
-                        existsSync(jsonReportPath) &&
-                        testFilesWithFailures.length > 0
-                    ) {
-                        const {
-                            testResults,
-                            assertionResults,
-                            request,
-                            response,
-                            error,
-                        } = testFilesWithFailures[0];
-                        options.failed(item, [
-                            getTestMessageForFailedTest(
-                                {
-                                    testResults,
-                                    assertionResults,
-                                    request: request as Record<
-                                        string,
-                                        string | object
-                                    >,
-                                    response: response as Record<
-                                        string,
-                                        string | object
-                                    >,
-                                    error,
-                                },
-                                getLineBreakForTestRunOutput(),
+                    if (testFilesWithFailures.length > 0) {
+                        options.failed(
+                            item,
+                            getTestMessagesForFailedTest(
+                                testFilesWithFailures[0],
+                                scriptSourceFinder,
                             ),
-                        ]);
+                        );
                     }
                 }
             }

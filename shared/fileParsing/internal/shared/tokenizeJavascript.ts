@@ -6,6 +6,8 @@ export interface JavascriptToken {
     start: number;
     /** Offset after the last character in the content. */
     end: number;
+    /** E.g. the value of a string literal without quotes and escape sequences. */
+    value?: unknown;
 }
 
 /**
@@ -26,10 +28,17 @@ export function tokenizeJavascript(content: string): JavascriptToken[] {
         const remainingContent = content.substring(offset);
 
         try {
-            for (const { type, start, end } of tokenizer(remainingContent, {
+            for (const token of tokenizer(remainingContent, {
                 ecmaVersion: "latest",
             })) {
-                tokens.push({ type, start: start + offset, end: end + offset });
+                const { type, start, end, value } = token as JavascriptToken;
+
+                tokens.push({
+                    type,
+                    start: start + offset,
+                    end: end + offset,
+                    value,
+                });
             }
 
             return tokens;

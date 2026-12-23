@@ -6,7 +6,8 @@ import {
     filterTestFilesWithFailures,
     getResultsFromJsonReport,
 } from "./jsonReportParser";
-import { getTestMessageForFailedTest } from "./getTestMessageForFailedTest";
+import { getTestMessagesForFailedTest } from "./getTestMessagesForFailedTest";
+import { ScriptSourceFinder } from "./scriptSources";
 
 export function setStatusForDescendantItems(
     testDirectoryItem: vscodeTestItem,
@@ -14,6 +15,7 @@ export function setStatusForDescendantItems(
     collectionRootDirectory: string,
     options: TestRun,
     lineBreakForRunOutput: string,
+    scriptSourceFinder: ScriptSourceFinder,
 ) {
     const results = getResultsFromJsonReport(jsonReportPath);
 
@@ -35,31 +37,21 @@ export function setStatusForDescendantItems(
         testDirectoryItem,
     ).filter((descendant) => !isFolder(descendant));
 
-    const failedTests = filterTestFilesWithFailures(results)
-        .map((failedTest) => ({
+    const failedTests = filterTestFilesWithFailures(results).flatMap(
+        (result) => {
             // The 'filename' field from the JSON report is relative to the collection root directory
-            item: testFileDescendants.find(
+            const item = testFileDescendants.find(
                 (descendant) =>
                     normalizePath(descendant.uri!.fsPath, false) ==
                     normalizePath(
-                        resolve(collectionRootDirectory, failedTest.file),
+                        resolve(collectionRootDirectory, result.test.filename),
                         false,
                     ),
-            ),
-            request: failedTest.request,
-            response: failedTest.response,
-            testResults: failedTest.testResults,
-            assertionResults: failedTest.assertionResults,
-            error: failedTest.error,
-        }))
-        .filter((failed) => failed.item != undefined) as {
-        item: vscodeTestItem;
-        request: Record<string, string | object>;
-        response: Record<string, string | number | object>;
-        testResults: Record<string, string>[];
-        assertionResults: Record<string, string>[];
-        error?: string;
-    }[];
+            );
+
+            return item ? [{ item, result }] : [];
+        },
+    );
 
     getTestItemDescendants(testDirectoryItem).forEach((child) => {
         if (!child.uri) {
@@ -84,11 +76,9 @@ export function setStatusForDescendantItems(
             // Only log details on failure for failed test file
             options.failed(
                 child,
-                getTestMessageForFailedTest(
-                    {
-                        ...maybeTestFailure,
-                    },
-                    lineBreakForRunOutput,
+                getTestMessagesForFailedTest(
+                    maybeTestFailure.result,
+                    scriptSourceFinder,
                 ),
             );
         } else {

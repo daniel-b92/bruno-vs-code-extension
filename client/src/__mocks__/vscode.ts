@@ -71,7 +71,22 @@ class MarkdownString {
 }
 
 class TestMessage {
+    expectedOutput?: string;
+    actualOutput?: string;
+
     constructor(public message: string | MarkdownString) {}
+
+    static diff(
+        message: string | MarkdownString,
+        expected: string,
+        actual: string,
+    ) {
+        const testMessage = new TestMessage(message);
+        testMessage.expectedOutput = expected;
+        testMessage.actualOutput = actual;
+
+        return testMessage;
+    }
 }
 
 const TestRunProfileKind = {

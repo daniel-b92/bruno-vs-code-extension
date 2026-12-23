@@ -5,3 +5,4 @@ export * from "./fakeTestController";
 export * from "./createExplorerCommandContext";
 export * from "./setupExplorerCommands";
 export * from "./mockInputBox";
+export * from "./createFakeScriptSourceFinder";

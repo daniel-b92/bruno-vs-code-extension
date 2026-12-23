@@ -1,17 +1,50 @@
 import { existsSync, readFileSync } from "fs";
 
+/** A test or an assertion. Depending on its kind and the CLI version and sandbox, some fields are missing. */
+export type ReportedCheck = {
+    status: "pass" | "fail";
+    error?: string;
+    // Only for assertions
+    lhsExpr?: string;
+    rhsExpr?: string;
+    // Only for tests
+    description?: string;
+    isScriptError?: boolean;
+    expected?: unknown;
+    actual?: unknown;
+};
+
+export type ReportedRequestResult = {
+    test: {
+        filename: string;
+    };
+    request?: {
+        method?: string | null;
+        url?: string | null;
+        headers?: Record<string, unknown> | null;
+        data?: unknown;
+    };
+    response?: {
+        /** A string (e.g. 'error' or 'skipped'), if there is no response. */
+        status?: number | string;
+        statusText?: string | null;
+        headers?: Record<string, unknown> | null;
+        data?: unknown;
+        responseTime?: number | string;
+    };
+    error?: string | null;
+    testResults?: ReportedCheck[];
+    assertionResults?: ReportedCheck[];
+    preRequestTestResults?: ReportedCheck[];
+    postResponseTestResults?: ReportedCheck[];
+};
+
 type JsonReportData = {
-    results: {
-        test: {
-            filename: string;
-        };
-        request: unknown;
-        response: unknown;
-        error?: string;
-        testResults: { status: "pass" | "fail" }[];
-        assertionResults: { status: "pass" | "fail"; error?: string }[];
-    }[];
+    results: ReportedRequestResult[];
 }[];
+
+export const isFailedCheck = ({ status, error }: ReportedCheck) =>
+    status == "fail" || error != undefined;
 
 /**
  * @returns `undefined`, if there is no report file or the report does not have any entry.
@@ -31,27 +64,14 @@ export const getResultsFromJsonReport = (jsonReportPath: string) => {
 export const getTestFilesWithFailures = (jsonReportPath: string) =>
     filterTestFilesWithFailures(getResultsFromJsonReport(jsonReportPath) ?? []);
 
-export const filterTestFilesWithFailures = (
-    results: JsonReportData[number]["results"],
-) => {
-    const resultsWithFailures = results.filter(
+export const filterTestFilesWithFailures = (results: ReportedRequestResult[]) =>
+    results.filter(
         (result) =>
-            result.testResults.some(
-                (testResult) => testResult.status == "fail",
-            ) ||
-            result.assertionResults.some(
-                (result) =>
-                    result.status == "fail" || result.error != undefined,
-            ) ||
-            result.error != undefined,
+            result.error != undefined ||
+            [
+                result.assertionResults,
+                result.preRequestTestResults,
+                result.postResponseTestResults,
+                result.testResults,
+            ].some((checks) => checks?.some(isFailedCheck)),
     );
-
-    return resultsWithFailures.map((res) => ({
-        file: res.test.filename,
-        testResults: res.testResults,
-        assertionResults: res.assertionResults,
-        error: res.error,
-        request: res.request,
-        response: res.response,
-    }));
-};
