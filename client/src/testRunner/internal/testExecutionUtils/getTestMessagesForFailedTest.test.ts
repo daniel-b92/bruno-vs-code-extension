@@ -187,6 +187,70 @@ describe("getTestMessagesForFailedTest", () => {
         ]);
     });
 
+    it("does not compare the values of negated checks", () => {
+        const messages = getTestMessagesForFailedTest(
+            {
+                test: { filename: "request.bru" },
+                testResults: [
+                    {
+                        status: "fail",
+                        description: "not equal",
+                        error: "expected 200 to not equal 200",
+                        expected: 200,
+                        actual: 200,
+                    },
+                    {
+                        status: "fail",
+                        description: "not eql",
+                        error: "expected { a: 1 } to not deeply equal { a: 1 }",
+                        expected: { a: 1 },
+                        actual: { a: 1 },
+                    },
+                ],
+            },
+            createFakeScriptSourceFinder(),
+        );
+
+        expect(messages).toHaveLength(1);
+        expect((messages[0].message as MarkdownString).value).not.toContain(
+            "expected: ",
+        );
+    });
+
+    it("shortens long contents, so that they don't hide the sections after them", () => {
+        const long = "a".repeat(200_000);
+        const messages = getTestMessagesForFailedTest(
+            {
+                test: { filename: "request.bru" },
+                error: long,
+                testResults: [
+                    {
+                        status: "fail",
+                        description: "first",
+                        error: long,
+                        expected: "b",
+                        actual: long,
+                    },
+                    { status: "fail", description: "second" },
+                ],
+                request: { data: long },
+                response: { status: 500, data: { value: long } },
+            },
+            createFakeScriptSourceFinder(),
+        );
+
+        const { value } = messages[0].message as MarkdownString;
+        // The limit of VS Code for Markdown
+        expect(value.length).toBeLessThan(100_000);
+        expect(value).toContain("**✗ second**");
+        expect(value).toContain("### Response\n\n500");
+        expect(
+            value.match(/a\n… \(shortened, \d+ more characters\)\n/g),
+        ).toHaveLength(5);
+        // The diff still contains the complete value.
+        expect(messages.slice(1).map(toDiff)).toEqual([["✗ first", "b", long]]);
+    });
+
     it("highlights a body according to its content type", () => {
         const markdown = getMarkdown({
             request: {

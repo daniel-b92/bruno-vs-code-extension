@@ -195,6 +195,10 @@ function getScriptLevel(
 ): ScriptSource["level"] | undefined {
     const format = getFormat(filePath);
 
+    if (!format) {
+        return undefined;
+    }
+
     if (normalizePath(filePath) == normalizePath(requestFile)) {
         return "request";
     }
@@ -212,12 +216,17 @@ function getScriptLevel(
         : undefined;
 }
 
-/** The existing files, whose scripts are executed for the request. */
+/** The existing files, whose scripts are executed for the request. Empty, if the format of the request file is unknown. */
 function getExecutedFiles(
     requestFile: string,
     collectionRootDirectory: string,
 ) {
     const format = getFormat(requestFile);
+
+    if (!format) {
+        return [];
+    }
+
     const rootDirectory = resolve(collectionRootDirectory);
     const files: { absolutePath: string; level: ScriptSource["level"] }[] = [
         { absolutePath: requestFile, level: "request" },
@@ -261,6 +270,7 @@ function createScriptBlockProvider() {
 
         if (!file) {
             const content = readFileSync(filePath).toString();
+            const format = getFormat(filePath);
             const itemType = {
                 collection: BrunoFileType.CollectionSettingsFile,
                 folder: BrunoFileType.FolderSettingsFile,
@@ -269,15 +279,12 @@ function createScriptBlockProvider() {
 
             file = {
                 docHelper: new TextDocumentHelper(content),
-                blocks: getJsCodeBlocksFromFile(
-                    content,
-                    itemType,
-                    getFormat(filePath),
-                    {
-                        includeSingleLinePlainScalars: true,
-                        skipOtherSections: true,
-                    },
-                ).blocks,
+                blocks: format
+                    ? getJsCodeBlocksFromFile(content, itemType, format, {
+                          includeSingleLinePlainScalars: true,
+                          skipOtherSections: true,
+                      }).blocks
+                    : [],
             };
             cache.set(filePath, file);
         }
@@ -317,8 +324,9 @@ function getLinesOfTest(
         });
 }
 
+/** @returns `undefined`, if the file extension does not belong to any collection format. */
 function getFormat(filePath: string) {
-    return extname(filePath) == getFileExtensionForFormat(CollectionFormat.Yaml)
-        ? CollectionFormat.Yaml
-        : CollectionFormat.Bru;
+    return Object.values(CollectionFormat).find(
+        (format) => getFileExtensionForFormat(format) == extname(filePath),
+    );
 }

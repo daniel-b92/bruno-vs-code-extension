@@ -1,8 +1,16 @@
 import { pathToFileURL } from "url";
 
-/** Escapes the text, so that it is shown literally within a line of Markdown. */
+/**
+ * Escapes the text, so that it is shown literally within a line of Markdown.
+ * Surrounding whitespace is removed, since e.g. bold text must not end with a space.
+ */
 export function escapeMarkdown(text: string) {
-    return toSingleLine(text).replace(/[\\`*_{}[\]()<>#+\-.!|~&]/g, "\\$&");
+    return (
+        toSingleLine(text)
+            .trim()
+            // Colons are included, since URLs would be turned into links (with the backslashes of the other escaped characters) otherwise.
+            .replace(/[\\`*_{}[\]()<>#+\-.!|~&:]/g, "\\$&")
+    );
 }
 
 export function inlineCode(text: string) {
@@ -44,8 +52,9 @@ function toSingleLine(text: string) {
 }
 
 function getLongestBacktickSequence(text: string) {
-    return Math.max(
+    // The sequences are not passed to a single `Math.max` call, since too many arguments exceed the maximum call stack size.
+    return (text.match(/`+/g) ?? []).reduce(
+        (longest, { length }) => Math.max(longest, length),
         0,
-        ...(text.match(/`+/g) ?? []).map((sequence) => sequence.length),
     );
 }

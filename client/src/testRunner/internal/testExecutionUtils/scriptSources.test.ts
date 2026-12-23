@@ -191,6 +191,33 @@ describe("createScriptSourceFinder", () => {
         ).toBeUndefined();
     });
 
+    it("does not find sources, if the format of the request file is unknown", async () => {
+        const root = await createTemporaryDirectory({
+            "collection.bru": 'tests {\n  test("is ok", () => {});\n}',
+            "request.txt": "",
+        });
+
+        const finder = createScriptSourceFinder(
+            cliOutput("request.txt", message),
+            root,
+        );
+
+        expect(
+            finder.findSourceOfScriptError(
+                "request.txt",
+                message,
+                ScriptType.Tests,
+            ),
+        ).toBeUndefined();
+        expect(
+            finder.findSharedSourceOfTest(
+                "request.txt",
+                "is ok",
+                ScriptType.Tests,
+            ),
+        ).toBeUndefined();
+    });
+
     it("does not find a source for other errors", async () => {
         const root = await createTemporaryDirectory({
             "opencollection.yml": "",

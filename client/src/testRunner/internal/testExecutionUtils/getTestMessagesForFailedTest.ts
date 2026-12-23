@@ -8,6 +8,17 @@ import {
 import { codeBlock, escapeMarkdown, fileLink, inlineCode } from "./markdown";
 import { ScriptSource, ScriptSourceFinder } from "./scriptSources";
 
+/**
+ * VS Code cuts off Markdown messages after 100,000 characters.
+ * So long contents are shortened separately, to prevent them from hiding the sections after them.
+ */
+const maxLengths = {
+    body: 30_000,
+    error: 5_000,
+    /** Lower than for errors, since the diffs contain the complete values. */
+    comparedValue: 1_000,
+};
+
 /** The script type is undefined for assertions. */
 type NamedCheck = ReportedCheck & { name: string; scriptType?: ScriptType };
 
@@ -78,7 +89,7 @@ export function getTestMessagesForFailedTest(
                       result.error,
                       ScriptType.BeforeRequest,
                   ),
-                  codeBlock(result.error),
+                  codeBlock(shorten(result.error, maxLengths.error)),
               ]
             : []),
         ...(failedChecks.length > 0
@@ -107,7 +118,7 @@ export function getTestMessagesForFailedTest(
     return [
         new TestMessage(new MarkdownString(sections.join("\n\n"))),
         ...failedChecks
-            .filter(hasExpectedValue)
+            .filter(hasDifferentExpectedValue)
             .map(({ name, expected, actual }) => {
                 // Strings are compared as they are, unless this would hide a difference of the types.
                 const areStrings =
@@ -185,9 +196,12 @@ function formatScriptSource(
 
 function formatFailedCheck(check: NamedCheck, sourceSections: string[]) {
     const details = [
-        check.error,
-        hasExpectedValue(check)
-            ? `expected: ${stringify(check.expected)}\nactual:   ${stringify(check.actual)}`
+        check.error ? shorten(check.error, maxLengths.error) : undefined,
+        hasDifferentExpectedValue(check)
+            ? [
+                  `expected: ${shorten(stringify(check.expected), maxLengths.comparedValue)}`,
+                  `actual:   ${shorten(stringify(check.actual), maxLengths.comparedValue)}`,
+              ].join("\n")
             : undefined,
     ].filter(Boolean);
     const title = `**✗ ${escapeMarkdown(check.name)}**`;
@@ -202,9 +216,11 @@ function formatFailedCheck(check: NamedCheck, sourceSections: string[]) {
 /**
  * The CLI omits `actual`, if it is `undefined`. It omits `expected` as well, if the check has no expected value (e.g. `to.exist`).
  * Therefore only the presence of `expected` shows that there are two values to compare.
+ *
+ * Both values are the same for negated checks (e.g. `to.not.equal`), so comparing them would be misleading.
  */
-function hasExpectedValue(check: ReportedCheck) {
-    return check.expected !== undefined;
+function hasDifferentExpectedValue({ expected, actual }: ReportedCheck) {
+    return expected !== undefined && stringify(expected) != stringify(actual);
 }
 
 function getRequestSections({ request }: ReportedRequestResult) {
@@ -263,11 +279,15 @@ function getHeaderAndBodySections(
             ? [
                   "**Body**",
                   typeof body == "string"
-                      ? codeBlock(body, getLanguageForContentType(headers))
-                      : codeBlock(stringify(body), "json"),
+                      ? bodyBlock(body, getLanguageForContentType(headers))
+                      : bodyBlock(stringify(body), "json"),
               ]
             : []),
     ];
+}
+
+function bodyBlock(body: string, language?: string) {
+    return codeBlock(shorten(body, maxLengths.body), language);
 }
 
 function getLanguageForContentType(
@@ -282,6 +302,12 @@ function getLanguageForContentType(
     return ["json", "html", "xml", "javascript"].find((language) =>
         contentType.includes(language),
     );
+}
+
+function shorten(text: string, maxLength: number) {
+    return text.length > maxLength
+        ? `${text.slice(0, maxLength)}\n… (shortened, ${text.length - maxLength} more characters)`
+        : text;
 }
 
 function stringify(value: unknown) {
