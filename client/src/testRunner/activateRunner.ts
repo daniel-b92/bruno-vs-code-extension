@@ -11,12 +11,15 @@ import {
     ProgressLocation,
     ExtensionContext,
     commands,
+    TextDocument,
+    workspace,
 } from "vscode";
 import { startTestRun } from "./internal/startTestRun";
 import { TestRunQueue } from "./internal/testRunQueue";
 import { addTestItemAndAncestorsToTestTree } from "./testTreeUtils/addTestItemAndAncestorsToTestTree";
 import { removeTestItemFromTree } from "./testTreeUtils/removeTestItemFromTree";
 import { findTestItemInTree } from "./testTreeUtils/findTestItemInTree";
+import { keepTestItemRangesUpToDate } from "./testTreeUtils/testItemRange";
 import {
     normalizePath,
     isPathEqualOrDescendant,
@@ -63,6 +66,9 @@ export async function activateRunner(
     );
 
     handleTestTreeUpdates(ctrl, collectionItemProvider, testRunnerDataHelper);
+    context.subscriptions.push(
+        ...keepTestItemRangesUpToDate(ctrl, collectionItemProvider),
+    );
 
     collectionItemProvider.subscribeToUpdates(async (updates) => {
         // Stop watching items that don't exist anymore (the deleted item itself and all of its descendants).
@@ -155,13 +161,29 @@ export async function activateRunner(
     }
 
     let hasResolvedTestTree = false;
-    async function resolveTestTree() {
-        await addMissingTestCollectionsAndItemsToTestTree(
-            ctrl,
-            testRunnerDataHelper,
-            collectionItemProvider.getRegisteredCollections(),
-        );
-        hasResolvedTestTree = true;
+    let ongoingResolve: Promise<void> | undefined;
+    /** Building the tree is expensive for large collections, so simultaneous calls (e.g. for several open documents) share one build. */
+    function resolveTestTree() {
+        ongoingResolve ??= (async () => {
+            await addMissingTestCollectionsAndItemsToTestTree(
+                ctrl,
+                testRunnerDataHelper,
+                collectionItemProvider.getRegisteredCollections(),
+            );
+            hasResolvedTestTree = true;
+        })().finally(() => {
+            ongoingResolve = undefined;
+        });
+
+        return ongoingResolve;
+    }
+
+    async function ensureTestTreeIsResolved() {
+        await collectionItemProvider.ensureCacheIsLoaded();
+
+        if (!hasResolvedTestTree) {
+            await resolveTestTree();
+        }
     }
 
     let ongoingReload: Promise<void> | undefined;
@@ -194,17 +216,35 @@ export async function activateRunner(
         }
     });
 
+    /**
+     * The test controls in the editor (e.g. the run icon) need the test item of the file. VS Code does not resolve the
+     * test tree for opened files, so this needs to be done here.
+     */
+    function resolveTestTreeForDocument({ uri }: TextDocument) {
+        if (
+            !hasResolvedTestTree &&
+            uri.scheme == "file" &&
+            collectionItemProvider.isFileRelevantForCollections(uri.fsPath)
+        ) {
+            // Failures are logged by the model.
+            ensureTestTreeIsResolved().catch(() => undefined);
+        }
+    }
+
+    context.subscriptions.push(
+        workspace.onDidOpenTextDocument(resolveTestTreeForDocument),
+    );
+    // E.g. editors that are restored on startup. Nothing else loads the collections for them.
+    workspace.textDocuments.forEach(resolveTestTreeForDocument);
+
     async function runHandler(
         request: TestRunRequest,
         cancellation: CancellationToken,
     ) {
         const { include, continuous } = request;
 
-        await collectionItemProvider.ensureCacheIsLoaded();
-        if (!hasResolvedTestTree) {
-            // The test tree might not have been resolved yet (e.g. if the test explorer was not opened before).
-            await resolveTestTree();
-        }
+        // The test tree might not have been resolved yet (e.g. if the test explorer was not opened before).
+        await ensureTestTreeIsResolved();
 
         if (!continuous) {
             return await startTestRun(ctrl, request, {

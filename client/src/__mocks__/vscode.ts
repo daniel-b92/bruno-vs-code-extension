@@ -174,6 +174,13 @@ const workspace = {
         isDirty: boolean;
         getText: () => string;
     }[],
+    /** Tests that need to trigger events can replace these, e.g. with `jest.spyOn`. */
+    onDidOpenTextDocument: (_listener: (document: unknown) => void) => ({
+        dispose: () => {},
+    }),
+    onDidChangeTextDocument: (_listener: (e: unknown) => void) => ({
+        dispose: () => {},
+    }),
     applyEdit: (_edit: unknown, _metadata?: unknown) => Promise.resolve(true),
     save: (_uri: unknown): Promise<unknown> => Promise.resolve(undefined),
     /** Tests that need to trigger events can replace it, e.g. with `jest.spyOn`. */

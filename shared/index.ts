@@ -41,6 +41,7 @@ export * from "./fileSystemCache/external/interfaces";
 export * from "./fileParsing/external/bruFormat/parseBruFile";
 export * from "./fileParsing/external/bruFormat/getCodeBlockBoundsFromBruFile";
 export * from "./fileParsing/external/shared/getSequenceForFile";
+export * from "./fileParsing/external/shared/getRequestInfoLineIndex";
 export * from "./fileParsing/external/bruFormat/getFieldFromMetaBlock";
 export * from "./fileParsing/external/bruFormat/getSequenceFieldFromMetaBlock";
 export * from "./fileParsing/external/bruFormat/parseSequenceFromMetaBlock";

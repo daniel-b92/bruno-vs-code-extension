@@ -109,12 +109,15 @@ export function createRequestFileItem(path: string) {
  * Creates a collection with the given items (in addition to the root directory).
  * The test tree only contains the root directory.
  */
-export function createCollectionForTestTree(items: CollectionItem[]) {
+export function createCollectionForTestTree(
+    items: CollectionItem[],
+    format: CollectionFormat,
+) {
     const collection = new Collection<undefined>(
         new CollectionDirectory(testTreeRoot),
         undefined,
         [],
-        CollectionFormat.Bru,
+        format,
     );
 
     items.forEach((item) =>
@@ -132,11 +135,11 @@ export function createCollectionForTestTree(items: CollectionItem[]) {
 }
 
 /**
- * Like `createCollectionForTestTree`, but the test tree contains all items.
+ * Like `createCollectionForTestTree`, but for a Bru collection, and the test tree contains all items.
  * The test items are linked to their parents like the test runner does it, so parent directories have to be listed before their content.
  */
 export function createTestTree(items: CollectionItem[]) {
-    const tree = createCollectionForTestTree(items);
+    const tree = createCollectionForTestTree(items, CollectionFormat.Bru);
     const testItems = new Map([
         [testTreeRoot, tree.controller.items.get(createTestId(testTreeRoot))!],
     ]);
