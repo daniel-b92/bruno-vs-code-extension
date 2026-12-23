@@ -32,6 +32,24 @@ describe("getTestFilesWithFailures", () => {
         expect(getFailedFiles(reportPath)).toEqual(["failed.bru", "error.bru"]);
     });
 
+    it("returns the files with a failed test of a pre-request or post-response script", async () => {
+        const reportPath = await writeReport([
+            result("passed.bru", {
+                preRequestTestResults: [{ status: "pass" }],
+                postResponseTestResults: [{ status: "pass" }],
+                error: null,
+            }),
+            result("pre.bru", {
+                preRequestTestResults: [{ status: "fail" }],
+            }),
+            result("post.bru", {
+                postResponseTestResults: [{ status: "fail" }],
+            }),
+        ]);
+
+        expect(getFailedFiles(reportPath)).toEqual(["pre.bru", "post.bru"]);
+    });
+
     it("returns the files with an error together with their report data", async () => {
         const reportPath = await writeReport([
             result("passed.bru"),
@@ -40,7 +58,7 @@ describe("getTestFilesWithFailures", () => {
 
         expect(getTestFilesWithFailures(reportPath)).toEqual([
             {
-                file: "error.bru",
+                test: { filename: "error.bru" },
                 error: "Connection refused",
                 testResults: [],
                 assertionResults: [],
@@ -89,5 +107,7 @@ function result(filename: string, additionalData: object = {}) {
 }
 
 function getFailedFiles(reportPath: string) {
-    return getTestFilesWithFailures(reportPath).map(({ file }) => file);
+    return getTestFilesWithFailures(reportPath).map(
+        ({ test }) => test.filename,
+    );
 }

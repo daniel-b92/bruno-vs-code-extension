@@ -15,7 +15,7 @@ import { promisify } from "util";
 import { TestRunReportingAndOptionalData } from "./interfaces";
 import { spawnChildProcess } from "./testExecutionUtils/spawnChildProcess";
 import { setStatusForDescendantItems } from "./testExecutionUtils/setStatusForDescendantItems";
-import { getTestMessageForFailedTest } from "./testExecutionUtils/getTestMessageForFailedTest";
+import { getTestMessagesForFailedTest } from "./testExecutionUtils/getTestMessagesForFailedTest";
 
 export async function runTestStructure(
     item: vscodeTestItem,
@@ -162,35 +162,13 @@ export async function runTestStructure(
                     const testFilesWithFailures =
                         getTestFilesWithFailures(jsonReportPath);
 
-                    if (
-                        existsSync(jsonReportPath) &&
-                        testFilesWithFailures.length > 0
-                    ) {
-                        const {
-                            testResults,
-                            assertionResults,
-                            request,
-                            response,
-                            error,
-                        } = testFilesWithFailures[0];
-                        options.failed(item, [
-                            getTestMessageForFailedTest(
-                                {
-                                    testResults,
-                                    assertionResults,
-                                    request: request as Record<
-                                        string,
-                                        string | object
-                                    >,
-                                    response: response as Record<
-                                        string,
-                                        string | object
-                                    >,
-                                    error,
-                                },
-                                getLineBreakForTestRunOutput(),
+                    if (testFilesWithFailures.length > 0) {
+                        options.failed(
+                            item,
+                            getTestMessagesForFailedTest(
+                                testFilesWithFailures[0],
                             ),
-                        ]);
+                        );
                     }
                 }
             }

@@ -37,8 +37,13 @@ describe("setStatusForDescendantItems", () => {
         });
         expect(getFailureMessages(run)).toEqual({
             [inTestTreeRoot("folder")]: "A test in the directory failed.",
-            [inTestTreeRoot("folder/failed.bru")]:
-                expect.stringContaining("error: Failure"),
+            [inTestTreeRoot("folder/failed.bru")]: [
+                expect.objectContaining({
+                    message: expect.objectContaining({
+                        value: expect.stringContaining("Failure"),
+                    }),
+                }),
+            ],
         });
     });
 
@@ -175,7 +180,9 @@ function getFailureMessages(run: TestRun) {
             .mocked(run.failed)
             .mock.calls.map(([item, message]) => [
                 (item as TestItem).uri!.fsPath,
-                (message as TestMessage).message,
+                Array.isArray(message)
+                    ? message
+                    : (message as TestMessage).message,
             ]),
     );
 }
