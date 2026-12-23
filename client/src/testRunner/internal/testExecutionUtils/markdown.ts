@@ -23,6 +23,13 @@ export function fileLink(absolutePath: string, label: string, line?: number) {
     return `[${escapeMarkdown(label)}](${url}${line ? `#L${line}` : ""})`;
 }
 
+/**
+ * Known VS Code bug: A test message with code blocks can be cut off in the Test Results view, until the view is resized.
+ * VS Code measures the height of the message before the code blocks are rendered: https://github.com/microsoft/vscode/issues/294223
+ *
+ * There is deliberately no workaround. HTML blocks would be rendered in time, but lose the syntax highlighting
+ * and either don't wrap long lines (`<pre>`) or change the whitespace of copied text (`<br>` and `&nbsp;`).
+ */
 export function codeBlock(content: string, language = "") {
     // The content must not be able to close the block, so the fence has to be longer than any sequence within it.
     const fence = "`".repeat(
