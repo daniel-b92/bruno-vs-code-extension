@@ -206,6 +206,13 @@ describe("getTestMessagesForFailedTest", () => {
                         expected: { a: 1 },
                         actual: { a: 1 },
                     },
+                    {
+                        status: "fail",
+                        description: "not one of",
+                        error: "expected 400 to not be one of [ 400, 500 ]",
+                        expected: [400, 500],
+                        actual: 400,
+                    },
                 ],
             },
             createFakeScriptSourceFinder(),
@@ -316,6 +323,46 @@ describe("getTestMessagesForFailedTest", () => {
         expect(finder.findSharedSourceOfTest.mock.calls).toEqual([
             ["request.bru", "has_id", ScriptType.AfterResponse],
         ]);
+    });
+
+    it("does not link a shared test, if several tests with the same name have been executed", () => {
+        const finder = createFakeScriptSourceFinder({
+            level: "collection",
+            relativePath: "opencollection.yml",
+            absolutePath: resolve("opencollection.yml"),
+        });
+
+        const markdown = getMarkdown(
+            {
+                testResults: [
+                    { status: "fail", description: "status is 200" },
+                    { status: "pass", description: "status is 200" },
+                ],
+            },
+            finder,
+        );
+
+        expect(markdown).not.toContain("script of the collection");
+    });
+
+    it("links a shared test, if only another script type has a test with the same name", () => {
+        const finder = createFakeScriptSourceFinder({
+            level: "collection",
+            relativePath: "opencollection.yml",
+            absolutePath: resolve("opencollection.yml"),
+        });
+
+        const markdown = getMarkdown(
+            {
+                testResults: [{ status: "fail", description: "status is 200" }],
+                postResponseTestResults: [
+                    { status: "pass", description: "status is 200" },
+                ],
+            },
+            finder,
+        );
+
+        expect(markdown).toContain("Test script of the collection");
     });
 
     it("does not search the source of failed assertions", () => {

@@ -61,7 +61,7 @@ export function getTestMessagesForFailedTest(
             return error ? getSourceSectionsForError(error, scriptType) : [];
         }
 
-        return description
+        return description && !isNameAmbiguous(description, scriptType)
             ? getSourceSections(
                   scriptType,
                   scriptSourceFinder.findSharedSourceOfTest(
@@ -73,6 +73,15 @@ export function getTestMessagesForFailedTest(
             : [];
     };
     const checks = getNamedChecks(result);
+    // If several tests with the same name have been executed, it's unknown which of them has failed.
+    // The script source finder can't always detect this, e.g. for names that are determined at runtime.
+    const isNameAmbiguous = (testName: string, scriptType: ScriptType) =>
+        checks.filter(
+            (check) =>
+                check.scriptType == scriptType &&
+                !check.isScriptError &&
+                check.description == testName,
+        ).length > 1;
     const failedChecks = checks
         .filter(isFailedCheck)
         // Script errors are the most relevant failures, since they can prevent other checks from running.
@@ -118,7 +127,7 @@ export function getTestMessagesForFailedTest(
     return [
         new TestMessage(new MarkdownString(sections.join("\n\n"))),
         ...failedChecks
-            .filter(hasDifferentExpectedValue)
+            .filter(hasValuesToCompare)
             .map(({ name, expected, actual }) => {
                 // Strings are compared as they are, unless this would hide a difference of the types.
                 const areStrings =
@@ -197,7 +206,7 @@ function formatScriptSource(
 function formatFailedCheck(check: NamedCheck, sourceSections: string[]) {
     const details = [
         check.error ? shorten(check.error, maxLengths.error) : undefined,
-        hasDifferentExpectedValue(check)
+        hasValuesToCompare(check)
             ? [
                   `expected: ${shorten(stringify(check.expected), maxLengths.comparedValue)}`,
                   `actual:   ${shorten(stringify(check.actual), maxLengths.comparedValue)}`,
@@ -217,10 +226,15 @@ function formatFailedCheck(check: NamedCheck, sourceSections: string[]) {
  * The CLI omits `actual`, if it is `undefined`. It omits `expected` as well, if the check has no expected value (e.g. `to.exist`).
  * Therefore only the presence of `expected` shows that there are two values to compare.
  *
- * Both values are the same for negated checks (e.g. `to.not.equal`), so comparing them would be misleading.
+ * For negated checks (e.g. `to.not.be.oneOf`), `expected` is the value that is not allowed, so comparing the values would be misleading.
+ * They can only be recognized by their error message (e.g. `expected 400 to not be one of [ 400, 500 ]`).
  */
-function hasDifferentExpectedValue({ expected, actual }: ReportedCheck) {
-    return expected !== undefined && stringify(expected) != stringify(actual);
+function hasValuesToCompare({ expected, actual, error }: ReportedCheck) {
+    return (
+        expected !== undefined &&
+        !error?.includes(" to not ") &&
+        stringify(expected) != stringify(actual)
+    );
 }
 
 function getRequestSections({ request }: ReportedRequestResult) {
