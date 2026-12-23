@@ -23,13 +23,14 @@ export class Collection<T> {
         private additionalContextRoots: string[],
         private format: CollectionFormat,
     ) {
-        this.testData.push({
+        this.addItem({
             item: rootFolderItem,
             additionalData: rootFolderAdditionalData,
         });
     }
 
-    private testData: CollectionData<T>[] = [];
+    // Keyed by the normalized item paths, so that items can be looked up without going through all of them.
+    private testData = new Map<string, CollectionData<T>>();
     private processEnvFile: ProcessEnvFile | undefined = undefined;
     private brunoWorkspace: BrunoWorkspace | undefined = undefined;
 
@@ -54,13 +55,11 @@ export class Collection<T> {
     }
 
     public getStoredDataForPath(path: string) {
-        return this.testData.find(
-            ({ item }) => normalizePath(item.getPath()) == normalizePath(path),
-        );
+        return this.testData.get(normalizePath(path));
     }
 
     public getAllStoredDataForCollection() {
-        return this.testData.slice();
+        return Array.from(this.testData.values());
     }
 
     public getEnvironments() {
@@ -122,8 +121,9 @@ export class Collection<T> {
         this.brunoWorkspace = workspace;
     }
 
+    /** Replaces an already registered item with the same path. */
     public addItem(data: CollectionData<T>) {
-        this.testData.push(data);
+        this.testData.set(normalizePath(data.item.getPath()), data);
     }
 
     public removeTestItemAndDescendants(item: CollectionItem) {
@@ -137,13 +137,14 @@ export class Collection<T> {
         }
 
         if (item instanceof CollectionDirectory) {
-            const descendantsToRemove = this.testData.filter(
-                ({ item: registered }) =>
-                    isPathEqualOrDescendant(
-                        registered.getPath(),
-                        item.getPath(),
-                    ),
-            );
+            const descendantsToRemove =
+                this.getAllStoredDataForCollection().filter(
+                    ({ item: registered }) =>
+                        isPathEqualOrDescendant(
+                            registered.getPath(),
+                            item.getPath(),
+                        ),
+                );
             for (const { item: toRemove } of descendantsToRemove) {
                 this.removeTestItemIfRegistered(toRemove.getPath());
             }
@@ -151,16 +152,6 @@ export class Collection<T> {
     }
 
     public removeTestItemIfRegistered(itemPath: string) {
-        const itemIndex = this.testData.findIndex(
-            ({ item: registered }) =>
-                normalizePath(registered.getPath()) == normalizePath(itemPath),
-        );
-
-        if (itemIndex != -1) {
-            this.testData.splice(itemIndex, 1);
-            return true;
-        } else {
-            return false;
-        }
+        return this.testData.delete(normalizePath(itemPath));
     }
 }
