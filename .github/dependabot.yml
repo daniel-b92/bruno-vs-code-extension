@@ -21,9 +21,11 @@ updates:
                   - "patch"
       ignore:
           # Typescript 7 is the native compiler and no longer ships the JS compiler API (`typescript/lib/tsserverlibrary`)
-          # that the `tsPlugin` (and its tests) are built on. `ts-jest` and `typescript-eslint` don't support it either.
-          # Remove this entry once the `tsPlugin` no longer needs the API of Typescript 6 from this `package.json` and
-          # both tools support Typescript 7.
+          # that the `tsPlugin` (and its tests) are built on. `ts-jest` and `typescript-eslint` don't allow it as their
+          # `typescript` peer dependency either. Remove this entry once the `tsPlugin` no longer needs the API of
+          # Typescript 6 from this `package.json` and both tools allow Typescript 7 as that peer dependency, see:
+          # - https://github.com/kulshekhar/ts-jest/issues/5366
+          # - https://github.com/typescript-eslint/typescript-eslint/issues/10940
           - dependency-name: "typescript"
             versions: [">=7.0.0"]
           # `ts-loader` 10 requires Typescript 7. Remove this entry together with the one for `typescript` above.
