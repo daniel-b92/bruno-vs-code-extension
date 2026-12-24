@@ -21,11 +21,14 @@ updates:
                   - "patch"
       ignore:
           # Typescript 7 is the native compiler and no longer ships the JS compiler API (`typescript/lib/tsserverlibrary`)
-          # that the `tsPlugin` (and its tests) are built on. Only 7.0.x is ignored, so that the pull request for 7.1.0
-          # (which is expected to bring a stable API) serves as a reminder to check the migration of the plugin.
-          # It is not meant to be merged as it is, see the tracking issue for the migration.
+          # that the `tsPlugin` (and its tests) are built on. `ts-jest` and `typescript-eslint` don't support it either.
+          # Remove this entry once the `tsPlugin` no longer needs the API of Typescript 6 from this `package.json` and
+          # both tools support Typescript 7.
           - dependency-name: "typescript"
-            versions: [">=7.0.0 <7.1.0"]
+            versions: [">=7.0.0"]
+          # `ts-loader` 10 requires Typescript 7. Remove this entry together with the one for `typescript` above.
+          - dependency-name: "ts-loader"
+            versions: [">=10.0.0"]
           # The version of `@types/vscode` must not be newer than `engines.vscode` in the `package.json`, otherwise
           # packaging the extension fails. Raise both manually and together.
           - dependency-name: "@types/vscode"
@@ -42,9 +45,10 @@ updates:
                   - "minor"
                   - "patch"
       ignore:
-          # See the comment for the root `package.json` above.
+          # The plugin is built on the JS compiler API of Typescript 6, which Typescript 7 no longer ships. Remove this
+          # entry once the plugin no longer needs that API.
           - dependency-name: "typescript"
-            versions: [">=7.0.0 <7.1.0"]
+            versions: [">=7.0.0"]
 
     - package-ecosystem: "github-actions"
       directory: "/"
