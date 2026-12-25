@@ -92,7 +92,7 @@
         "eslint-import-resolver-typescript": "^4.4.6",
         "eslint-plugin-boundaries": "^7.4.5",
         "evt": "^2.5.9",
-        "glob": "^15.0.5",
+        "glob": "^15.0.8",
         "jest": "^30.5.2",
         "jest-environment-node": "^30.5.2",
         "jiti": "^2.7.0",
@@ -112,7 +112,7 @@
         "vscode-textmate": "^9.4.1",
         "vscode-uri": "^3.2.0",
         "watcher": "^2.3.1",
-        "webpack": "^5.113.0",
+        "webpack": "^5.114.0",
         "webpack-cli": "^7.3.3",
         "yaml": "^2.9.1"
     },
