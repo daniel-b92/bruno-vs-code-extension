@@ -29,36 +29,11 @@ If the branch has no commits and no changes compared to `<base>`, tell the user 
 
 ### 2. Run the relevant checks
 
-The first checklist item states that `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test` pass. Only run the ones that the changes can affect. The others can be assumed to pass, since only pull requests with passing checks are merged into `main`.
+The first checklist item states that `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test` pass. Only run the ones that the changed files (compared to `<base>`, including uncommitted files that belong to the pull request) can affect. The others can be assumed to pass, since only pull requests with passing checks are merged into `main`.
 
-Get the changed files with `git diff --name-only --no-renames <base>...HEAD` (which includes deleted files and the old paths of renamed ones), plus uncommitted files that belong to the pull request. For each file, use the first matching row, then run everything that at least one file needs:
+For example, changes to Markdown files need no checks, and changes in `client` don't need the `server` tests. Code in `shared` is used by all other projects, so changes there need all tests. If in doubt, run the check.
 
-| Changed file                                                                  | `lint` | `check-types` | `compile` | Jest projects         |
-| ----------------------------------------------------------------------------- | ------ | ------------- | --------- | --------------------- |
-| Markdown files, `changelog.d/`, `samples/`, `images/`, `.github/`, `.claude/` | no     | no            | no        | none                  |
-| `*.test.ts` in `client`, `server`, `shared`, `tsPlugin` or `syntaxes`         | yes    | yes           | no        | the one of the folder |
-| `client/**/*.ts`                                                              | yes    | yes           | yes       | `client`              |
-| `server/**/*.ts`                                                              | yes    | yes           | yes       | `server`              |
-| `shared/**/*.ts` (used by all other projects)                                 | yes    | yes           | yes       | all                   |
-| `tsPlugin/**/*.ts`                                                            | yes    | yes           | no        | `tsPlugin`            |
-| `syntaxes/**/*.ts`                                                            | yes    | yes           | no        | `syntaxes`            |
-| `e2e/**/*.ts`                                                                 | yes    | yes           | no        | none                  |
-| `syntaxes/**/*.json`, except `syntaxes/tsconfig.json`                         | no     | no            | no        | `syntaxes`            |
-| `tsPlugin/package.json`, `tsPlugin/package-lock.json`                         | no     | yes           | no        | `tsPlugin`            |
-| `client/webpack.config.js`, `server/webpack.config.js`                        | no     | no            | yes       | none                  |
-| `eslint.config.ts`                                                            | yes    | no            | no        | none                  |
-| `jest.config.js`                                                              | no     | no            | no        | all                   |
-| `package.json`, `package-lock.json`, any `tsconfig*.json`                     | yes    | yes           | yes       | all                   |
-
-For a file that matches no row, decide based on what uses it, and run the check if in doubt.
-
-Run the selected scripts for the whole repository, but limit the tests to the selected Jest projects. For example, if only files in `client` and `server` changed:
-
-```sh
-npm run lint && npm run check-types && npm run compile && npm run test -- --selectProjects client server
-```
-
-For "all", run `npm run test` without `--selectProjects`. If no check is relevant (e.g. only Markdown files changed), don't run any. Also skip checks that already ran successfully in this conversation on the current state of the code, or that the user doesn't want to run.
+Limit the tests to the affected Jest projects (see `jest.config.js`), e.g. `npm run test -- --selectProjects client server`. Also skip checks that already ran successfully in this conversation on the current state of the code, or that the user doesn't want to run.
 
 The checks run on the working tree, so uncommitted changes are included. Tick the item if all relevant checks passed or none are relevant, without mentioning skipped checks in the description. If a check fails, leave the item unticked and tell the user what failed (outside the code block). Don't fix the failures as part of writing the description unless the user asks.
 
