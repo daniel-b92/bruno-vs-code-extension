@@ -91,10 +91,6 @@ The Javascript intellisense in code blocks (scripts and tests) is provided via a
 
 Other extensions that also handle Bruno collections (e.g. the official [Bruno](https://marketplace.visualstudio.com/items?itemName=bruno-api-client.bruno) extension) may provide overlapping or conflicting features, like duplicate completions and diagnostics or competing syntax highlighting. If you notice issues like these, we recommend disabling the other extension, at least for the affected workspaces (_Disable (Workspace)_ in the Extensions view).
 
-## Known issues
-
-- The details of a failed request in the Test Results view are sometimes cut off, so that you can't scroll to the end. Resize the view (e.g. drag the divider next to the list of results) to make the rest accessible. This is a [bug in VS Code](https://github.com/microsoft/vscode/issues/294223).
-
 ## Contributing
 
 For contributing, check out the GitHub repository https://github.com/daniel-b92/bruno-vs-code-extension.
