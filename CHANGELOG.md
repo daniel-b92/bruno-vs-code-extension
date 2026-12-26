@@ -1,3 +1,22 @@
+## [2.6.0] (2026-12-26)
+
+### Features
+
+- Show a run icon in the gutter of request files to run a single request directly from the editor.
+- Show failed requests in the Test Explorer as a structured message with the failed assertions and the request and response bodies. Also report failed tests of pre-request and post-response scripts.
+
+### Fixes / Maintenance
+
+- Fix dragging a folder into a folder whose name starts with the same text (e.g. `users` into `users-admin`).
+- Fix files created or changed while the collections were loading (e.g. right after a restart of the language server) being missed in the collection explorer and the language features.
+- Improve the loading time of the test tree for large collections.
+- Fix Typescript errors about Bruno's runtime functions (e.g. `bru.setEnvVar`) that linked to a missing file.
+- Preserve request names containing `.bru` or `.yml` when renaming, pasting or duplicating requests.
+- Link the collection or folder script of a failed test, and the script that caused a script error, in the details of failed requests.
+- Fix parsing and highlighting of single-line triple-quoted `@description` annotations in `.bru` dictionary blocks.
+- Fix Typescript errors and faded out keys in Yaml files with other or uppercase extensions (e.g. `.eyaml` or `.BRU`).
+- Fix folding and highlighting of occurrences in Yaml files that stopped working once the Typescript features of VS Code were active.
+
 ## [2.5.1] (2026-12-20)
 
 ### Fixes / Maintenance

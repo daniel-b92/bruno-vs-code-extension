@@ -1,1 +1,0 @@
-- Improve the loading time of the test tree for large collections, so that it no longer blocks the extension for several seconds.

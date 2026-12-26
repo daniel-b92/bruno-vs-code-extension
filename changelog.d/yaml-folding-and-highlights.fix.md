@@ -1,1 +1,0 @@
-- Fix folding and highlighting of occurrences in Yaml files that stopped working once the Typescript features of VS Code were active.
