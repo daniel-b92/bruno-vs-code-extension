@@ -288,6 +288,45 @@ describe("Bru syntax highlighting", () => {
         });
 
         it.each([
+            "key: '''abc'''",
+            "~key: '''abc'''",
+            "key: '''abc''' @contentType(text/plain)",
+            "@description('''abc''') extra",
+            "@description('''abc'''",
+            "@description('''https://example.com''') extra",
+        ])("does not swallow the fields after '%s'", async (firstLine) => {
+            const lines = [
+                "vars {",
+                `  ${firstLine}`,
+                "  first: 1",
+                "}",
+                "headers {",
+                "  Content-Type: application/json",
+                "}",
+            ];
+
+            for (const [line, key] of [
+                [2, "first"],
+                [5, "Content-Type"],
+            ] as const) {
+                const scopes = await getScopesOfToken(lines, line, key);
+                expect(scopes).toContain("entity.name.tag.bru");
+                expect(scopes).not.toContain("string.bru");
+            }
+        });
+
+        it("highlights a triple-quoted single line value as a value", async () => {
+            const lines = ["vars {", "  key: '''abc'''", "}"];
+
+            expect(await getScopesOfToken(lines, 1, "key")).toContain(
+                "entity.name.tag.bru",
+            );
+            expect(await getScopesOfToken(lines, 1, "'''abc'''")).toContain(
+                "string.bru",
+            );
+        });
+
+        it.each([
             "'''see docs'''",
             "'''it's here: https://example.com'''",
             "''''''",

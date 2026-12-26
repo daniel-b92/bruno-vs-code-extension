@@ -133,6 +133,50 @@ describe("determineDiagnosticsForEnvironmentFile", () => {
         ]);
     });
 
+    it.each(["key: '''abc'''", "~key: '''abc'''"])(
+        "does not return diagnostics for a triple-quoted single line value: %s",
+        (field) => {
+            const documentText = `vars {
+  ${field}
+  first: 1
+  second: 2
+}`;
+            expect(
+                determineDiagnosticsForEnvironmentFile(
+                    "/tmp/collection/environments/dev.bru",
+                    documentText,
+                ),
+            ).toEqual([]);
+        },
+    );
+
+    it.each([
+        "@description('''abc''') extra",
+        "@description('''abc'''",
+        "@description('''say 'hi'''')",
+        "@description('''https://example.com''') extra",
+    ])(
+        "only reports the line with the malformed description: %s",
+        (description) => {
+            const documentText = `vars {
+  ${description}
+  first: 1
+  second: 2
+}`;
+            const diagnostics = determineDiagnosticsForEnvironmentFile(
+                "/tmp/collection/environments/dev.bru",
+                documentText,
+            );
+
+            expect(diagnostics).toHaveLength(1);
+            expect(diagnostics[0].range.start.line).toBe(1);
+            expect(diagnostics[0].range.end.line).toBe(1);
+            expect(diagnostics[0].code).toBe(
+                NonBlockSpecificDiagnosticCode.DictionaryBlocksNotStructuredCorrectly,
+            );
+        },
+    );
+
     it("still returns a diagnostic for a multiline description without closing quotes", () => {
         const documentText = `vars {
   @description('''
