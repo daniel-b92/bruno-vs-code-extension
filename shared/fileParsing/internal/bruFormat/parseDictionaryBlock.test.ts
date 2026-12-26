@@ -378,6 +378,52 @@ describe("parseDictionaryBlock", () => {
         });
     });
 
+    it.each([
+        "@description('''see docs''')",
+        "@description('''it's here: https://example.com''')",
+        "@description('''''')",
+    ])(
+        "parses '%s' as a single line description followed by fields",
+        (description) => {
+            const docHelper = new TextDocumentHelper(`block {
+  ${description}
+  first: 1
+  second: 2
+}`);
+            const result = parseDictionaryBlock(
+                { docHelper, firstContentLine: 1, lastContentLine: 3 },
+                {
+                    supportsDescriptions: true,
+                    supportsMultiLineValues: true,
+                    supportsTypeAnnotations: true,
+                },
+            );
+
+            expect(result.content).toEqual([
+                {
+                    range: new Range(
+                        new Position(1, 2),
+                        new Position(1, 2 + description.length),
+                    ),
+                },
+                {
+                    disabled: false,
+                    key: "first",
+                    keyRange: getRangeForKey(2, "first", 2),
+                    value: "1",
+                    valueRange: getRangeForSingleLineValue(2, "first", "1", 2),
+                },
+                {
+                    disabled: false,
+                    key: "second",
+                    keyRange: getRangeForKey(3, "second", 2),
+                    value: "2",
+                    valueRange: getRangeForSingleLineValue(3, "second", "2", 2),
+                },
+            ]);
+        },
+    );
+
     it("parses a multiline description with a colon in its opening line as a description", () => {
         const blockContent = `block {
   @description('''see: docs

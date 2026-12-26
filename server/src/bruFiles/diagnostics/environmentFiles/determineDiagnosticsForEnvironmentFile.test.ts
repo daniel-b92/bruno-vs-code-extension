@@ -89,6 +89,71 @@ describe("determineDiagnosticsForEnvironmentFile", () => {
         expect(diagnostics).toHaveLength(0);
     });
 
+    it.each([
+        "@description('''see docs''')",
+        "@description('''it's here: https://example.com''')",
+        "@description('''''')",
+        "@description('''\n    see docs\n  ''')",
+    ])(
+        "does not return diagnostics for a triple-quoted description: %s",
+        (description) => {
+            const documentText = `vars {
+  ${description}
+  first: 1
+  second: 2
+}`;
+            expect(
+                determineDiagnosticsForEnvironmentFile(
+                    "/tmp/collection/environments/dev.bru",
+                    documentText,
+                ),
+            ).toEqual([]);
+        },
+    );
+
+    it("still returns diagnostics for multiline descriptions with text beside the opening or closing quotes", () => {
+        const documentText = `vars {
+  @description('''opening
+    text
+  closing ''') extra
+  first: 1
+}`;
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/dev.bru",
+            documentText,
+        );
+
+        expect(diagnostics.map(({ code }) => code)).toEqual([
+            NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
+            NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
+            NonBlockSpecificDiagnosticCode.InvalidStructureForMultilineDescriptionInDictionaryBlock,
+        ]);
+        expect(diagnostics.map(({ range }) => range.start.line)).toEqual([
+            1, 3, 3,
+        ]);
+    });
+
+    it("still returns a diagnostic for a multiline description without closing quotes", () => {
+        const documentText = `vars {
+  @description('''
+    not closed
+  first: 1
+}`;
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/dev.bru",
+            documentText,
+        );
+
+        expect(diagnostics).toHaveLength(2);
+        expect(diagnostics.map(({ code }) => code)).toEqual([
+            NonBlockSpecificDiagnosticCode.AnnotationBeforeNonSimpleFieldInDictionaryBlock,
+            NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
+        ]);
+        expect(diagnostics[1].message).toBe(
+            "Missing closing quotes ''' for multiline string.",
+        );
+    });
+
     it("returns diagnostics for duplicate descriptions that contain a colon", () => {
         const documentText = `vars {
   @description('https://example.com/first')

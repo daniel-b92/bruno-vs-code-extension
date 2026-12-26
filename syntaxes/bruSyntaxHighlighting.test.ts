@@ -287,6 +287,42 @@ describe("Bru syntax highlighting", () => {
             });
         });
 
+        it.each([
+            "'''see docs'''",
+            "'''it's here: https://example.com'''",
+            "''''''",
+        ])(
+            "highlights a triple-quoted single-line description '%s' without swallowing later fields",
+            async (description) => {
+                const lines = [
+                    "vars {",
+                    `  @description(${description})`,
+                    "  first: 1",
+                    "  second: 2",
+                    "}",
+                    "headers {",
+                    "  Content-Type: application/json",
+                    "}",
+                ];
+
+                expect(
+                    await getScopesOfToken(lines, 1, "@description"),
+                ).toContain("keyword.control.bru");
+                expect(await getScopesOfToken(lines, 1, description)).toContain(
+                    "string.bru",
+                );
+                for (const [line, key] of [
+                    [2, "first"],
+                    [3, "second"],
+                    [6, "Content-Type"],
+                ] as const) {
+                    const scopes = await getScopesOfToken(lines, line, key);
+                    expect(scopes).toContain("entity.name.tag.bru");
+                    expect(scopes).not.toContain("string.bru");
+                }
+            },
+        );
+
         it("highlights a multiline description with a colon in its opening line as a description", async () => {
             const lines = [
                 "vars {",
