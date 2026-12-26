@@ -291,7 +291,9 @@ function wasLineParsedAsValidSimpleField(
 }
 
 function isSingleLineDescription(lineText: string) {
-    return /^\s*@description\(('[^']*'|"(\\"|[^"])*")\)\s*$/.test(lineText);
+    return /^\s*@description\(('''(?:(?!''').)*'''|'[^']*'|"(\\"|[^"])*")\)\s*$/.test(
+        lineText,
+    );
 }
 
 function isStartOfMultilineDescription(lineContent: string) {
