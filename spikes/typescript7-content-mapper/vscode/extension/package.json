@@ -1,0 +1,23 @@
+{
+    "name": "bruno-mapper-spike",
+    "publisher": "spike",
+    "version": "0.0.1",
+    "engines": {
+        "vscode": "^1.126.0"
+    },
+    "main": "./extension.js",
+    "activationEvents": [],
+    "extensionDependencies": [
+        "TypeScriptTeam.native-preview"
+    ],
+    "contributes": {
+        "languages": [
+            {
+                "id": "bru",
+                "extensions": [
+                    ".bru"
+                ]
+            }
+        ]
+    }
+}

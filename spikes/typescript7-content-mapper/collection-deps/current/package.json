@@ -1,0 +1,9 @@
+{
+    "name": "spike-collection-deps-current",
+    "private": true,
+    "description": "Type packages that a collection folder of the spike workspaces gets",
+    "devDependencies": {
+        "@types/chai": "5.2.3",
+        "@types/mocha": "10.0.10"
+    }
+}

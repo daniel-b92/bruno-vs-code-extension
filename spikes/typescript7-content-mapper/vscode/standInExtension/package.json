@@ -1,0 +1,10 @@
+{
+    "name": "bruno-stand-ins",
+    "publisher": "spike",
+    "version": "0.0.1",
+    "engines": {
+        "vscode": "^1.126.0"
+    },
+    "main": "./extension.js",
+    "activationEvents": []
+}

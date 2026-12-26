@@ -1,0 +1,462 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "typescript": "7.1.2"
+    },
+    "results": [
+        {
+            "id": "a9-control-script-in-collection",
+            "assumption": 9,
+            "title": "Control: a script within a collection that lists the mapper, no Bruno file opened",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "`bru` / `req` / `res` are known in the script, without an open Bruno file",
+                    "passed": true,
+                    "observed": {
+                        "project": "collection/tsconfig.json",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, without an open Bruno file",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a9-own-config",
+            "assumption": 9,
+            "title": "The folder has its own config, the collection lists the mapper and includes the folder",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, before a Bruno file was opened",
+                    "passed": false,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'req'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'res'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            }
+                        ],
+                        "hover": "any"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, before a Bruno file was opened",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "any"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, while a Bruno file is open",
+                    "passed": false,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'req'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'res'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            }
+                        ],
+                        "hover": "any"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, while a Bruno file is open",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "any"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a9-own-config-tier1",
+            "assumption": 9,
+            "title": "The folder has its own config, the collection has none",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, before a Bruno file was opened",
+                    "passed": false,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'req'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'res'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            }
+                        ],
+                        "hover": "any"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, before a Bruno file was opened",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "any"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, while a Bruno file is open",
+                    "passed": false,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'req'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'res'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            }
+                        ],
+                        "hover": "any"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, while a Bruno file is open",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "any"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a9-no-config-tier1",
+            "assumption": 9,
+            "title": "No config at all",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, before a Bruno file was opened",
+                    "passed": false,
+                    "observed": {
+                        "project": "(inferred)",
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'req'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'res'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            }
+                        ],
+                        "hover": "any"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, before a Bruno file was opened",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "any"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, while a Bruno file is open",
+                    "passed": true,
+                    "observed": {
+                        "project": "(inferred)",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, while a Bruno file is open",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a9-no-config",
+            "assumption": 9,
+            "title": "No config for the folder, the collection includes it. Script opened first",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, before a Bruno file was opened",
+                    "passed": false,
+                    "observed": {
+                        "project": "(inferred)",
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'req'."
+                            },
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'res'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            }
+                        ],
+                        "hover": "any"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, before a Bruno file was opened",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "any"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, while a Bruno file is open",
+                    "passed": true,
+                    "observed": {
+                        "project": "collection/tsconfig.json",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, while a Bruno file is open",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a9-no-config-bru-first",
+            "assumption": 9,
+            "title": "No config for the folder, the collection includes it. Bruno file opened first",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, while a Bruno file is open",
+                    "passed": true,
+                    "observed": {
+                        "project": "collection/tsconfig.json",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, while a Bruno file is open",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a9-alternative-types",
+            "assumption": 9,
+            "title": "Alternative: the config of the folder lists the definitions of the package in `types`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, without an open Bruno file",
+                    "passed": true,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, without an open Bruno file",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a9-alternative-types-in-collection",
+            "assumption": 9,
+            "title": "Same alternative, but the type packages are only installed in the collection",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, without an open Bruno file",
+                    "passed": true,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, without an open Bruno file",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: () => any"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a9-alternative-include-bru",
+            "assumption": 9,
+            "title": "Alternative: the config of the folder lists the mapper and includes the collection",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, without an open Bruno file",
+                    "passed": true,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, without an open Bruno file",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                    }
+                }
+            ]
+        }
+    ]
+}

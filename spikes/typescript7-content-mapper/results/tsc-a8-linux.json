@@ -1,0 +1,309 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "typescript": "Version 7.1.2"
+    },
+    "results": [
+        {
+            "id": "a8-allow-js",
+            "assumption": 8,
+            "title": "Control: `allowJs: true`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`tsc -p` type checks the Bruno file (canary)",
+                    "passed": true,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru",
+                            "script.js"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'.",
+                            "script.js(2,29): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "files of the program and errors of `tsc -p`",
+                    "passed": null,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru",
+                            "script.js"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'.",
+                            "script.js(2,29): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a8-unset",
+            "assumption": 8,
+            "title": "`allowJs` is not set",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`tsc -p` type checks the Bruno file (canary)",
+                    "passed": true,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "files of the program and errors of `tsc -p`",
+                    "passed": null,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a8-false",
+            "assumption": 8,
+            "title": "`allowJs: false`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`tsc -p` type checks the Bruno file (canary)",
+                    "passed": true,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "files of the program and errors of `tsc -p`",
+                    "passed": null,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a8-no-include",
+            "assumption": 8,
+            "title": "`allowJs` is not set, no `include`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`tsc -p` type checks the Bruno file (canary)",
+                    "passed": true,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "files of the program and errors of `tsc -p`",
+                    "passed": null,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a8-files",
+            "assumption": 8,
+            "title": "`allowJs` is not set, the Bruno file is listed in `files`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`tsc -p` type checks the Bruno file (canary)",
+                    "passed": true,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "files of the program and errors of `tsc -p`",
+                    "passed": null,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a8-check-js",
+            "assumption": 8,
+            "title": "`checkJs: true`, `allowJs` is not set",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`tsc -p` type checks the Bruno file (canary)",
+                    "passed": true,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru",
+                            "script.js"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'.",
+                            "script.js(2,29): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "files of the program and errors of `tsc -p`",
+                    "passed": null,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru",
+                            "script.js"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'.",
+                            "script.js(2,29): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a8-jsconfig",
+            "assumption": 8,
+            "title": "`jsconfig.json` without `allowJs`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`tsc -p` type checks the Bruno file (canary)",
+                    "passed": true,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru",
+                            "script.js"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'.",
+                            "script.js(2,29): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "files of the program and errors of `tsc -p`",
+                    "passed": null,
+                    "observed": {
+                        "files": [
+                            "main.bru.0.ts",
+                            "main.bru",
+                            "script.js"
+                        ],
+                        "errors": [
+                            "main.bru(6,31): error TS2322: Type 'string' is not assignable to type 'number'.",
+                            "script.js(2,29): error TS2322: Type 'string' is not assignable to type 'number'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a8-not-opted-in",
+            "assumption": 8,
+            "title": "Config without `contentMappers`, `allowJs` is not set",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "files of the program and errors of `tsc -p`",
+                    "passed": null,
+                    "observed": {
+                        "files": [],
+                        "errors": [
+                            "error TS18003: No inputs were found in config file '/tmp/claude-1000/bruno-spike-*/ws/tsconfig.json'. Specified 'include' paths were '[\"**/*\"]' and 'exclude' paths were '[\"node_modules\"]'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a8-not-opted-in-allow-js",
+            "assumption": 8,
+            "title": "Config without `contentMappers`, `allowJs: true`",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "files of the program and errors of `tsc -p`",
+                    "passed": null,
+                    "observed": {
+                        "files": [
+                            "script.js"
+                        ],
+                        "errors": [
+                            "script.js(2,29): error TS2322: Type 'string' is not assignable to type 'number'.",
+                            "script.js(3,1): error TS2304: Cannot find name 'bru'.",
+                            "script.js(3,17): error TS2304: Cannot find name 'req'.",
+                            "script.js(3,32): error TS2304: Cannot find name 'res'.",
+                            "script.js(4,1): error TS2304: Cannot find name 'expect'.",
+                            "script.js(5,1): error TS2593: Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

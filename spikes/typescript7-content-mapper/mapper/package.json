@@ -1,0 +1,20 @@
+{
+    "name": "@spike/bruno-content-mapper",
+    "version": "0.0.1",
+    "private": true,
+    "typescript": {
+        "contentMapper": {
+            "exec": [
+                "node",
+                "server.js"
+            ],
+            "extensions": [
+                ".bru"
+            ]
+        }
+    },
+    "dependencies": {
+        "@types/chai": "5.2.3",
+        "@types/mocha": "10.0.10"
+    }
+}

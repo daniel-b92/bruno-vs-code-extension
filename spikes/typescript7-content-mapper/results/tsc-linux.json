@@ -1,0 +1,547 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "typescript": "Version 7.1.2"
+    },
+    "results": [
+        {
+            "id": "a2-many-files",
+            "assumption": 2,
+            "title": "100 Bruno files with identical declarations in one collection",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "100 of 100"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-control-const",
+            "assumption": 2,
+            "title": "Control: `declare const` instead of `declare var` (a real duplicate)",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "3 of 3"
+                },
+                {
+                    "kind": "control",
+                    "description": "the duplicate declarations are reported",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 7,
+                        "examples": [
+                            "a/request2.bru(3,15): error TS2451: Cannot redeclare block-scoped variable 'test'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-two-collections",
+            "assumption": 2,
+            "title": "Two collections with the same type versions in separate `node_modules`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-two-versions",
+            "assumption": 2,
+            "title": "Two collections with different versions of `@types/chai` / `@types/mocha`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": false,
+                    "observed": {
+                        "errorCount": 29,
+                        "examples": [
+                            "a/node_modules/@types/mocha/index.d.ts(2822,14): error TS2300: Duplicate identifier 'common'.",
+                            "a/node_modules/@types/chai/index.d.ts(2132,23): error TS2484: Export declaration conflicts with exported declaration of 'AssertionError'.",
+                            "a/node_modules/@types/mocha/index.d.ts(2786,15): error TS2451: Cannot redeclare block-scoped variable 'mocha'.",
+                            "b/node_modules/@types/mocha/index.d.ts(2812,14): error TS2300: Duplicate identifier 'common'.",
+                            "b/node_modules/@types/mocha/index.d.ts(2660,13): error TS2403: Subsequent variable declarations must have the same type.  Variable 'afterEach' must be of type 'HookFunction<Hook>', but here has type 'HookFunction<void>'.",
+                            "b/node_modules/@types/mocha/index.d.ts(2776,15): error TS2451: Cannot redeclare block-scoped variable 'mocha'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-no-types",
+            "assumption": 2,
+            "title": "Collection without `@types/chai` / `@types/mocha`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "2 of 2"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": false,
+                    "observed": {
+                        "errorCount": 4,
+                        "examples": [
+                            "a/request1.bru(3,33): error TS2307: Cannot find module 'mocha' or its corresponding type declarations."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-mixed",
+            "assumption": 2,
+            "title": "One collection with the type packages, one without",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": false,
+                    "observed": {
+                        "errorCount": 2,
+                        "examples": [
+                            "b/request1.bru(2,35): error TS2307: Cannot find module 'chai' or its corresponding type declarations."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-mixed-untyped-first",
+            "assumption": 2,
+            "title": "One collection without the type packages (opened first), one with them",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": false,
+                    "observed": {
+                        "errorCount": 2,
+                        "examples": [
+                            "a/request1.bru(2,35): error TS2307: Cannot find module 'chai' or its corresponding type declarations."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-nocheck-untyped-first",
+            "assumption": 2,
+            "title": "Alternative 1: `// @ts-nocheck` in the supplemental script, collection without types first",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-no-types",
+            "assumption": 2,
+            "title": "Alternative 2 (same declarations in all files): no type packages, so `any`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "2 of 2"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-mixed",
+            "assumption": 2,
+            "title": "Alternative 2: collection without types (opened first), all use the types of the other one",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-two-versions",
+            "assumption": 2,
+            "title": "Alternative 2: different versions, all use the types of the first collection",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-tsc-force-var",
+            "assumption": 2,
+            "title": "`moduleDetection: force` with `declare var`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "100 of 100"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": false,
+                    "observed": {
+                        "errorCount": 100,
+                        "examples": [
+                            "a/request99.bru(9,5): error TS2304: Cannot find name 'expect'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-tsc-force-declare-global",
+            "assumption": 2,
+            "title": "`moduleDetection: force` with `declare global`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "100 of 100"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-tsc-two-versions-skip-lib-check",
+            "assumption": 2,
+            "title": "Different versions with `skipLibCheck`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a4-control-no-directives",
+            "assumption": 4,
+            "title": "Control: errors in synthesized code without directives",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "1 of 1"
+                },
+                {
+                    "kind": "control",
+                    "description": "without directives, the errors in the synthesized code are reported",
+                    "passed": true,
+                    "observed": [
+                        "main.bru(2,29): error TS2322: Type 'boolean' is not assignable to type 'number'.",
+                        "main.bru(3,33): error TS7006: Parameter 'parameter' implicitly has an 'any' type.",
+                        "main.bru(5,8): error TS2304: Cannot find name 'firstCharacter'.",
+                        "main.bru(8,5): error TS2304: Cannot find name 'inCallback'."
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-ignore-no-original",
+            "assumption": 4,
+            "title": "Directives with an invalid original range (`-1, -1`)",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "1 of 1"
+                },
+                {
+                    "kind": "claim",
+                    "description": "only the errors of the user code are reported",
+                    "passed": true,
+                    "observed": [
+                        "main.bru(5,8): error TS2304: Cannot find name 'firstCharacter'.",
+                        "main.bru(8,5): error TS2304: Cannot find name 'inCallback'."
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-ignore-empty-original",
+            "assumption": 4,
+            "title": "Directives with an empty original range at the start of the file (`0, 0`)",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "1 of 1"
+                },
+                {
+                    "kind": "claim",
+                    "description": "only the errors of the user code are reported",
+                    "passed": true,
+                    "observed": [
+                        "main.bru(5,8): error TS2304: Cannot find name 'firstCharacter'.",
+                        "main.bru(8,5): error TS2304: Cannot find name 'inCallback'."
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-syntax-errors-without-directives",
+            "assumption": 4,
+            "title": "Syntax errors of users without directives",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "missing-brace.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "missing-brace.bru(5,2): error TS1128: Declaration or statement expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "missing-parenthesis.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "missing-parenthesis.bru(9,1): error TS1005: ',' expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "extra-brace.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "extra-brace.bru(9,1): error TS1005: ',' expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "unterminated-template.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "unterminated-template.bru(6,1): error TS1160: Unterminated template literal."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "unterminated-comment.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "unterminated-comment.bru(6,1): error TS1010: '*/' expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "missing-operand.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "missing-operand.bru(9,1): error TS1109: Expression expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "unfinished-member.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "unfinished-member.bru(9,1): error TS1003: Identifier expected."
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-syntax-errors-with-directives",
+            "assumption": 4,
+            "title": "Syntax errors of users with directives",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "missing-brace.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "missing-brace.bru(5,2): error TS1128: Declaration or statement expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "missing-parenthesis.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "missing-parenthesis.bru(9,1): error TS1005: ',' expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "extra-brace.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "extra-brace.bru(9,1): error TS1005: ',' expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "unterminated-template.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "unterminated-template.bru(6,1): error TS1160: Unterminated template literal."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "unterminated-comment.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "unterminated-comment.bru(6,1): error TS1010: '*/' expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "missing-operand.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "missing-operand.bru(9,1): error TS1109: Expression expected."
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "unfinished-member.bru: errors reported by `tsc`",
+                    "passed": null,
+                    "observed": [
+                        "unfinished-member.bru(9,1): error TS1003: Identifier expected."
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-supplemental-untyped-first",
+            "assumption": 4,
+            "title": "Directive for the supplemental script, one collection without the type packages (opened first)",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no errors for the supplemental scripts",
+                    "passed": true,
+                    "observed": []
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,324 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "vscode": "1.151.1",
+        "typescript7Extension": "1.1.0",
+        "typescript": "7.1.2"
+    },
+    "results": [
+        {
+            "id": "a4-control-no-directives",
+            "assumption": 4,
+            "title": "Control: errors in synthesized code without directives",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "without directives, the errors in the synthesized code are reported",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno-mapper-spike[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "the errors of the user code are reported, also in the first character behind synthesized code",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 4,
+                            "code": 2304,
+                            "message": "Cannot find name 'firstCharacter'."
+                        },
+                        {
+                            "line": 7,
+                            "code": 2304,
+                            "message": "Cannot find name 'inCallback'."
+                        },
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno-mapper-spike[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-ignore-no-original",
+            "assumption": 4,
+            "title": "Directives with an invalid original range (`-1, -1`)",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error for the synthesized code",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "the errors of the user code are reported, also in the first character behind synthesized code",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 4,
+                            "code": 2304,
+                            "message": "Cannot find name 'firstCharacter'."
+                        },
+                        {
+                            "line": 7,
+                            "code": 2304,
+                            "message": "Cannot find name 'inCallback'."
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-ignore-empty-original",
+            "assumption": 4,
+            "title": "Directives with an empty original range at the start of the file (`0, 0`)",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error for the synthesized code",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "the errors of the user code are reported, also in the first character behind synthesized code",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 4,
+                            "code": 2304,
+                            "message": "Cannot find name 'firstCharacter'."
+                        },
+                        {
+                            "line": 7,
+                            "code": 2304,
+                            "message": "Cannot find name 'inCallback'."
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-syntax-errors-without-directives",
+            "assumption": 4,
+            "title": "Syntax errors of users without directives",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "missing-brace (`if (true) {`): an error is reported",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno-mapper-spike[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "missing-parenthesis (`test(\"a\", () => {}`): an error is reported",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 1005,
+                            "message": "',' expected."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "extra-brace (`}`): an error is reported",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 1005,
+                            "message": "',' expected."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "unterminated-template (`const a = 'abc`): an error is reported",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno-mapper-spike[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "unterminated-comment (`/* abc`): an error is reported",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno-mapper-spike[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "missing-operand (`const a = 1 +`): an error is reported",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 1109,
+                            "message": "Expression expected."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "unfinished-member (`bru.`): an error is reported",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 1003,
+                            "message": "Identifier expected."
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-syntax-errors-with-directives",
+            "assumption": 4,
+            "title": "Syntax errors of users with directives",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "missing-brace (`if (true) {`): an error is reported",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno-mapper-spike[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "missing-parenthesis (`test(\"a\", () => {}`): an error is reported",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 1005,
+                            "message": "',' expected."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "extra-brace (`}`): an error is reported",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 1005,
+                            "message": "',' expected."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "unterminated-template (`const a = 'abc`): an error is reported",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno-mapper-spike[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "unterminated-comment (`/* abc`): an error is reported",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno-mapper-spike[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "missing-operand (`const a = 1 +`): an error is reported",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 1109,
+                            "message": "Expression expected."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "unfinished-member (`bru.`): an error is reported",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 1003,
+                            "message": "Identifier expected."
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a4-supplemental-untyped-first",
+            "assumption": 4,
+            "title": "Directive for the supplemental script, one collection without the type packages (opened first)",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": null,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 4,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [],
+                                "expectHover": "```typescript\nvar expect: () => any\n```\n"
+                            },
+                            {
+                                "file": "b/request0.bru",
+                                "errors": [],
+                                "expectHover": "```typescript\nvar expect: () => any\n```\n"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

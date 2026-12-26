@@ -1,0 +1,109 @@
+# Throwaway workflow for #585: tests the assumptions 1 to 3 of the Typescript 7 migration plan on Windows.
+# It only runs on the branch below and must not be merged.
+name: Spike 585 (Windows)
+
+on:
+    push:
+        branches:
+            - spike/issue-585-windows
+
+permissions:
+    contents: read
+
+jobs:
+    test-assumptions:
+        runs-on: windows-latest
+        timeout-minutes: 60
+
+        defaults:
+            run:
+                shell: pwsh
+                working-directory: spikes/typescript7-content-mapper
+
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node.js
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+
+            - name: Install dependencies of the spike
+              run: npm run setup
+
+            # The test workspaces are created in `TEMP`. By default, it can be on another drive than the repository
+            # (and thereby the mapper), which is tested separately.
+            - name: Choose the folders for the test workspaces
+              run: |
+                  "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+                  "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+
+                  $repositoryDrive = (Get-Location).Drive.Name
+                  $otherDrive = [System.IO.DriveInfo]::GetDrives() |
+                      Where-Object { $_.DriveType -eq "Fixed" -and $_.IsReady -and $_.Name[0] -ne $repositoryDrive } |
+                      Select-Object -First 1
+
+                  if ($otherDrive) {
+                      $folder = Join-Path $otherDrive.Name "spike-tmp"
+                      New-Item -ItemType Directory -Force $folder | Out-Null
+                      "OTHER_DRIVE_TEMP=$folder" >> $env:GITHUB_ENV
+                      Write-Host "Repository on ${repositoryDrive}:, second workspace folder is $folder"
+                  } else {
+                      Write-Host "::warning::There is no second drive, so types on another drive are not tested."
+                  }
+
+            # The scripts only fail if they crash. Failed checks are evaluated by the comparison below.
+            - name: Assumption 1 with the language server
+              if: ${{ !cancelled() }}
+              run: node harness/runLsp.js a1
+
+            - name: Assumption 2 with the language server
+              if: ${{ !cancelled() }}
+              run: node harness/runLsp.js a2
+
+            - name: Assumption 3 with the language server
+              if: ${{ !cancelled() }}
+              run: node harness/runLsp.js a3
+
+            - name: Assumption 2 with `tsc -p`
+              if: ${{ !cancelled() }}
+              run: node harness/runTsc.js a2
+
+            - name: Assumption 1 in VS Code
+              if: ${{ !cancelled() }}
+              run: node vscode/run.js a1
+
+            - name: Assumption 2 in VS Code
+              if: ${{ !cancelled() }}
+              run: node vscode/run.js a2
+
+            - name: Assumption 3 in VS Code
+              if: ${{ !cancelled() }}
+              run: node vscode/run.js a3
+
+            - name: Shipped types on another drive with the language server
+              if: ${{ !cancelled() && env.OTHER_DRIVE_TEMP != '' }}
+              run: |
+                  $env:TEMP = $env:TMP = $env:OTHER_DRIVE_TEMP
+                  node harness/runLsp.js a2-shipped-no-types
+
+            - name: Shipped types on another drive in VS Code
+              if: ${{ !cancelled() && env.OTHER_DRIVE_TEMP != '' }}
+              run: |
+                  $env:TEMP = $env:TMP = $env:OTHER_DRIVE_TEMP
+                  node vscode/run.js a2-shipped-no-types
+
+            - name: Compare with the results on Linux
+              if: ${{ !cancelled() }}
+              run: node harness/compareWithLinux.js
+
+            - name: Upload the reports
+              if: ${{ !cancelled() }}
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: spike-585-windows-results
+                  path: spikes/typescript7-content-mapper/results/*-win32.*
+                  if-no-files-found: error

@@ -1,0 +1,586 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "vscode": "1.151.1",
+        "typescript7Extension": "not installed"
+    },
+    "results": [
+        {
+            "id": "a6-no-entry",
+            "assumption": 6,
+            "title": "Without `contentMappers` (baseline)",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the `tsconfig.json` is applied to the `.js` file (`checkJs`)",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "severity": "Error",
+                            "source": "ts",
+                            "code": 2322,
+                            "message": "Type 'string' is not assignable to type 'number'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "no diagnostics in the `tsconfig.json`",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "the mapper is not started",
+                    "passed": true,
+                    "observed": false
+                },
+                {
+                    "kind": "info",
+                    "description": "what the log of `tsserver` says",
+                    "passed": null,
+                    "observed": {
+                        "version": [
+                            "Version: 6.0.3"
+                        ],
+                        "contentMappers": [],
+                        "collectionFiles": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a6-package-missing",
+            "assumption": 6,
+            "title": "Entry, package not installed",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the `tsconfig.json` is applied to the `.js` file (`checkJs`)",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "severity": "Error",
+                            "source": "ts",
+                            "code": 2322,
+                            "message": "Type 'string' is not assignable to type 'number'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "no diagnostics in the `tsconfig.json`",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "the mapper is not started",
+                    "passed": true,
+                    "observed": false
+                },
+                {
+                    "kind": "claim",
+                    "description": "same diagnostics and hover as without the entry",
+                    "passed": true,
+                    "observed": {
+                        "without": {
+                            "diagnostics": {
+                                "tsconfig.json": [],
+                                "file.js": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    }
+                                ],
+                                "main.bru": []
+                            },
+                            "hover": ""
+                        },
+                        "with": {
+                            "diagnostics": {
+                                "tsconfig.json": [],
+                                "file.js": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    }
+                                ],
+                                "main.bru": []
+                            },
+                            "hover": ""
+                        }
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "what the log of `tsserver` says",
+                    "passed": null,
+                    "observed": {
+                        "version": [
+                            "Version: 6.0.3"
+                        ],
+                        "contentMappers": [],
+                        "collectionFiles": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a6-package-installed",
+            "assumption": 6,
+            "title": "Entry, package installed",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the `tsconfig.json` is applied to the `.js` file (`checkJs`)",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "severity": "Error",
+                            "source": "ts",
+                            "code": 2322,
+                            "message": "Type 'string' is not assignable to type 'number'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "no diagnostics in the `tsconfig.json`",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "the mapper is not started",
+                    "passed": true,
+                    "observed": false
+                },
+                {
+                    "kind": "claim",
+                    "description": "same diagnostics and hover as without the entry",
+                    "passed": true,
+                    "observed": {
+                        "without": {
+                            "diagnostics": {
+                                "tsconfig.json": [],
+                                "file.js": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    }
+                                ],
+                                "main.bru": []
+                            },
+                            "hover": ""
+                        },
+                        "with": {
+                            "diagnostics": {
+                                "tsconfig.json": [],
+                                "file.js": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    }
+                                ],
+                                "main.bru": []
+                            },
+                            "hover": ""
+                        }
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "what the log of `tsserver` says",
+                    "passed": null,
+                    "observed": {
+                        "version": [
+                            "Version: 6.0.3"
+                        ],
+                        "contentMappers": [],
+                        "collectionFiles": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a6-control-unknown-option",
+            "assumption": 6,
+            "title": "Control: an unknown compiler option",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "an error in the `tsconfig.json` would be reported",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "severity": "Error",
+                            "source": "ts",
+                            "message": "Unknown compiler option 'unknownOption'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "what the log of `tsserver` says",
+                    "passed": null,
+                    "observed": {
+                        "version": [
+                            "Version: 6.0.3"
+                        ],
+                        "contentMappers": [],
+                        "collectionFiles": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a6-plugin-no-entry",
+            "assumption": 6,
+            "title": "With the extension and its plugin, without `contentMappers` (baseline)",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the `tsconfig.json` is applied to the `.js` file (`checkJs`)",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "severity": "Error",
+                            "source": "ts",
+                            "code": 2322,
+                            "message": "Type 'string' is not assignable to type 'number'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "no diagnostics in the `tsconfig.json`",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "the mapper is not started",
+                    "passed": true,
+                    "observed": false
+                },
+                {
+                    "kind": "control",
+                    "description": "the plugin provides the intellisense in the Bruno file",
+                    "passed": true,
+                    "observed": {
+                        "hover": "\n```typescript\n(property) getStatus: () => number\n```\n\nReturns the HTTP status code number",
+                        "diagnostics": [
+                            {
+                                "severity": "Error",
+                                "source": "ts-plugin",
+                                "code": 2322,
+                                "message": "Type 'string' is not assignable to type 'number'."
+                            },
+                            {
+                                "severity": "Hint",
+                                "source": "ts-plugin",
+                                "code": 6133,
+                                "message": "'canary' is declared but its value is never read."
+                            }
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "what the log of `tsserver` says",
+                    "passed": null,
+                    "observed": {
+                        "version": [
+                            "Version: 6.0.3"
+                        ],
+                        "contentMappers": [],
+                        "collectionFiles": [
+                            "\"file\": \"<ws>/main.bru\",",
+                            "{\"seq\":0,\"type\":\"event\",\"event\":\"configFileDiag\",\"body\":{\"triggerFile\":\"<ws>/main.bru\",\"configFile\":\"<ws>/tsconfig.json\",\"diagnostics\":[]}}",
+                            "<ws>/main.bru",
+                            "main.bru"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a6-plugin-package-missing",
+            "assumption": 6,
+            "title": "With the plugin: entry, package not installed",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the `tsconfig.json` is applied to the `.js` file (`checkJs`)",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "severity": "Error",
+                            "source": "ts",
+                            "code": 2322,
+                            "message": "Type 'string' is not assignable to type 'number'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "no diagnostics in the `tsconfig.json`",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "the mapper is not started",
+                    "passed": true,
+                    "observed": false
+                },
+                {
+                    "kind": "control",
+                    "description": "the plugin provides the intellisense in the Bruno file",
+                    "passed": true,
+                    "observed": {
+                        "hover": "\n```typescript\n(property) getStatus: () => number\n```\n\nReturns the HTTP status code number",
+                        "diagnostics": [
+                            {
+                                "severity": "Error",
+                                "source": "ts-plugin",
+                                "code": 2322,
+                                "message": "Type 'string' is not assignable to type 'number'."
+                            },
+                            {
+                                "severity": "Hint",
+                                "source": "ts-plugin",
+                                "code": 6133,
+                                "message": "'canary' is declared but its value is never read."
+                            }
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "same diagnostics and hover as without the entry",
+                    "passed": true,
+                    "observed": {
+                        "without": {
+                            "diagnostics": {
+                                "tsconfig.json": [],
+                                "file.js": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    }
+                                ],
+                                "main.bru": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts-plugin",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    },
+                                    {
+                                        "severity": "Hint",
+                                        "source": "ts-plugin",
+                                        "code": 6133,
+                                        "message": "'canary' is declared but its value is never read."
+                                    }
+                                ]
+                            },
+                            "hover": "\n```typescript\n(property) getStatus: () => number\n```\n\nReturns the HTTP status code number"
+                        },
+                        "with": {
+                            "diagnostics": {
+                                "tsconfig.json": [],
+                                "file.js": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    }
+                                ],
+                                "main.bru": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts-plugin",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    },
+                                    {
+                                        "severity": "Hint",
+                                        "source": "ts-plugin",
+                                        "code": 6133,
+                                        "message": "'canary' is declared but its value is never read."
+                                    }
+                                ]
+                            },
+                            "hover": "\n```typescript\n(property) getStatus: () => number\n```\n\nReturns the HTTP status code number"
+                        }
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "what the log of `tsserver` says",
+                    "passed": null,
+                    "observed": {
+                        "version": [
+                            "Version: 6.0.3"
+                        ],
+                        "contentMappers": [],
+                        "collectionFiles": [
+                            "\"file\": \"<ws>/main.bru\",",
+                            "<ws>/main.bru",
+                            "main.bru",
+                            "\"file\": \"<ws>/main.bru\""
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a6-plugin-package-installed",
+            "assumption": 6,
+            "title": "With the plugin: entry, package installed",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the `tsconfig.json` is applied to the `.js` file (`checkJs`)",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "severity": "Error",
+                            "source": "ts",
+                            "code": 2322,
+                            "message": "Type 'string' is not assignable to type 'number'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "no diagnostics in the `tsconfig.json`",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "the mapper is not started",
+                    "passed": true,
+                    "observed": false
+                },
+                {
+                    "kind": "control",
+                    "description": "the plugin provides the intellisense in the Bruno file",
+                    "passed": true,
+                    "observed": {
+                        "hover": "\n```typescript\n(property) getStatus: () => number\n```\n\nReturns the HTTP status code number",
+                        "diagnostics": [
+                            {
+                                "severity": "Error",
+                                "source": "ts-plugin",
+                                "code": 2322,
+                                "message": "Type 'string' is not assignable to type 'number'."
+                            },
+                            {
+                                "severity": "Hint",
+                                "source": "ts-plugin",
+                                "code": 6133,
+                                "message": "'canary' is declared but its value is never read."
+                            }
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "same diagnostics and hover as without the entry",
+                    "passed": true,
+                    "observed": {
+                        "without": {
+                            "diagnostics": {
+                                "tsconfig.json": [],
+                                "file.js": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    }
+                                ],
+                                "main.bru": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts-plugin",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    },
+                                    {
+                                        "severity": "Hint",
+                                        "source": "ts-plugin",
+                                        "code": 6133,
+                                        "message": "'canary' is declared but its value is never read."
+                                    }
+                                ]
+                            },
+                            "hover": "\n```typescript\n(property) getStatus: () => number\n```\n\nReturns the HTTP status code number"
+                        },
+                        "with": {
+                            "diagnostics": {
+                                "tsconfig.json": [],
+                                "file.js": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    }
+                                ],
+                                "main.bru": [
+                                    {
+                                        "severity": "Error",
+                                        "source": "ts-plugin",
+                                        "code": 2322,
+                                        "message": "Type 'string' is not assignable to type 'number'."
+                                    },
+                                    {
+                                        "severity": "Hint",
+                                        "source": "ts-plugin",
+                                        "code": 6133,
+                                        "message": "'canary' is declared but its value is never read."
+                                    }
+                                ]
+                            },
+                            "hover": "\n```typescript\n(property) getStatus: () => number\n```\n\nReturns the HTTP status code number"
+                        }
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "what the log of `tsserver` says",
+                    "passed": null,
+                    "observed": {
+                        "version": [
+                            "Version: 6.0.3"
+                        ],
+                        "contentMappers": [],
+                        "collectionFiles": [
+                            "\"file\": \"<ws>/main.bru\",",
+                            "<ws>/main.bru",
+                            "main.bru",
+                            "\"file\": \"<ws>/main.bru\""
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

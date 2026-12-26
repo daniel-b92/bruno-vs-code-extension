@@ -1,0 +1,939 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "typescript": "7.1.2"
+    },
+    "results": [
+        {
+            "id": "a1-native-path",
+            "assumption": 1,
+            "title": "Native absolute path (with space, apostrophe, parentheses, `&` and `ü`)",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "only the deliberate wrong type is reported, so `bru` / `req` are known and typed",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 9,
+                            "code": 2322,
+                            "message": "Type 'string' is not assignable to type 'boolean'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "hover shows the type from `bruno-runtime.d.ts`",
+                    "passed": true,
+                    "observed": "(method) getEnvVar(key: string): string"
+                },
+                {
+                    "kind": "claim",
+                    "description": "definition leads to `bruno-runtime.d.ts`",
+                    "passed": true,
+                    "observed": [
+                        "/tmp/claude-1000/bruno-spike-*/O'Brien ext (ü & co)/bruno-runtime.d.ts"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a1-forward-slashes",
+            "assumption": 1,
+            "title": "Absolute path with forward slashes (differs from the native form on Windows only)",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "only the deliberate wrong type is reported, so `bru` / `req` are known and typed",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 9,
+                            "code": 2322,
+                            "message": "Type 'string' is not assignable to type 'boolean'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "hover shows the type from `bruno-runtime.d.ts`",
+                    "passed": true,
+                    "observed": "(method) getEnvVar(key: string): string"
+                },
+                {
+                    "kind": "claim",
+                    "description": "definition leads to `bruno-runtime.d.ts`",
+                    "passed": true,
+                    "observed": [
+                        "/tmp/claude-1000/bruno-spike-*/O'Brien ext (ü & co)/bruno-runtime.d.ts"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a1-backslashes",
+            "assumption": 1,
+            "title": "Absolute path with backslashes (the native form on Windows)",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "only the deliberate wrong type is reported, so `bru` / `req` are known and typed",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 9,
+                            "code": 2322,
+                            "message": "Type 'string' is not assignable to type 'boolean'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "hover shows the type from `bruno-runtime.d.ts`",
+                    "passed": true,
+                    "observed": "(method) getEnvVar(key: string): string"
+                },
+                {
+                    "kind": "claim",
+                    "description": "definition leads to `bruno-runtime.d.ts`",
+                    "passed": true,
+                    "observed": [
+                        "/tmp/claude-1000/bruno-spike-*/O'Brien ext (ü & co)/bruno-runtime.d.ts"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a1-wrong-path",
+            "assumption": 1,
+            "title": "Control: path of a file that does not exist",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "with a wrong path, the runtime objects are unknown",
+                    "passed": true,
+                    "observed": {
+                        "hover": "any",
+                        "errors": [
+                            {
+                                "line": 7,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            },
+                            {
+                                "line": 8,
+                                "code": 2304,
+                                "message": "Cannot find name 'req'."
+                            },
+                            {
+                                "line": 9,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            },
+                            {
+                                "line": 0,
+                                "code": 18080,
+                                "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                            },
+                            {
+                                "line": 0,
+                                "code": 18080,
+                                "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                            }
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "what the user would see for a wrong path",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 7,
+                            "code": 2304,
+                            "message": "Cannot find name 'bru'."
+                        },
+                        {
+                            "line": 8,
+                            "code": 2304,
+                            "message": "Cannot find name 'req'."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2304,
+                            "message": "Cannot find name 'bru'."
+                        },
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        },
+                        {
+                            "line": 0,
+                            "code": 18080,
+                            "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a2-other-files",
+            "assumption": 2,
+            "title": "`expect` / `test` in a `.js` file, while a Bruno file is open and after closing it",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in the Bruno file",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "`expect`, `test` and `bru` are typed in the `.js` file while the Bruno file is open",
+                    "passed": true,
+                    "observed": {
+                        "errors": [],
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion",
+                        "testHover": "var test: (title: string, fn?: Mocha.Func) => Mocha.TestDescribe a specification or test-case with the given `title` and callback `fn` acting\nas a thunk.\n\n- _Only available when invoked via the mocha CLI._"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "they are gone after closing the Bruno file (the plan predicts \"only while a Bruno file is open\")",
+                    "passed": true,
+                    "observed": {
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            }
+                        ],
+                        "expectHover": "any",
+                        "testHover": "any"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-other-files",
+            "assumption": 2,
+            "title": "Alternative 2: `expect` / `test` in a `.js` file",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in the Bruno file",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "`expect`, `test` and `bru` are typed in the `.js` file while the Bruno file is open",
+                    "passed": true,
+                    "observed": {
+                        "errors": [],
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion",
+                        "testHover": "var test: (title: string, fn?: Mocha.Func) => Mocha.TestDescribe a specification or test-case with the given `title` and callback `fn` acting\nas a thunk.\n\n- _Only available when invoked via the mocha CLI._"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "they are gone after closing the Bruno file (the plan predicts \"only while a Bruno file is open\")",
+                    "passed": true,
+                    "observed": {
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            }
+                        ],
+                        "expectHover": "any",
+                        "testHover": "any"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-many-files",
+            "assumption": 2,
+            "title": "100 Bruno files with identical declarations in one collection",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 100,
+                        "checkedFiles": 100,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-control-const",
+            "assumption": 2,
+            "title": "Control: `declare const` instead of `declare var` (a real duplicate)",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the duplicate declarations are reported",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 3,
+                        "checkedFiles": 3,
+                        "filesWithErrors": 3,
+                        "filesWithUntypedExpect": 0,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [
+                                    {
+                                        "line": 0,
+                                        "code": 18080,
+                                        "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                                    }
+                                ],
+                                "expectHover": "const expect: (val: any, message?: string) => Chai.Assertion"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-two-collections",
+            "assumption": 2,
+            "title": "Two collections with the same type versions in separate `node_modules`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-two-versions",
+            "assumption": 2,
+            "title": "Two collections with different versions of `@types/chai` / `@types/mocha`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-no-types",
+            "assumption": 2,
+            "title": "Collection without `@types/chai` / `@types/mocha`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": false,
+                    "observed": {
+                        "openedFiles": 2,
+                        "checkedFiles": 2,
+                        "filesWithErrors": 2,
+                        "filesWithUntypedExpect": 2,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [
+                                    {
+                                        "line": 0,
+                                        "code": 18080,
+                                        "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                                    }
+                                ],
+                                "expectHover": "var expect: () => any"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-mixed",
+            "assumption": 2,
+            "title": "One collection with the type packages, one without",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": false,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 2,
+                        "filesWithUntypedExpect": 0,
+                        "examples": [
+                            {
+                                "file": "b/request0.bru",
+                                "errors": [
+                                    {
+                                        "line": 0,
+                                        "code": 18080,
+                                        "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                                    }
+                                ],
+                                "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-mixed-untyped-first",
+            "assumption": 2,
+            "title": "One collection without the type packages (opened first), one with them",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": false,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 2,
+                        "filesWithUntypedExpect": 4,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [
+                                    {
+                                        "line": 0,
+                                        "code": 18080,
+                                        "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                                    }
+                                ],
+                                "expectHover": "var expect: () => any"
+                            },
+                            {
+                                "file": "b/request0.bru",
+                                "errors": [],
+                                "expectHover": "var expect: () => any"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-ata-no-types",
+            "assumption": 2,
+            "title": "Collection without the type packages, with automatic type acquisition",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 2,
+                        "checkedFiles": 2,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-ata-mixed-untyped-first",
+            "assumption": 2,
+            "title": "Collection without the type packages (opened first), one with them, with automatic type acquisition",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-nocheck-untyped-first",
+            "assumption": 2,
+            "title": "Alternative 1: `// @ts-nocheck` in the supplemental script, collection without types first",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": null,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 4,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [],
+                                "expectHover": "var expect: () => any"
+                            },
+                            {
+                                "file": "b/request0.bru",
+                                "errors": [],
+                                "expectHover": "var expect: () => any"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-no-types",
+            "assumption": 2,
+            "title": "Alternative 2 (same declarations in all files): no type packages, so `any`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `() => any`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 2,
+                        "checkedFiles": 2,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-ata-alt-shared-no-types",
+            "assumption": 2,
+            "title": "Alternative 2 without type packages, with automatic type acquisition",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 2,
+                        "checkedFiles": 2,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-mixed",
+            "assumption": 2,
+            "title": "Alternative 2: collection without types (opened first), all use the types of the other one",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-two-versions",
+            "assumption": 2,
+            "title": "Alternative 2: different versions, all use the types of the first collection",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a3-require",
+            "assumption": 3,
+            "title": "`require` with paths rewritten to be relative to the Bruno file",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "main.bru: relative path without extension (`./lib/helper`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: relative path with extension (`./lib/helper.js`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: directory with `index.js` (`./lib/folder`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: ES module syntax (`./lib/esm`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: JSON file (`./lib/data.json`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: folder outside of the collection (`../shared/util`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: package with types in `node_modules` (`typed-package`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: package that only has `@types` (`chai`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'ExpectStatic' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "info",
+                    "description": "main.bru: package without any types (`untyped-package`) is resolved and typed",
+                    "passed": null,
+                    "observed": "Could not find a declaration file for module 'untyped-package'. '/tmp/claude-1000/bruno-spike-*/ws/node_modules/untyped-package/index.js' implicitly has an 'any' type.\n  Try `npm i --save-dev @types/untyped-package` if it exists or add a new declaration (.d.ts) file containing `declare module 'untyped-package';`"
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: `require` within a callback is typed",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 19,
+                            "code": 2345,
+                            "message": "Argument of type 'number' is not assignable to parameter of type 'string'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: no further errors",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: hover shows the signature from the required file",
+                    "passed": true,
+                    "observed": "(property) greet: (name: string) => string\n\n@param `name`"
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: definition leads into the required file",
+                    "passed": true,
+                    "observed": [
+                        "collection/lib/helper.js"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: definition on the path string leads to the required file",
+                    "passed": true,
+                    "observed": [
+                        "collection/lib/helper.js"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: relative path without extension (`./lib/helper`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: relative path with extension (`./lib/helper.js`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: directory with `index.js` (`./lib/folder`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: ES module syntax (`./lib/esm`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: JSON file (`./lib/data.json`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: folder outside of the collection (`../shared/util`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: package with types in `node_modules` (`typed-package`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: package that only has `@types` (`chai`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'ExpectStatic' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "info",
+                    "description": "nested.bru: package without any types (`untyped-package`) is resolved and typed",
+                    "passed": null,
+                    "observed": "Could not find a declaration file for module 'untyped-package'. '/tmp/claude-1000/bruno-spike-*/ws/node_modules/untyped-package/index.js' implicitly has an 'any' type.\n  Try `npm i --save-dev @types/untyped-package` if it exists or add a new declaration (.d.ts) file containing `declare module 'untyped-package';`"
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: `require` within a callback is typed",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 19,
+                            "code": 2345,
+                            "message": "Argument of type 'number' is not assignable to parameter of type 'string'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: no further errors",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: hover shows the signature from the required file",
+                    "passed": true,
+                    "observed": "(property) greet: (name: string) => string\n\n@param `name`"
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: definition leads into the required file",
+                    "passed": true,
+                    "observed": [
+                        "collection/lib/helper.js"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: definition on the path string leads to the required file",
+                    "passed": true,
+                    "observed": [
+                        "collection/lib/helper.js"
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "compiler options of the inferred project",
+                    "passed": null,
+                    "observed": {
+                        "allowJs": true,
+                        "allowImportingTsExtensions": true,
+                        "allowNonTsExtensions": true,
+                        "jsx": 4,
+                        "module": 99,
+                        "moduleResolution": 100,
+                        "resolveJsonModule": true,
+                        "strictFunctionTypes": true,
+                        "strictNullChecks": true,
+                        "sourceMap": true,
+                        "target": 13
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a3-control-no-rewrite",
+            "assumption": 3,
+            "title": "Control: paths not rewritten",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "nested.bru: without rewriting, a path relative to the collection root does not resolve",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 7,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 8,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper.js' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/folder' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 10,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/esm' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 11,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/data.json' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 12,
+                            "code": 2307,
+                            "message": "Cannot find module '../shared/util' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 13,
+                            "code": 2322,
+                            "message": "Type 'number' is not assignable to type 'boolean'."
+                        },
+                        {
+                            "line": 14,
+                            "code": 2322,
+                            "message": "Type 'ExpectStatic' is not assignable to type 'boolean'."
+                        },
+                        {
+                            "line": 15,
+                            "code": 7016,
+                            "message": "Could not find a declaration file for module 'untyped-package'. '/tmp/claude-1000/bruno-spike-*/ws/node_modules/untyped-package/index.js' implicitly has an 'any' type.\n  Try `npm i --save-dev @types/untyped-package` if it exists or add a new declaration (.d.ts) file containing `declare module 'untyped-package';`"
+                        },
+                        {
+                            "line": 16,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 18,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "compiler options of the inferred project",
+                    "passed": null,
+                    "observed": {
+                        "allowJs": true,
+                        "allowImportingTsExtensions": true,
+                        "allowNonTsExtensions": true,
+                        "jsx": 4,
+                        "module": 99,
+                        "moduleResolution": 100,
+                        "resolveJsonModule": true,
+                        "strictFunctionTypes": true,
+                        "strictNullChecks": true,
+                        "sourceMap": true,
+                        "target": 13
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a3-other-module-paths",
+            "assumption": 3,
+            "title": "Paths relative to the collection root that are not `require` calls with a string literal",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "errors of a nested file, if only `require(\"...\")` is rewritten",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 7,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 8,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

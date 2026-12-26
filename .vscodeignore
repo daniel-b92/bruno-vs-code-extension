@@ -41,3 +41,4 @@ issue-drafts/
 .gitignore
 .idea
 .mcp.json
+spikes/

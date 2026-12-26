@@ -1,0 +1,306 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "typescript": "Version 7.1.2"
+    },
+    "results": [
+        {
+            "id": "a2-shipped-many-files",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): 100 Bruno files",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "100 of 100"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-no-types",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): collection without type packages",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "2 of 2"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-mixed-untyped-first",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): collection without types (opened first), one with them",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-two-versions",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): two collections with different versions",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-only-chai",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): only `@types/chai` is installed",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "2 of 2"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-only-chai-vs-shared",
+            "assumption": 2,
+            "title": "Alternative 2, for comparison: only `@types/chai` is installed",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "2 of 2"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": false,
+                    "observed": {
+                        "errorCount": 4,
+                        "examples": [
+                            "a/request1.bru(3,22): error TS6053: File '/tmp/claude-1000/bruno-spike-*/ws/a/node_modules/@types/mocha/index.d.ts' not found.",
+                            "a/request1.bru(7,15): error TS2503: Cannot find namespace 'Mocha'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-own-chai",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): scripts also `require` the `chai` of their collection, in different versions",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": false,
+                    "observed": {
+                        "errorCount": 13,
+                        "examples": [
+                            "a/node_modules/@types/chai/index.d.ts(149,21): error TS2300: Duplicate identifier 'OperatorComparable'.",
+                            "a/node_modules/@types/chai/index.d.ts(2132,23): error TS2484: Export declaration conflicts with exported declaration of 'AssertionError'.",
+                            "b/node_modules/@types/chai/index.d.ts(147,17): error TS2300: Duplicate identifier 'OperatorComparable'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-own-chai-vs-shared",
+            "assumption": 2,
+            "title": "Alternative 2, for comparison: scripts also `require` the `chai` of their collection, in different versions",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": false,
+                    "observed": {
+                        "errorCount": 13,
+                        "examples": [
+                            "a/node_modules/@types/chai/index.d.ts(149,21): error TS2300: Duplicate identifier 'OperatorComparable'.",
+                            "a/node_modules/@types/chai/index.d.ts(2132,23): error TS2484: Export declaration conflicts with exported declaration of 'AssertionError'.",
+                            "b/node_modules/@types/chai/index.d.ts(147,17): error TS2300: Duplicate identifier 'OperatorComparable'."
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-version-root",
+            "assumption": 2,
+            "title": "Alternative 3: other versions of the types are installed in the root of the workspace / project",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "1 of 1"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-version-subfolder",
+            "assumption": 2,
+            "title": "Alternative 3: other versions of the types are installed in a collection in a subfolder",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "1 of 1"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-tsc-force",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): `moduleDetection: force`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "100 of 100"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-tsc-own-chai-skip-lib-check",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): own `chai` in different versions, with `skipLibCheck`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "4 of 4"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-tsc-types-mocha",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): `\"types\": [\"mocha\"]` with another version of `@types/mocha`",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "every Bruno file is type checked (canary)",
+                    "passed": true,
+                    "observed": "2 of 2"
+                },
+                {
+                    "kind": "claim",
+                    "description": "no other errors",
+                    "passed": true,
+                    "observed": {
+                        "errorCount": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        }
+    ]
+}

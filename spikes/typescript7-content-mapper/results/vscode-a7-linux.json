@@ -1,0 +1,1066 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "vscode": "1.151.1",
+        "typescript7Extension": "1.1.0",
+        "typescript": "7.1.2"
+    },
+    "results": [
+        {
+            "id": "a7-single-block",
+            "assumption": 7,
+            "title": "Members of an interface within a block",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the class does not implement the interface before the fix",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 2420,
+                            "message": "Class 'B' incorrectly implements interface 'I'.\n  Type 'B' is missing the following properties from type 'I': a, b"
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "\"Implement interface\" is offered and inserts several lines",
+                    "passed": true,
+                    "observed": {
+                        "actions": [
+                            "Implement interface 'I'",
+                            "Implement interface 'I'"
+                        ],
+                        "edits": [
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 8,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 8,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      a: string;"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 8,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 8,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      b(x: number) {\n          throw new Error(\"Method not implemented.\");\n      }"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "after applying it, the class implements the interface",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 9,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 10,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2564,
+                            "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "the only errors afterwards are the ones that the same fix also causes in a plain `.js` file",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 9,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 10,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2564,
+                            "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "the content after applying the fix",
+                    "passed": null,
+                    "observed": {
+                        "lines": [
+                            "meta {",
+                            "  name: spike",
+                            "}",
+                            "",
+                            "tests {",
+                            "  /** @type {number} */ const canary = \"canary\";",
+                            "  /** @typedef {{ a: string, b(x: number): void }} I */",
+                            "  /** @implements {I} */",
+                            "  class B {",
+                            "      a: string;",
+                            "      b(x: number) {",
+                            "          throw new Error(\"Method not implemented.\");",
+                            "      }",
+                            "  }",
+                            "}",
+                            ""
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "all edits are within the block",
+                    "passed": true,
+                    "observed": {
+                        "edits": [
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 8,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 8,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      a: string;"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 8,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 8,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      b(x: number) {\n          throw new Error(\"Method not implemented.\");\n      }"
+                            }
+                        ],
+                        "range": {
+                            "first": 4,
+                            "last": 9
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "the inserted members are indented deeper than the class",
+                    "passed": true,
+                    "observed": [
+                        "meta {",
+                        "  name: spike",
+                        "}",
+                        "",
+                        "tests {",
+                        "  /** @type {number} */ const canary = \"canary\";",
+                        "  /** @typedef {{ a: string, b(x: number): void }} I */",
+                        "  /** @implements {I} */",
+                        "  class B {",
+                        "      a: string;",
+                        "      b(x: number) {",
+                        "          throw new Error(\"Method not implemented.\");",
+                        "      }",
+                        "  }",
+                        "}",
+                        ""
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a7-split-spans",
+            "assumption": 7,
+            "title": "Class around a relative `require`, i.e. the block consists of several spans",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the class does not implement the interface before the fix",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 2420,
+                            "message": "Class 'B' incorrectly implements interface 'I'.\n  Type 'B' is missing the following properties from type 'I': a, b"
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "\"Implement interface\" is offered and inserts several lines",
+                    "passed": true,
+                    "observed": {
+                        "actions": [
+                            "Implement interface 'I'",
+                            "Implement interface 'I'"
+                        ],
+                        "edits": [
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 8,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 8,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n    a: string;"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 8,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 8,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n    b(x: number) {\n        throw new Error(\"Method not implemented.\");\n    }"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "after applying it, the class implements the interface",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 9,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 10,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2564,
+                            "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "the only errors afterwards are the ones that the same fix also causes in a plain `.js` file",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 9,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 10,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2564,
+                            "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "the content after applying the fix",
+                    "passed": null,
+                    "observed": {
+                        "lines": [
+                            "meta {",
+                            "  name: spike",
+                            "}",
+                            "",
+                            "tests {",
+                            "  /** @type {number} */ const canary = \"canary\";",
+                            "  /** @typedef {{ a: string, b(x: number): void }} I */",
+                            "  /** @implements {I} */",
+                            "  class B {",
+                            "    a: string;",
+                            "    b(x: number) {",
+                            "        throw new Error(\"Method not implemented.\");",
+                            "    }",
+                            "    c() {",
+                            "      return require(\"./lib/helper\");",
+                            "    }",
+                            "  }",
+                            "}",
+                            ""
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a7-crlf",
+            "assumption": 7,
+            "title": "A file with CRLF line breaks",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the class does not implement the interface before the fix",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 8,
+                            "code": 2420,
+                            "message": "Class 'B' incorrectly implements interface 'I'.\n  Type 'B' is missing the following properties from type 'I': a, b"
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "\"Implement interface\" is offered and inserts several lines",
+                    "passed": true,
+                    "observed": {
+                        "actions": [
+                            "Implement interface 'I'",
+                            "Implement interface 'I'"
+                        ],
+                        "edits": [
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 8,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 8,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      a: string;"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 8,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 8,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      b(x: number) {\n          throw new Error(\"Method not implemented.\");\n      }"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "after applying it, the class implements the interface",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 9,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 10,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2564,
+                            "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "the only errors afterwards are the ones that the same fix also causes in a plain `.js` file",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 9,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 10,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2564,
+                            "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "the content after applying the fix",
+                    "passed": null,
+                    "observed": {
+                        "lines": [
+                            "meta {\r",
+                            "  name: spike\r",
+                            "}\r",
+                            "\r",
+                            "tests {\r",
+                            "  /** @type {number} */ const canary = \"canary\";\r",
+                            "  /** @typedef {{ a: string, b(x: number): void }} I */\r",
+                            "  /** @implements {I} */\r",
+                            "  class B {\r",
+                            "      a: string;\r",
+                            "      b(x: number) {\r",
+                            "          throw new Error(\"Method not implemented.\");\r",
+                            "      }\r",
+                            "  }\r",
+                            "}\r",
+                            ""
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "line breaks of the edits and the result",
+                    "passed": null,
+                    "observed": {
+                        "editsWithCrlf": 0,
+                        "editsWithLfOnly": 2,
+                        "resultHasLfOnly": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a7-yaml",
+            "assumption": 7,
+            "title": "A script in a file of a Yaml collection",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the class does not implement the interface before the fix",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 10,
+                            "code": 2420,
+                            "message": "Class 'B' incorrectly implements interface 'I'.\n  Type 'B' is missing the following properties from type 'I': a, b"
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "\"Implement interface\" is offered and inserts several lines",
+                    "passed": true,
+                    "observed": {
+                        "actions": [
+                            "Implement interface 'I'"
+                        ],
+                        "edits": [
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 10,
+                                        "character": 17
+                                    },
+                                    "end": {
+                                        "line": 10,
+                                        "character": 17
+                                    }
+                                },
+                                "newText": "\n            a: string;"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 10,
+                                        "character": 17
+                                    },
+                                    "end": {
+                                        "line": 10,
+                                        "character": 17
+                                    }
+                                },
+                                "newText": "\n            b(x: number) {\n                throw new Error(\"Method not implemented.\");\n            }"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "after applying it, the class implements the interface",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 11,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 12,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 11,
+                            "code": 2564,
+                            "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "the only errors afterwards are the ones that the same fix also causes in a plain `.js` file",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 11,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 12,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 11,
+                            "code": 2564,
+                            "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "the content after applying the fix",
+                    "passed": null,
+                    "observed": {
+                        "lines": [
+                            "info:",
+                            "  name: spike",
+                            "runtime:",
+                            "  scripts:",
+                            "    - type: tests",
+                            "      code: |-",
+                            "        // @ts-check",
+                            "        /** @type {number} */ const canary = \"canary\";",
+                            "        /** @typedef {{ a: string, b(x: number): void }} I */",
+                            "        /** @implements {I} */",
+                            "        class B {",
+                            "            a: string;",
+                            "            b(x: number) {",
+                            "                throw new Error(\"Method not implemented.\");",
+                            "            }",
+                            "        }",
+                            ""
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "all lines of the script are still indented like the Yaml block, so the Yaml stays intact",
+                    "passed": true,
+                    "observed": [
+                        "        // @ts-check",
+                        "        /** @type {number} */ const canary = \"canary\";",
+                        "        /** @typedef {{ a: string, b(x: number): void }} I */",
+                        "        /** @implements {I} */",
+                        "        class B {",
+                        "            a: string;",
+                        "            b(x: number) {",
+                        "                throw new Error(\"Method not implemented.\");",
+                        "            }",
+                        "        }"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a7-two-blocks",
+            "assumption": 7,
+            "title": "\"Implement all unimplemented interfaces\" with classes in two blocks",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "the fix changes both blocks and both classes implement their interface afterwards",
+                    "passed": true,
+                    "observed": {
+                        "edits": [
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 7,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 7,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      a: string;"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 7,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 7,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      b(x: number) {\n          throw new Error(\"Method not implemented.\");\n      }"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 15,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 15,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      a: string;"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 15,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 15,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      b(x: number) {\n          throw new Error(\"Method not implemented.\");\n      }"
+                            }
+                        ],
+                        "errorsAfter": [
+                            {
+                                "line": 8,
+                                "code": 8010,
+                                "message": "Type annotations can only be used in TypeScript files."
+                            },
+                            {
+                                "line": 9,
+                                "code": 8010,
+                                "message": "Type annotations can only be used in TypeScript files."
+                            },
+                            {
+                                "line": 20,
+                                "code": 8010,
+                                "message": "Type annotations can only be used in TypeScript files."
+                            },
+                            {
+                                "line": 21,
+                                "code": 8010,
+                                "message": "Type annotations can only be used in TypeScript files."
+                            },
+                            {
+                                "line": 8,
+                                "code": 2564,
+                                "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                            },
+                            {
+                                "line": 20,
+                                "code": 2564,
+                                "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                            }
+                        ],
+                        "lines": [
+                            "meta {",
+                            "  name: spike",
+                            "}",
+                            "",
+                            "script:pre-request {",
+                            "  /** @typedef {{ a: string, b(x: number): void }} I */",
+                            "  /** @implements {I} */",
+                            "  class B {",
+                            "      a: string;",
+                            "      b(x: number) {",
+                            "          throw new Error(\"Method not implemented.\");",
+                            "      }",
+                            "  }",
+                            "}",
+                            "",
+                            "tests {",
+                            "  /** @type {number} */ const canary = \"canary\";",
+                            "  /** @typedef {{ a: string, b(x: number): void }} J */",
+                            "  /** @implements {J} */",
+                            "  class C {",
+                            "      a: string;",
+                            "      b(x: number) {",
+                            "          throw new Error(\"Method not implemented.\");",
+                            "      }",
+                            "  }",
+                            "}",
+                            ""
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a7-needs-import",
+            "assumption": 7,
+            "title": "The fix also needs an import, the class is in the second block",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the class does not implement the interface before the fix",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 12,
+                            "code": 2420,
+                            "message": "Class 'B' incorrectly implements interface 'I'.\n  Property 'b' is missing in type 'B' but required in type 'I'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "\"Implement interface\" is offered and inserts several lines",
+                    "passed": true,
+                    "observed": {
+                        "actions": [
+                            "Implement interface 'I'",
+                            "Implement interface 'I'"
+                        ],
+                        "edits": [
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 12,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 12,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      b(o: Other) {\n          throw new Error(\"Method not implemented.\");\n      }"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 4,
+                                        "character": 20
+                                    },
+                                    "end": {
+                                        "line": 4,
+                                        "character": 20
+                                    }
+                                },
+                                "newText": "\nimport { Other } from \"./types\";\n"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "after applying it, the class implements the interface",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 15,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 5,
+                            "code": 1473,
+                            "message": "An import declaration can only be used at the top level of a module."
+                        },
+                        {
+                            "line": 15,
+                            "code": 2416,
+                            "message": "Property 'b' in type 'B' is not assignable to the same property in base type 'I'.\n  Type '(o: Other) => void' is not assignable to type '(o: Other) => Other'.\n    Type 'void' is not assignable to type 'Other'."
+                        },
+                        {
+                            "line": 15,
+                            "code": 2304,
+                            "message": "Cannot find name 'Other'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "the only errors afterwards are the ones that the same fix also causes in a plain `.js` file",
+                    "passed": false,
+                    "observed": [
+                        {
+                            "line": 15,
+                            "code": 8010,
+                            "message": "Type annotations can only be used in TypeScript files."
+                        },
+                        {
+                            "line": 5,
+                            "code": 1473,
+                            "message": "An import declaration can only be used at the top level of a module."
+                        },
+                        {
+                            "line": 15,
+                            "code": 2416,
+                            "message": "Property 'b' in type 'B' is not assignable to the same property in base type 'I'.\n  Type '(o: Other) => void' is not assignable to type '(o: Other) => Other'.\n    Type 'void' is not assignable to type 'Other'."
+                        },
+                        {
+                            "line": 15,
+                            "code": 2304,
+                            "message": "Cannot find name 'Other'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "the content after applying the fix",
+                    "passed": null,
+                    "observed": {
+                        "lines": [
+                            "meta {",
+                            "  name: spike",
+                            "}",
+                            "",
+                            "script:pre-request {",
+                            "import { Other } from \"./types\";",
+                            "",
+                            "  const unused = 1;",
+                            "}",
+                            "",
+                            "tests {",
+                            "  /** @type {number} */ const canary = \"canary\";",
+                            "  /** @typedef {import(\"./types\").I} I */",
+                            "  /** @implements {I} */",
+                            "  class B {",
+                            "      b(o: Other) {",
+                            "          throw new Error(\"Method not implemented.\");",
+                            "      }",
+                            "  }",
+                            "}",
+                            ""
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "no `import` statement ends up within a block (the plan expects edits outside of verbatim spans to be dropped)",
+                    "passed": false,
+                    "observed": {
+                        "actions": [
+                            "Implement interface 'I'",
+                            "Implement interface 'I'"
+                        ],
+                        "edits": [
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 12,
+                                        "character": 11
+                                    },
+                                    "end": {
+                                        "line": 12,
+                                        "character": 11
+                                    }
+                                },
+                                "newText": "\n      b(o: Other) {\n          throw new Error(\"Method not implemented.\");\n      }"
+                            },
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 4,
+                                        "character": 20
+                                    },
+                                    "end": {
+                                        "line": 4,
+                                        "character": 20
+                                    }
+                                },
+                                "newText": "\nimport { Other } from \"./types\";\n"
+                            }
+                        ],
+                        "lines": [
+                            "meta {",
+                            "  name: spike",
+                            "}",
+                            "",
+                            "script:pre-request {",
+                            "import { Other } from \"./types\";",
+                            "",
+                            "  const unused = 1;",
+                            "}",
+                            "",
+                            "tests {",
+                            "  /** @type {number} */ const canary = \"canary\";",
+                            "  /** @typedef {import(\"./types\").I} I */",
+                            "  /** @implements {I} */",
+                            "  class B {",
+                            "      b(o: Other) {",
+                            "          throw new Error(\"Method not implemented.\");",
+                            "      }",
+                            "  }",
+                            "}",
+                            ""
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a7-missing-import",
+            "assumption": 7,
+            "title": "Quick fix for a missing import",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no `import` statement ends up within a block (the plan expects edits outside of verbatim spans to be dropped)",
+                    "passed": false,
+                    "observed": {
+                        "actions": [
+                            "Add import from \"./lib/helper\""
+                        ],
+                        "edits": [
+                            {
+                                "range": {
+                                    "start": {
+                                        "line": 4,
+                                        "character": 7
+                                    },
+                                    "end": {
+                                        "line": 4,
+                                        "character": 7
+                                    }
+                                },
+                                "newText": "\nimport { helper } from \"./lib/helper\";\n"
+                            }
+                        ],
+                        "lines": [
+                            "meta {",
+                            "  name: spike",
+                            "}",
+                            "",
+                            "tests {",
+                            "import { helper } from \"./lib/helper\";",
+                            "",
+                            "  /** @type {number} */ const canary = \"canary\";",
+                            "  helper();",
+                            "}",
+                            ""
+                        ]
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "errors after applying it",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 5,
+                            "code": 1473,
+                            "message": "An import declaration can only be used at the top level of a module."
+                        },
+                        {
+                            "line": 5,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a7-plain-js",
+            "assumption": 7,
+            "title": "Control: the same fix in a plain `.js` file",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "what TS does without a content mapper",
+                    "passed": null,
+                    "observed": {
+                        "errorsAfter": [
+                            {
+                                "line": 5,
+                                "code": 8010,
+                                "message": "Type annotations can only be used in TypeScript files."
+                            },
+                            {
+                                "line": 6,
+                                "code": 8010,
+                                "message": "Type annotations can only be used in TypeScript files."
+                            },
+                            {
+                                "line": 5,
+                                "code": 2564,
+                                "message": "Property 'a' has no initializer and is not definitely assigned in the constructor."
+                            }
+                        ],
+                        "lines": [
+                            "// @ts-check",
+                            "/** @type {number} */ const canary = \"canary\";",
+                            "/** @typedef {{ a: string, b(x: number): void }} I */",
+                            "/** @implements {I} */",
+                            "class B {",
+                            "    a: string;",
+                            "    b(x: number) {",
+                            "        throw new Error(\"Method not implemented.\");",
+                            "    }",
+                            "}",
+                            ""
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a7-plain-js-crlf",
+            "assumption": 7,
+            "title": "Control: line breaks of the same fix in a plain `.js` file with CRLF",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "line breaks of the edits and the result",
+                    "passed": null,
+                    "observed": {
+                        "editsWithLfOnly": 2,
+                        "resultHasLfOnly": false
+                    }
+                }
+            ]
+        }
+    ]
+}

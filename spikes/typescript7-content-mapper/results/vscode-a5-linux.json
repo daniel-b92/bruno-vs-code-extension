@@ -1,0 +1,1893 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "vscode": "1.151.1",
+        "typescript7Extension": "1.1.0",
+        "typescript": "7.1.2"
+    },
+    "results": [
+        {
+            "id": "a5-yaml-only-typescript",
+            "assumption": 5,
+            "title": "No other Yaml extension",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "after the registration, the script of the request is handled by Typescript",
+                    "passed": true,
+                    "observed": "```typescript\nconst alpha: 1\n```\n"
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same highlights of occurrences",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 2,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same highlights of occurrences",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 2,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        }
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "request, script: same highlights of occurrences",
+                    "passed": null,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 2,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 1,
+                            "wordHighlightStrong": 1
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same outline symbols",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same outline symbols",
+                    "passed": false,
+                    "observed": {
+                        "before": [],
+                        "after": [
+                            "alpha",
+                            "test(\"status\") callback"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same outline symbols",
+                    "passed": false,
+                    "observed": {
+                        "before": [],
+                        "after": [
+                            "alpha",
+                            "test(\"status\") callback"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same behavior of \"Format Document\" (incl. prompts)",
+                    "passed": true,
+                    "observed": {
+                        "quickPick": [],
+                        "prompt": [],
+                        "messageInEditor": [],
+                        "changedText": false
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same behavior of \"Format Document\" (incl. prompts)",
+                    "passed": true,
+                    "observed": {
+                        "quickPick": [],
+                        "prompt": [],
+                        "messageInEditor": [],
+                        "changedText": false
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same behavior of \"Format Document\" (incl. prompts)",
+                    "passed": true,
+                    "observed": {
+                        "quickPick": [],
+                        "prompt": [],
+                        "messageInEditor": [],
+                        "changedText": false
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same folding",
+                    "passed": false,
+                    "observed": {
+                        "before": [
+                            "0-0",
+                            "3-3"
+                        ],
+                        "after": [
+                            "0-6"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same folding",
+                    "passed": false,
+                    "observed": {
+                        "before": [
+                            "0-0",
+                            "3-3"
+                        ],
+                        "after": [
+                            "0-6"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same folding",
+                    "passed": false,
+                    "observed": {
+                        "before": [
+                            "0-0",
+                            "3-3"
+                        ],
+                        "after": [
+                            "0-6"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same suggestions",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same suggestions",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same suggestions",
+                    "passed": false,
+                    "observed": {
+                        "before": [],
+                        "after": [
+                            "alpha const alpha: 1",
+                            "addEventListener",
+                            "alert",
+                            "as",
+                            "async",
+                            "atob",
+                            "await",
+                            "AbortController"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same behavior of \"Format on Save\"",
+                    "passed": true,
+                    "observed": {
+                        "formatted": false,
+                        "quickPick": [],
+                        "notifications": []
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same behavior of \"Format on Save\"",
+                    "passed": true,
+                    "observed": {
+                        "formatted": false,
+                        "quickPick": [],
+                        "notifications": []
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same behavior of \"Format on Save\"",
+                    "passed": true,
+                    "observed": {
+                        "formatted": false,
+                        "quickPick": [],
+                        "notifications": []
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same \"Expand Selection\"",
+                    "passed": true,
+                    "observed": [
+                        "1:8-1:13",
+                        "1:2-1:13",
+                        "1:0-1:13"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same \"Expand Selection\"",
+                    "passed": true,
+                    "observed": [
+                        "1:8-1:13",
+                        "1:2-1:13",
+                        "1:0-1:13"
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "request, script: same \"Expand Selection\"",
+                    "passed": null,
+                    "observed": {
+                        "before": [
+                            "9:10-9:15",
+                            "9:10-9:26",
+                            "9:0-9:26"
+                        ],
+                        "after": [
+                            "9:10-9:15",
+                            "9:10-9:23",
+                            "9:10-9:25"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same diagnostics",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same diagnostics",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same diagnostics",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with the middleware of the plan, the highlights are as before",
+                    "passed": true,
+                    "observed": {
+                        "wordHighlightText": 2,
+                        "wordHighlight": 0,
+                        "wordHighlightStrong": 0
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with the middleware of the plan, the highlights are as before",
+                    "passed": true,
+                    "observed": {
+                        "wordHighlightText": 2,
+                        "wordHighlight": 0,
+                        "wordHighlightStrong": 0
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "request, script: with the middleware of the plan, the highlights are as before",
+                    "passed": null,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 2,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 1,
+                            "wordHighlightStrong": 1
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with all workarounds, `highlights` as before",
+                    "passed": true,
+                    "observed": {
+                        "wordHighlightText": 2,
+                        "wordHighlight": 0,
+                        "wordHighlightStrong": 0
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with all workarounds, `highlights` as before",
+                    "passed": true,
+                    "observed": {
+                        "wordHighlightText": 2,
+                        "wordHighlight": 0,
+                        "wordHighlightStrong": 0
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "request, script: with all workarounds, `highlights` as before",
+                    "passed": null,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 2,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 1,
+                            "wordHighlightStrong": 1
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with all workarounds, `visibleLinesWhenFolded` as before",
+                    "passed": true,
+                    "observed": [
+                        "0-0",
+                        "3-3"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with all workarounds, `visibleLinesWhenFolded` as before",
+                    "passed": true,
+                    "observed": [
+                        "0-0",
+                        "3-3"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: with all workarounds, `visibleLinesWhenFolded` as before",
+                    "passed": true,
+                    "observed": [
+                        "0-0",
+                        "3-3"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with all workarounds, `symbols` as before",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with all workarounds, `symbols` as before",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: with all workarounds, `symbols` as before",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "info",
+                    "description": "responses of the server that the middleware received (number of entries)",
+                    "passed": null,
+                    "observed": [
+                        "textDocument/documentHighlight plain/config.yml: 0",
+                        "textDocument/documentHighlight collection/request.yml: 2",
+                        "textDocument/documentHighlight collection/request.yml: 0",
+                        "textDocument/foldingRange collection/request.yml: 0",
+                        "textDocument/foldingRange plain/config.yml: 0"
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "all observations",
+                    "passed": null,
+                    "observed": {
+                        "before": {
+                            "plain Yaml": {
+                                "highlights": {
+                                    "wordHighlightText": 2,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, Yaml part": {
+                                "highlights": {
+                                    "wordHighlightText": 2,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, script": {
+                                "highlights": {
+                                    "wordHighlightText": 2,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "9:10-9:15",
+                                    "9:10-9:26",
+                                    "9:0-9:26"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            }
+                        },
+                        "registered": {
+                            "plain Yaml": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, Yaml part": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [
+                                    "alpha",
+                                    "test(\"status\") callback"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, script": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 1,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "alpha",
+                                    "test(\"status\") callback"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "9:10-9:15",
+                                    "9:10-9:23",
+                                    "9:10-9:25"
+                                ],
+                                "suggestions": [
+                                    "alpha const alpha: 1",
+                                    "addEventListener",
+                                    "alert",
+                                    "as",
+                                    "async",
+                                    "atob",
+                                    "await",
+                                    "AbortController"
+                                ],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            }
+                        },
+                        "withMiddleware": {
+                            "plain Yaml": {
+                                "highlights": {
+                                    "wordHighlightText": 2,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, Yaml part": {
+                                "highlights": {
+                                    "wordHighlightText": 2,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [
+                                    "alpha",
+                                    "test(\"status\") callback"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, script": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 1,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "alpha",
+                                    "test(\"status\") callback"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "9:10-9:15",
+                                    "9:10-9:23",
+                                    "9:10-9:25"
+                                ],
+                                "suggestions": [
+                                    "alpha const alpha: 1",
+                                    "addEventListener",
+                                    "alert",
+                                    "as",
+                                    "async",
+                                    "atob",
+                                    "await",
+                                    "AbortController"
+                                ],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            }
+                        },
+                        "withWorkarounds": {
+                            "plain Yaml": {
+                                "highlights": {
+                                    "wordHighlightText": 2,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, Yaml part": {
+                                "highlights": {
+                                    "wordHighlightText": 2,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, script": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 1,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "9:10-9:15",
+                                    "9:10-9:23",
+                                    "9:10-9:25"
+                                ],
+                                "suggestions": [
+                                    "alpha const alpha: 1",
+                                    "addEventListener",
+                                    "alert",
+                                    "as",
+                                    "async",
+                                    "atob",
+                                    "await",
+                                    "AbortController"
+                                ],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a5-yaml-other-providers",
+            "assumption": 5,
+            "title": "Another extension provides formatting, symbols and highlights for Yaml",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "after the registration, the script of the request is handled by Typescript",
+                    "passed": true,
+                    "observed": "```typescript\nconst alpha: 1\n```\n"
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same highlights of occurrences",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 1
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same highlights of occurrences",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 1
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        }
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "request, script: same highlights of occurrences",
+                    "passed": null,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 1,
+                            "wordHighlightStrong": 1
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same outline symbols",
+                    "passed": true,
+                    "observed": [
+                        "stand-in symbol"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same outline symbols",
+                    "passed": false,
+                    "observed": {
+                        "before": [
+                            "stand-in symbol"
+                        ],
+                        "after": [
+                            "stand-in symbol",
+                            "alpha",
+                            "test(\"status\") callback"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same outline symbols",
+                    "passed": false,
+                    "observed": {
+                        "before": [
+                            "stand-in symbol"
+                        ],
+                        "after": [
+                            "stand-in symbol",
+                            "alpha",
+                            "test(\"status\") callback"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same behavior of \"Format Document\" (incl. prompts)",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "quickPick": [],
+                            "prompt": [],
+                            "messageInEditor": [],
+                            "changedText": true
+                        },
+                        "after": {
+                            "quickPick": [
+                                "Select a default formatter for 'YAML' files"
+                            ],
+                            "prompt": [
+                                "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                            ],
+                            "messageInEditor": [],
+                            "changedText": false
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same behavior of \"Format Document\" (incl. prompts)",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "quickPick": [],
+                            "prompt": [],
+                            "messageInEditor": [],
+                            "changedText": true
+                        },
+                        "after": {
+                            "quickPick": [
+                                "Select a default formatter for 'YAML' files"
+                            ],
+                            "prompt": [
+                                "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                            ],
+                            "messageInEditor": [],
+                            "changedText": false
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same behavior of \"Format Document\" (incl. prompts)",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "quickPick": [],
+                            "prompt": [],
+                            "messageInEditor": [],
+                            "changedText": true
+                        },
+                        "after": {
+                            "quickPick": [
+                                "Select a default formatter for 'YAML' files"
+                            ],
+                            "prompt": [
+                                "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                            ],
+                            "messageInEditor": [],
+                            "changedText": false
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same folding",
+                    "passed": false,
+                    "observed": {
+                        "before": [
+                            "0-0",
+                            "3-3"
+                        ],
+                        "after": [
+                            "0-6"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same folding",
+                    "passed": false,
+                    "observed": {
+                        "before": [
+                            "0-0",
+                            "3-3"
+                        ],
+                        "after": [
+                            "0-6"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same folding",
+                    "passed": false,
+                    "observed": {
+                        "before": [
+                            "0-0",
+                            "3-3"
+                        ],
+                        "after": [
+                            "0-6"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same suggestions",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same suggestions",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same suggestions",
+                    "passed": false,
+                    "observed": {
+                        "before": [],
+                        "after": [
+                            "alpha const alpha: 1",
+                            "addEventListener",
+                            "alert",
+                            "as",
+                            "async",
+                            "atob",
+                            "await",
+                            "AbortController"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same behavior of \"Format on Save\"",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "formatted": true,
+                            "quickPick": [],
+                            "notifications": []
+                        },
+                        "after": {
+                            "formatted": false,
+                            "quickPick": [],
+                            "notifications": [
+                                "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                            ]
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same behavior of \"Format on Save\"",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "formatted": true,
+                            "quickPick": [],
+                            "notifications": []
+                        },
+                        "after": {
+                            "formatted": false,
+                            "quickPick": [],
+                            "notifications": [
+                                "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                            ]
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same behavior of \"Format on Save\"",
+                    "passed": false,
+                    "observed": {
+                        "before": {
+                            "formatted": true,
+                            "quickPick": [],
+                            "notifications": []
+                        },
+                        "after": {
+                            "formatted": false,
+                            "quickPick": [],
+                            "notifications": [
+                                "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                            ]
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same \"Expand Selection\"",
+                    "passed": true,
+                    "observed": [
+                        "1:8-1:13",
+                        "1:2-1:13",
+                        "1:0-1:13"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same \"Expand Selection\"",
+                    "passed": true,
+                    "observed": [
+                        "1:8-1:13",
+                        "1:2-1:13",
+                        "1:0-1:13"
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "request, script: same \"Expand Selection\"",
+                    "passed": null,
+                    "observed": {
+                        "before": [
+                            "9:10-9:15",
+                            "9:10-9:26",
+                            "9:0-9:26"
+                        ],
+                        "after": [
+                            "9:10-9:15",
+                            "9:10-9:23",
+                            "9:10-9:25"
+                        ]
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: same diagnostics",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: same diagnostics",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: same diagnostics",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with the middleware of the plan, the highlights are as before",
+                    "passed": true,
+                    "observed": {
+                        "wordHighlightText": 0,
+                        "wordHighlight": 0,
+                        "wordHighlightStrong": 1
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with the middleware of the plan, the highlights are as before",
+                    "passed": true,
+                    "observed": {
+                        "wordHighlightText": 0,
+                        "wordHighlight": 0,
+                        "wordHighlightStrong": 1
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "request, script: with the middleware of the plan, the highlights are as before",
+                    "passed": null,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 1,
+                            "wordHighlightStrong": 1
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with all workarounds, `highlights` as before",
+                    "passed": true,
+                    "observed": {
+                        "wordHighlightText": 0,
+                        "wordHighlight": 0,
+                        "wordHighlightStrong": 1
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with all workarounds, `highlights` as before",
+                    "passed": true,
+                    "observed": {
+                        "wordHighlightText": 0,
+                        "wordHighlight": 0,
+                        "wordHighlightStrong": 1
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "request, script: with all workarounds, `highlights` as before",
+                    "passed": null,
+                    "observed": {
+                        "before": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 0,
+                            "wordHighlightStrong": 0
+                        },
+                        "after": {
+                            "wordHighlightText": 0,
+                            "wordHighlight": 1,
+                            "wordHighlightStrong": 1
+                        }
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with all workarounds, `visibleLinesWhenFolded` as before",
+                    "passed": true,
+                    "observed": [
+                        "0-0",
+                        "3-3"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with all workarounds, `visibleLinesWhenFolded` as before",
+                    "passed": true,
+                    "observed": [
+                        "0-0",
+                        "3-3"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: with all workarounds, `visibleLinesWhenFolded` as before",
+                    "passed": true,
+                    "observed": [
+                        "0-0",
+                        "3-3"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with all workarounds, `symbols` as before",
+                    "passed": true,
+                    "observed": [
+                        "stand-in symbol"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with all workarounds, `symbols` as before",
+                    "passed": true,
+                    "observed": [
+                        "stand-in symbol"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: with all workarounds, `symbols` as before",
+                    "passed": true,
+                    "observed": [
+                        "stand-in symbol"
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "responses of the server that the middleware received (number of entries)",
+                    "passed": null,
+                    "observed": [
+                        "textDocument/documentHighlight plain/config.yml: 0",
+                        "textDocument/documentHighlight collection/request.yml: 0",
+                        "textDocument/documentHighlight collection/request.yml: 2",
+                        "textDocument/foldingRange collection/request.yml: 0",
+                        "textDocument/foldingRange plain/config.yml: 0"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with a configured default formatter, `formatting` as before",
+                    "passed": true,
+                    "observed": {
+                        "quickPick": [],
+                        "prompt": [],
+                        "messageInEditor": [],
+                        "changedText": true
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with a configured default formatter, `formatting` as before",
+                    "passed": true,
+                    "observed": {
+                        "quickPick": [],
+                        "prompt": [],
+                        "messageInEditor": [],
+                        "changedText": true
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: with a configured default formatter, `formatting` as before",
+                    "passed": true,
+                    "observed": {
+                        "quickPick": [],
+                        "prompt": [],
+                        "messageInEditor": [],
+                        "changedText": true
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "plain Yaml: with a configured default formatter, `formatOnSave` as before",
+                    "passed": true,
+                    "observed": {
+                        "formatted": true,
+                        "quickPick": [],
+                        "notifications": []
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, Yaml part: with a configured default formatter, `formatOnSave` as before",
+                    "passed": true,
+                    "observed": {
+                        "formatted": true,
+                        "quickPick": [],
+                        "notifications": []
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "request, script: with a configured default formatter, `formatOnSave` as before",
+                    "passed": true,
+                    "observed": {
+                        "formatted": true,
+                        "quickPick": [],
+                        "notifications": []
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "all observations",
+                    "passed": null,
+                    "observed": {
+                        "before": {
+                            "plain Yaml": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "stand-in symbol"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": true
+                                },
+                                "formatOnSave": {
+                                    "formatted": true,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, Yaml part": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "stand-in symbol"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": true
+                                },
+                                "formatOnSave": {
+                                    "formatted": true,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            },
+                            "request, script": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [
+                                    "stand-in symbol"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "9:10-9:15",
+                                    "9:10-9:26",
+                                    "9:0-9:26"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [],
+                                    "prompt": [],
+                                    "messageInEditor": [],
+                                    "changedText": true
+                                },
+                                "formatOnSave": {
+                                    "formatted": true,
+                                    "quickPick": [],
+                                    "notifications": []
+                                },
+                                "diagnostics": []
+                            }
+                        },
+                        "registered": {
+                            "plain Yaml": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [
+                                    "stand-in symbol"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [
+                                        "Select a default formatter for 'YAML' files"
+                                    ],
+                                    "prompt": [
+                                        "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                                    ],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": [
+                                        "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                                    ]
+                                },
+                                "diagnostics": []
+                            },
+                            "request, Yaml part": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 0
+                                },
+                                "symbols": [
+                                    "stand-in symbol",
+                                    "alpha",
+                                    "test(\"status\") callback"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [
+                                        "Select a default formatter for 'YAML' files"
+                                    ],
+                                    "prompt": [
+                                        "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                                    ],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": [
+                                        "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                                    ]
+                                },
+                                "diagnostics": []
+                            },
+                            "request, script": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 1,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "stand-in symbol",
+                                    "alpha",
+                                    "test(\"status\") callback"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "9:10-9:15",
+                                    "9:10-9:23",
+                                    "9:10-9:25"
+                                ],
+                                "suggestions": [
+                                    "alpha const alpha: 1",
+                                    "addEventListener",
+                                    "alert",
+                                    "as",
+                                    "async",
+                                    "atob",
+                                    "await",
+                                    "AbortController"
+                                ],
+                                "formatting": {
+                                    "quickPick": [
+                                        "Select a default formatter for 'YAML' files"
+                                    ],
+                                    "prompt": [
+                                        "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                                    ],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": [
+                                        "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                                    ]
+                                },
+                                "diagnostics": []
+                            }
+                        },
+                        "withMiddleware": {
+                            "plain Yaml": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "stand-in symbol"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [
+                                        "Select a default formatter for 'YAML' files"
+                                    ],
+                                    "prompt": [
+                                        "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                                    ],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": [
+                                        "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                                    ]
+                                },
+                                "diagnostics": []
+                            },
+                            "request, Yaml part": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "stand-in symbol",
+                                    "alpha",
+                                    "test(\"status\") callback"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [
+                                        "Select a default formatter for 'YAML' files"
+                                    ],
+                                    "prompt": [
+                                        "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                                    ],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": [
+                                        "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                                    ]
+                                },
+                                "diagnostics": []
+                            },
+                            "request, script": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 1,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "stand-in symbol",
+                                    "alpha",
+                                    "test(\"status\") callback"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-6"
+                                ],
+                                "selections": [
+                                    "9:10-9:15",
+                                    "9:10-9:23",
+                                    "9:10-9:25"
+                                ],
+                                "suggestions": [
+                                    "alpha const alpha: 1",
+                                    "addEventListener",
+                                    "alert",
+                                    "as",
+                                    "async",
+                                    "atob",
+                                    "await",
+                                    "AbortController"
+                                ],
+                                "formatting": {
+                                    "quickPick": [
+                                        "Select a default formatter for 'YAML' files"
+                                    ],
+                                    "prompt": [
+                                        "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                                    ],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": [
+                                        "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                                    ]
+                                },
+                                "diagnostics": []
+                            }
+                        },
+                        "withWorkarounds": {
+                            "plain Yaml": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "stand-in symbol"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [
+                                        "Select a default formatter for 'YAML' files"
+                                    ],
+                                    "prompt": [
+                                        "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                                    ],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": [
+                                        "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                                    ]
+                                },
+                                "diagnostics": []
+                            },
+                            "request, Yaml part": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 0,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "stand-in symbol"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "1:8-1:13",
+                                    "1:2-1:13",
+                                    "1:0-1:13"
+                                ],
+                                "suggestions": [],
+                                "formatting": {
+                                    "quickPick": [
+                                        "Select a default formatter for 'YAML' files"
+                                    ],
+                                    "prompt": [
+                                        "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                                    ],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": [
+                                        "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                                    ]
+                                },
+                                "diagnostics": []
+                            },
+                            "request, script": {
+                                "highlights": {
+                                    "wordHighlightText": 0,
+                                    "wordHighlight": 1,
+                                    "wordHighlightStrong": 1
+                                },
+                                "symbols": [
+                                    "stand-in symbol"
+                                ],
+                                "visibleLinesWhenFolded": [
+                                    "0-0",
+                                    "3-3"
+                                ],
+                                "selections": [
+                                    "9:10-9:15",
+                                    "9:10-9:23",
+                                    "9:10-9:25"
+                                ],
+                                "suggestions": [
+                                    "alpha const alpha: 1",
+                                    "addEventListener",
+                                    "alert",
+                                    "as",
+                                    "async",
+                                    "atob",
+                                    "await",
+                                    "AbortController"
+                                ],
+                                "formatting": {
+                                    "quickPick": [
+                                        "Select a default formatter for 'YAML' files"
+                                    ],
+                                    "prompt": [
+                                        "2 Results TypeScript 7TypeScriptTeam.native-preview bruno-mapper-spikespike.bruno-mapper-spike"
+                                    ],
+                                    "messageInEditor": [],
+                                    "changedText": false
+                                },
+                                "formatOnSave": {
+                                    "formatted": false,
+                                    "quickPick": [],
+                                    "notifications": [
+                                        "There are multiple formatters for 'YAML' files. One of them should be configured as default formatter."
+                                    ]
+                                },
+                                "diagnostics": []
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a5-bru-folding",
+            "assumption": 5,
+            "title": "Folding in a `.bru` file",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "visible lines after folding everything, before and after the registration",
+                    "passed": null,
+                    "observed": {
+                        "before": [
+                            "0-0",
+                            "2-4",
+                            "6-7"
+                        ],
+                        "after": [
+                            "0-6"
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

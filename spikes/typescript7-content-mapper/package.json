@@ -1,0 +1,17 @@
+{
+    "name": "typescript7-content-mapper-spike",
+    "private": true,
+    "description": "Throwaway spike for issue #585, not part of the extension",
+    "scripts": {
+        "setup": "npm ci && npm ci --prefix mapper && npm ci --prefix collection-deps/current && npm ci --prefix collection-deps/older",
+        "lsp": "node harness/runLsp.js",
+        "tsc": "node harness/runTsc.js",
+        "vscode": "node vscode/run.js",
+        "ts6": "node vscode/runTs6.js",
+        "yaml-real": "node vscode/runYamlReal.js"
+    },
+    "devDependencies": {
+        "@vscode/test-electron": "4.0.0",
+        "typescript": "7.1.2"
+    }
+}

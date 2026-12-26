@@ -1,0 +1,77 @@
+{
+    "environment": {
+        "os": "Linux 7.0.0-56-generic (linux-x64)",
+        "node": "v24.23.0",
+        "typescript": "7.1.2"
+    },
+    "results": [
+        {
+            "id": "a9-shipped-types",
+            "assumption": 9,
+            "title": "Same alternative with the types shipped with the mapper, no type packages installed",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, without an open Bruno file",
+                    "passed": true,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, without an open Bruno file",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a9-shipped-types-with-bru",
+            "assumption": 9,
+            "title": "Same, in a project that also contains Bruno files, the collection has another version of the types",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, before a Bruno file was opened",
+                    "passed": true,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, before a Bruno file was opened",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "`bru` / `req` / `res` are known in the script, while a Bruno file is open",
+                    "passed": true,
+                    "observed": {
+                        "project": "shared/tsconfig.json",
+                        "errors": [],
+                        "hover": "(method) setVar(key: string, value: unknown): void"
+                    }
+                },
+                {
+                    "kind": "info",
+                    "description": "type of `expect`, while a Bruno file is open",
+                    "passed": null,
+                    "observed": {
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                    }
+                }
+            ]
+        }
+    ]
+}
