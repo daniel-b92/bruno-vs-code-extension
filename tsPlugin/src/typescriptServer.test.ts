@@ -135,6 +135,40 @@ runtime:
         ]);
     });
 
+    it(
+        "highlights words in Yaml files of other projects without affecting their diagnostics",
+        async () => {
+            const file = "first/config.yml";
+            const fileOfOtherProject = "second/config.yml";
+            server.writeFiles({
+                "first/tsconfig.json": JSON.stringify({
+                    compilerOptions: { allowJs: true },
+                }),
+                [file]: "name: alpha\n",
+                [fileOfOtherProject]: "a: 1\nother: alpha\n",
+            });
+            server.configurePlugin({ collectionFormats: ["yaml"] });
+            server.open(file);
+            server.open(fileOfOtherProject);
+
+            // The extensions for collection files are registered with a delay, which reloads the projects.
+            await waitUntil(
+                () =>
+                    server.getConfigFileOfProject(file) ==
+                    server.getPath("first/tsconfig.json"),
+                waitTimeoutInMs,
+            );
+            expect(
+                server.getHighlights(file, "alpha", [file, fileOfOtherProject]),
+            ).toEqual([
+                { file, lines: [1] },
+                { file: fileOfOtherProject, lines: [2] },
+            ]);
+            expect(server.getDiagnostics(fileOfOtherProject)).toEqual([]);
+        },
+        asyncTestTimeoutInMs,
+    );
+
     describe("additional context roots", () => {
         const files = {
             "collection/bruno.json": '{ "type": "collection" }',
@@ -377,23 +411,37 @@ class TypescriptServer {
      * Returns the hover for the position at the end of the given text.
      */
     getHover(relativePath: string, textBeforePosition: string) {
-        const file = this.getPath(relativePath);
-        const content = ts.sys.readFile(file) ?? "";
-        const index = content.indexOf(textBeforePosition);
-
-        if (index < 0) {
-            throw new Error(`Text '${textBeforePosition}' not found.`);
-        }
-
         const response = this.execute(
             ts.server.protocol.CommandTypes.Quickinfo,
-            {
-                file,
-                position: index + textBeforePosition.length - 1,
-            },
+            this.getLocationAtEndOfText(relativePath, textBeforePosition),
         ) as ts.server.protocol.QuickInfoResponseBody | undefined;
 
         return response?.displayString ?? "";
+    }
+
+    /**
+     * Returns the highlighted lines (starting with 1) for the position at the end of the given text.
+     */
+    getHighlights(
+        relativePath: string,
+        textBeforePosition: string,
+        filesToSearch: string[],
+    ) {
+        const highlights = this.execute(
+            ts.server.protocol.CommandTypes.DocumentHighlights,
+            {
+                ...this.getLocationAtEndOfText(
+                    relativePath,
+                    textBeforePosition,
+                ),
+                filesToSearch: filesToSearch.map((file) => this.getPath(file)),
+            },
+        ) as ts.server.protocol.DocumentHighlightsItem[];
+
+        return highlights.map(({ file, highlightSpans }) => ({
+            file: filesToSearch.find((path) => this.getPath(path) == file),
+            lines: highlightSpans.map(({ start }) => start.line),
+        }));
     }
 
     getConfigFileOfProject(relativePath: string) {
@@ -410,6 +458,17 @@ class TypescriptServer {
         this.timeouts.clear();
         this.watchers.forEach((watcher) => watcher.close());
         rmSync(this.folder, removalOptionsForTemporaryDirectories);
+    }
+
+    private getLocationAtEndOfText(relativePath: string, text: string) {
+        const file = this.getPath(relativePath);
+        const index = (ts.sys.readFile(file) ?? "").indexOf(text);
+
+        if (index < 0) {
+            throw new Error(`Text '${text}' not found.`);
+        }
+
+        return { file, position: index + text.length - 1 };
     }
 
     private execute(command: string, args: object) {

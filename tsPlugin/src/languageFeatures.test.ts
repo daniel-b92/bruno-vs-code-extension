@@ -24,6 +24,7 @@ describe("language features", () => {
                 `meta {\n  name: request\n  type: ${requestType}\n  seq: 1\n}\n\nget {\n  url: https://example.com/api/users/1\n  body: none\n  auth: none\n}\n\nheaders {\n  Content-Type: application/json\n}\n\nscript:pre-request {\n${codeLines.map((line) => `  ${line}\n`).join("")}}\n`,
             textOutsideOfCode: "Content-Type",
             codeBlockHeader: "script:pre-request {",
+            linesFoldedByIndentation: [],
         },
         {
             format: "yaml",
@@ -39,6 +40,14 @@ describe("language features", () => {
                 `info:\n  name: request\n  type: ${requestType}\nruntime:\n  scripts:\n    - type: before-request\n      code: |-\n${codeLines.map((line) => `        ${line}\n`).join("")}`,
             textOutsideOfCode: "name: request",
             codeBlockHeader: "code: |-",
+            linesFoldedByIndentation: [
+                "info:",
+                "runtime:",
+                "scripts:",
+                "- type: before-request",
+                "code: |-",
+                "function add(a, b) {",
+            ],
         },
     ])(
         "for $format files",
@@ -48,6 +57,7 @@ describe("language features", () => {
             createRequestFileContent,
             textOutsideOfCode,
             codeBlockHeader,
+            linesFoldedByIndentation,
         }) => {
             const createLanguageService = (
                 codeLines: string[],
@@ -447,15 +457,16 @@ describe("language features", () => {
                 it("does not provide outlining spans for the wrappers", () => {
                     const { languageService, content } =
                         createLanguageService(codeLines);
+                    const texts = getTexts(
+                        content,
+                        languageService.getOutliningSpans(requestFile),
+                    )?.map((text) => text.trim());
 
-                    expect(
-                        getTexts(
-                            content,
-                            languageService.getOutliningSpans(requestFile),
-                        )?.map((text) => text.trim()),
-                    ).toEqual([
-                        expect.stringMatching(/^\{\s*return a \+ b;\s*\}$/),
+                    expect(texts?.map((text) => text.split("\n")[0])).toEqual([
+                        ...linesFoldedByIndentation,
+                        "{",
                     ]);
+                    expect(texts?.at(-1)).toMatch(/^\{\s*return a \+ b;\s*\}$/);
                 });
 
                 it("does not extend the smart selection to the wrappers", () => {
