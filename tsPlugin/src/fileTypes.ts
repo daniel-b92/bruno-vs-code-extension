@@ -1,15 +1,11 @@
 import { extname } from "path";
 
 export function hasEmbeddedCodeBlocks(fileName: string) {
-    return isBruFile(fileName) || isYamlFile(fileName);
+    return isBruFile(fileName) || hasExtensionOfYamlLanguage(fileName);
 }
 
 export function isBruFile(fileName: string) {
     return extname(fileName) == ".bru";
-}
-
-export function isYamlFile(fileName: string) {
-    return [".yml", ".yaml"].includes(extname(fileName));
 }
 
 /**

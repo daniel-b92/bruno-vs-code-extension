@@ -8,7 +8,7 @@ import {
     isTempJsFileOrRuntimeDefinitionsFile,
 } from "../constants";
 import { getFileContent, getOriginalFileContent } from "../fileContent";
-import { isBruFile, isYamlFile } from "../fileTypes";
+import { hasExtensionOfYamlLanguage, isBruFile } from "../fileTypes";
 import { PluginConfiguration } from "../pluginConfiguration";
 
 type AnyDiagnostic = ts.Diagnostic | ts.DiagnosticWithLocation;
@@ -19,7 +19,7 @@ export function filterDefaultDiagnostics(
     fileName: string,
     defaultDiagnostics: AnyDiagnostic[],
 ) {
-    if (isYamlFile(fileName)) {
+    if (hasExtensionOfYamlLanguage(fileName)) {
         return filterDiagnosticsForYamlFile(info, fileName, defaultDiagnostics);
     } else if (!isBruFile(fileName)) {
         return extname(fileName) == ".js"

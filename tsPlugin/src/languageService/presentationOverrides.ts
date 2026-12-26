@@ -133,7 +133,7 @@ export function overridePresentation(
 
         const isForYaml = hasExtensionOfYamlLanguage(fileName);
 
-        if (!isForYaml && !hasEmbeddedCodeBlocks(fileName)) {
+        if (!hasEmbeddedCodeBlocks(fileName)) {
             return spans;
         }
 
