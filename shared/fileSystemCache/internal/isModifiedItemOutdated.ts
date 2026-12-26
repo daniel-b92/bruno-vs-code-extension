@@ -5,6 +5,7 @@ import {
     CollectionData,
     isCollectionItemWithSequence,
     isCollectionItemWithTags,
+    normalizePath,
 } from "../..";
 
 export interface OutdatedPropertyDetails {
@@ -40,7 +41,8 @@ export function isModifiedItemOutdated<T>(
         ) ||
         (isCollectionDirectory(oldItem) &&
             isCollectionDirectory(newItem) &&
-            oldItem.getSettingsFilePath() != newItem.getSettingsFilePath());
+            normalizeSettingsFilePath(oldItem.getSettingsFilePath()) !=
+                normalizeSettingsFilePath(newItem.getSettingsFilePath()));
 
     return {
         isOutdated:
@@ -53,6 +55,10 @@ export function isModifiedItemOutdated<T>(
             additionalDataOutdated: isOutdatedDueToAdditionaData,
         },
     };
+}
+
+function normalizeSettingsFilePath(path: string | undefined) {
+    return path === undefined ? undefined : normalizePath(path, false);
 }
 
 function areTagsUpToDate(

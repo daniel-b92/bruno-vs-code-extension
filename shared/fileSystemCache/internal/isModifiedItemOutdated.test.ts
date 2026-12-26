@@ -40,12 +40,70 @@ describe("isModifiedItemOutdated", () => {
     });
 
     it.each([
+        [undefined, undefined],
+        ["/collection/folder/folder.bru", "/collection/folder/folder.bru"],
+        ["c:\\work\\col\\collection.bru", "C:\\work\\col\\collection.bru"],
+        ["D:\\work\\col\\folder.yml", "d:\\work\\col\\folder.yml"],
+        ["c:/work/col/collection.bru", "C:/work/col/collection.bru"],
+    ])(
+        "does not report outdated additional data for equivalent settings file paths %s and %s",
+        (oldSettingsFilePath, newSettingsFilePath) => {
+            expect(
+                isModifiedItemOutdated(
+                    createDataWithSettingsFile(undefined, oldSettingsFilePath),
+                    createDataWithSettingsFile(undefined, newSettingsFilePath),
+                    additionalDataProvider,
+                ),
+            ).toEqual({
+                isOutdated: false,
+                details: {
+                    sequenceOutdated: false,
+                    tagsOutdated: false,
+                    additionalDataOutdated: false,
+                },
+            });
+        },
+    );
+
+    it.each([
         ["added", undefined, "/collection/folder/folder.bru"],
         ["deleted", "/collection/folder/folder.bru", undefined],
         [
             "changed",
             "/collection/folder/folder.bru",
             "/collection/folder/folder.yml",
+        ],
+        ["added on Windows", undefined, "c:\\work\\col\\collection.bru"],
+        ["deleted on Windows", "C:\\work\\col\\collection.bru", undefined],
+        [
+            "replaced on Windows",
+            "c:\\work\\col\\collection.bru",
+            "C:\\work\\col\\opencollection.yml",
+        ],
+        [
+            "moved to a different drive",
+            "c:\\work\\col\\collection.bru",
+            "D:\\work\\col\\collection.bru",
+        ],
+        [
+            "changed in a directory name",
+            "c:\\work\\col\\collection.bru",
+            "C:\\work\\Col\\collection.bru",
+        ],
+        [
+            "changed in a file name",
+            "c:\\work\\col\\collection.bru",
+            "C:\\work\\col\\Collection.bru",
+        ],
+        [
+            "changed in separators",
+            "c:\\work\\col\\collection.bru",
+            "C:/work/col/collection.bru",
+        ],
+        [
+            "changed in a POSIX path",
+            "/collection/folder.bru",
+            "/Collection/folder.bru",
         ],
     ])(
         "reports outdated additional data of directories if the settings file was %s",
