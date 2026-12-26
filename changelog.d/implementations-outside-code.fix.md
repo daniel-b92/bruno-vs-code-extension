@@ -1,0 +1,1 @@
+- Fix an error when going to implementations outside of code blocks.

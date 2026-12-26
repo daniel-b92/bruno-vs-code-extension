@@ -24,10 +24,8 @@ export function overrideHoverAndCompletions(
     info: ts.server.PluginCreateInfo,
     proxy: ts.LanguageService,
 ) {
-    // The Typescript server only sees the masked content of '.bru' and '.yml' files, so there is nothing to provide outside of code blocks.
     const shouldProvideNothing = (fileName: string, position: number) =>
-        hasEmbeddedCodeBlocks(fileName) &&
-        !isPositionWithinCode(info, fileName, position);
+        isOutsideOfCode(info, fileName, position);
 
     proxy.getQuickInfoAtPosition = (fileName, position, maximumLength) => {
         // Hovers for the names of variables are provided by the extension.
@@ -291,12 +289,14 @@ export function overrideReferencesAndDefinitions(
         );
 
     proxy.getImplementationAtPosition = (fileName, position) =>
-        filterLocations(
-            info.languageService.getImplementationAtPosition(
-                fileName,
-                position,
-            ),
-        );
+        isOutsideOfCode(info, fileName, position)
+            ? undefined
+            : filterLocations(
+                  info.languageService.getImplementationAtPosition(
+                      fileName,
+                      position,
+                  ),
+              );
 
     proxy.getDocumentHighlights = (fileName, position, filesToSearch) => {
         // VS Code only highlights the occurrences of a word in Yaml files itself, if no provider returns a result (not even an empty one).
@@ -325,6 +325,20 @@ export function overrideReferencesAndDefinitions(
             }))
             .filter(({ highlightSpans }) => highlightSpans.length > 0);
     };
+}
+
+/**
+ * The Typescript server only sees the masked content of '.bru' and '.yml' files, so there is nothing to provide outside of code blocks.
+ */
+function isOutsideOfCode(
+    info: ts.server.PluginCreateInfo,
+    fileName: string,
+    position: number,
+) {
+    return (
+        hasEmbeddedCodeBlocks(fileName) &&
+        !isPositionWithinCode(info, fileName, position)
+    );
 }
 
 /**
