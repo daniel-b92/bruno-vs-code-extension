@@ -131,8 +131,6 @@ export function overridePresentation(
     proxy.getOutliningSpans = (fileName) => {
         const spans = info.languageService.getOutliningSpans(fileName);
 
-        const isForYaml = hasExtensionOfYamlLanguage(fileName);
-
         if (!hasEmbeddedCodeBlocks(fileName)) {
             return spans;
         }
@@ -144,7 +142,7 @@ export function overridePresentation(
 
         // VS Code only folds Yaml files by indentation itself, if no folding provider returns a result (not even an empty one).
         // VS Code ignores all but the first range that starts on the same line, so the spans for the indentation take precedence.
-        return isForYaml
+        return hasExtensionOfYamlLanguage(fileName)
             ? [
                   ...getOutliningSpansByIndentation(
                       getOriginalFileContent(info, fileName) ?? "",

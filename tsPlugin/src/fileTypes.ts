@@ -4,8 +4,11 @@ export function hasEmbeddedCodeBlocks(fileName: string) {
     return isBruFile(fileName) || hasExtensionOfYamlLanguage(fileName);
 }
 
+/**
+ * Like in VS Code, the case of the extension does not matter.
+ */
 export function isBruFile(fileName: string) {
-    return extname(fileName) == ".bru";
+    return extname(fileName).toLowerCase() == ".bru";
 }
 
 /**

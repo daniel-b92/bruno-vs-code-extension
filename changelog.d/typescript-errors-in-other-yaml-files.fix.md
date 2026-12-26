@@ -1,1 +1,1 @@
-- Fix Typescript errors and faded out keys in Yaml files with other extensions than `.yml` and `.yaml` (e.g. `.cff` or `.eyaml`).
+- Fix Typescript errors and faded out keys in Yaml files with other extensions than `.yml` and `.yaml` (e.g. `.cff` or `.eyaml`), and in files with uppercase letters in the extension (e.g. `.BRU`).
