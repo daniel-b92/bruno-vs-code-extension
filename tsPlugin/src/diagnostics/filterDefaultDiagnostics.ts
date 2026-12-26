@@ -8,7 +8,7 @@ import {
     isTempJsFileOrRuntimeDefinitionsFile,
 } from "../constants";
 import { getFileContent, getOriginalFileContent } from "../fileContent";
-import { isBruFile, isYamlFile } from "../fileTypes";
+import { hasExtensionOfYamlLanguage, isBruFile } from "../fileTypes";
 import { PluginConfiguration } from "../pluginConfiguration";
 
 type AnyDiagnostic = ts.Diagnostic | ts.DiagnosticWithLocation;
@@ -19,7 +19,21 @@ export function filterDefaultDiagnostics(
     fileName: string,
     defaultDiagnostics: AnyDiagnostic[],
 ) {
-    if (isYamlFile(fileName)) {
+    return filterDiagnosticsForFileType(
+        info,
+        configuration,
+        fileName,
+        defaultDiagnostics,
+    ).map(removeLinksToHiddenFiles);
+}
+
+function filterDiagnosticsForFileType(
+    info: ts.server.PluginCreateInfo,
+    configuration: PluginConfiguration,
+    fileName: string,
+    defaultDiagnostics: AnyDiagnostic[],
+) {
+    if (hasExtensionOfYamlLanguage(fileName)) {
         return filterDiagnosticsForYamlFile(info, fileName, defaultDiagnostics);
     } else if (!isBruFile(fileName)) {
         return extname(fileName) == ".js"
@@ -107,25 +121,30 @@ function filterDiagnosticsForJsFile(
         return [];
     }
 
-    const filteredDiagnostics = filterOutDiagnosticsForInbuiltRuntimeFunctions(
+    return filterOutDiagnosticsForInbuiltRuntimeFunctions(
         defaultDiagnostics,
         fileContent,
     );
+}
 
-    return filteredDiagnostics.map((diagnostic) => {
-        const { relatedInformation } = diagnostic;
+/**
+ * The virtual file with the runtime definitions is part of the whole project, so the diagnostics of any file can refer to it.
+ * It does not exist on the disk, so users could not open the links.
+ */
+function removeLinksToHiddenFiles(diagnostic: AnyDiagnostic): AnyDiagnostic {
+    const visibleInformation = diagnostic.relatedInformation?.filter(
+        ({ file }) =>
+            !file || !isTempJsFileOrRuntimeDefinitionsFile(file.fileName),
+    );
 
-        const referencesTempJsFile =
-            relatedInformation &&
-            relatedInformation.some(
-                ({ file }) =>
-                    file && isTempJsFileOrRuntimeDefinitionsFile(file.fileName),
-            );
-
-        return referencesTempJsFile
-            ? { ...diagnostic, relatedInformation: undefined }
-            : diagnostic;
-    });
+    return visibleInformation?.length == diagnostic.relatedInformation?.length
+        ? diagnostic
+        : {
+              ...diagnostic,
+              relatedInformation: visibleInformation?.length
+                  ? visibleInformation
+                  : undefined,
+          };
 }
 
 function filterOutDiagnosticsForInbuiltRuntimeFunctions(
