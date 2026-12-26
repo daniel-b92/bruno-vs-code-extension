@@ -32,20 +32,14 @@ the repository root first. The reports are written to
 | `TS7_EXTENSION_PATH`  | Folder of the TS 7 extension. Without it, `~/.vscode/extensions` or the Marketplace is used.                          |
 | `SPIKE_HEADLESS=true` | VS Code runs without a window (Linux only).                                                                           |
 
-### On Windows (still open)
+### On Windows
 
-In PowerShell:
+Done for the assumptions 1 to 3 in a [GitHub workflow](https://github.com/daniel-b92/bruno-vs-code-extension/actions/runs/51931897833), see
+[spike-585-windows.yml](../../.github/workflows/spike-585-windows.yml). It runs on every push to the branch
+`spike/issue-585-windows` and compares the results with the ones from Linux (`node harness/compareWithLinux.js`).
 
-```powershell
-npm run setup
-$env:SPIKE_ATA = "true"
-npm run lsp
-npm run tsc
-npm run vscode
-```
-
-Then run assumption 1 again with the definitions on another drive than the temporary folder, if there is one:
-`$env:SPIKE_RUNTIME_DIR = "D:\spike ext"; npm run lsp -- a1`.
+For testing the shipped types on another drive than the workspace, set `TEMP` to a folder on that drive and run
+`npm run lsp -- a2-shipped-no-types`.
 
 ### In a sandbox without a display (Linux)
 

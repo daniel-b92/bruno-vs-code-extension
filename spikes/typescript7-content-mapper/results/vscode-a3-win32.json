@@ -1,0 +1,340 @@
+{
+    "environment": {
+        "os": "Windows_NT 10.0.26100 (win32-x64)",
+        "node": "v24.24.0",
+        "vscode": "1.151.1",
+        "typescript7Extension": "1.1.0",
+        "typescript": "7.1.2"
+    },
+    "results": [
+        {
+            "id": "a3-require",
+            "assumption": 3,
+            "title": "`require` with paths rewritten to be relative to the Bruno file",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "main.bru: relative path without extension (`./lib/helper`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: relative path with extension (`./lib/helper.js`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: directory with `index.js` (`./lib/folder`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: ES module syntax (`./lib/esm`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: JSON file (`./lib/data.json`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: folder outside of the collection (`../shared/util`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: package with types in `node_modules` (`typed-package`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: package that only has `@types` (`chai`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'ExpectStatic' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "info",
+                    "description": "main.bru: package without any types (`untyped-package`) is resolved and typed",
+                    "passed": null,
+                    "observed": "Could not find a declaration file for module 'untyped-package'. 'd:/a/_temp/bruno-spike-*/ws/node_modules/untyped-package/index.js' implicitly has an 'any' type.\n  Try `npm i --save-dev @types/untyped-package` if it exists or add a new declaration (.d.ts) file containing `declare module 'untyped-package';`"
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: `require` within a callback is typed",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 19,
+                            "code": 2345,
+                            "message": "Argument of type 'number' is not assignable to parameter of type 'string'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: no further errors",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: hover shows the signature from the required file",
+                    "passed": true,
+                    "observed": "```typescript\n(property) greet: (name: string) => string\n```\n\n\n*@param* `name`"
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: definition leads into the required file",
+                    "passed": true,
+                    "observed": [
+                        "collection/lib/helper.js"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "main.bru: definition on the path string leads to the required file",
+                    "passed": true,
+                    "observed": [
+                        "collection/lib/helper.js"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: relative path without extension (`./lib/helper`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: relative path with extension (`./lib/helper.js`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: directory with `index.js` (`./lib/folder`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: ES module syntax (`./lib/esm`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: JSON file (`./lib/data.json`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: folder outside of the collection (`../shared/util`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: package with types in `node_modules` (`typed-package`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'number' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: package that only has `@types` (`chai`) is resolved and typed",
+                    "passed": true,
+                    "observed": "Type 'ExpectStatic' is not assignable to type 'boolean'."
+                },
+                {
+                    "kind": "info",
+                    "description": "nested.bru: package without any types (`untyped-package`) is resolved and typed",
+                    "passed": null,
+                    "observed": "Could not find a declaration file for module 'untyped-package'. 'd:/a/_temp/bruno-spike-*/ws/node_modules/untyped-package/index.js' implicitly has an 'any' type.\n  Try `npm i --save-dev @types/untyped-package` if it exists or add a new declaration (.d.ts) file containing `declare module 'untyped-package';`"
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: `require` within a callback is typed",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 19,
+                            "code": 2345,
+                            "message": "Argument of type 'number' is not assignable to parameter of type 'string'."
+                        }
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: no further errors",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: hover shows the signature from the required file",
+                    "passed": true,
+                    "observed": "```typescript\n(property) greet: (name: string) => string\n```\n\n\n*@param* `name`"
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: definition leads into the required file",
+                    "passed": true,
+                    "observed": [
+                        "collection/lib/helper.js"
+                    ]
+                },
+                {
+                    "kind": "claim",
+                    "description": "nested.bru: definition on the path string leads to the required file",
+                    "passed": true,
+                    "observed": [
+                        "collection/lib/helper.js"
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "compiler options of the inferred project",
+                    "passed": null,
+                    "observed": {
+                        "allowJs": true,
+                        "allowImportingTsExtensions": true,
+                        "allowNonTsExtensions": true,
+                        "jsx": 4,
+                        "module": 99,
+                        "moduleResolution": 100,
+                        "resolveJsonModule": true,
+                        "strictFunctionTypes": true,
+                        "strictNullChecks": true,
+                        "sourceMap": true,
+                        "target": 13
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a3-control-no-rewrite",
+            "assumption": 3,
+            "title": "Control: paths not rewritten",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "nested.bru: without rewriting, a path relative to the collection root does not resolve",
+                    "passed": true,
+                    "observed": [
+                        {
+                            "line": 7,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 8,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper.js' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/folder' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 10,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/esm' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 11,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/data.json' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 12,
+                            "code": 2307,
+                            "message": "Cannot find module '../shared/util' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 13,
+                            "code": 2322,
+                            "message": "Type 'number' is not assignable to type 'boolean'."
+                        },
+                        {
+                            "line": 14,
+                            "code": 2322,
+                            "message": "Type 'ExpectStatic' is not assignable to type 'boolean'."
+                        },
+                        {
+                            "line": 15,
+                            "code": 7016,
+                            "message": "Could not find a declaration file for module 'untyped-package'. 'd:/a/_temp/bruno-spike-*/ws/node_modules/untyped-package/index.js' implicitly has an 'any' type.\n  Try `npm i --save-dev @types/untyped-package` if it exists or add a new declaration (.d.ts) file containing `declare module 'untyped-package';`"
+                        },
+                        {
+                            "line": 16,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 18,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        }
+                    ]
+                },
+                {
+                    "kind": "info",
+                    "description": "compiler options of the inferred project",
+                    "passed": null,
+                    "observed": {
+                        "allowJs": true,
+                        "allowImportingTsExtensions": true,
+                        "allowNonTsExtensions": true,
+                        "jsx": 4,
+                        "module": 99,
+                        "moduleResolution": 100,
+                        "resolveJsonModule": true,
+                        "strictFunctionTypes": true,
+                        "strictNullChecks": true,
+                        "sourceMap": true,
+                        "target": 13
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a3-other-module-paths",
+            "assumption": 3,
+            "title": "Paths relative to the collection root that are not `require` calls with a string literal",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "errors of a nested file, if only `require(\"...\")` is rewritten",
+                    "passed": null,
+                    "observed": [
+                        {
+                            "line": 7,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 8,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        },
+                        {
+                            "line": 9,
+                            "code": 2307,
+                            "message": "Cannot find module './lib/helper' or its corresponding type declarations."
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

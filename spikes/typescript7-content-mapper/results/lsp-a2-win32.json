@@ -1,0 +1,637 @@
+{
+    "environment": {
+        "os": "Windows_NT 10.0.26100 (win32-x64)",
+        "node": "v24.24.0",
+        "typescript": "7.1.2"
+    },
+    "results": [
+        {
+            "id": "a2-other-files",
+            "assumption": 2,
+            "title": "`expect` / `test` in a `.js` file, while a Bruno file is open and after closing it",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in the Bruno file",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "`expect`, `test` and `bru` are typed in the `.js` file while the Bruno file is open",
+                    "passed": true,
+                    "observed": {
+                        "errors": [],
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion",
+                        "testHover": "var test: (title: string, fn?: Mocha.Func) => Mocha.TestDescribe a specification or test-case with the given `title` and callback `fn` acting\nas a thunk.\n\n- _Only available when invoked via the mocha CLI._"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "they are gone after closing the Bruno file (the plan predicts \"only while a Bruno file is open\")",
+                    "passed": true,
+                    "observed": {
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            }
+                        ],
+                        "expectHover": "any",
+                        "testHover": "any"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-other-files",
+            "assumption": 2,
+            "title": "Alternative 2: `expect` / `test` in a `.js` file",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in the Bruno file",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "`expect`, `test` and `bru` are typed in the `.js` file while the Bruno file is open",
+                    "passed": true,
+                    "observed": {
+                        "errors": [],
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion",
+                        "testHover": "var test: (title: string, fn?: Mocha.Func) => Mocha.TestDescribe a specification or test-case with the given `title` and callback `fn` acting\nas a thunk.\n\n- _Only available when invoked via the mocha CLI._"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "they are gone after closing the Bruno file (the plan predicts \"only while a Bruno file is open\")",
+                    "passed": true,
+                    "observed": {
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            }
+                        ],
+                        "expectHover": "any",
+                        "testHover": "any"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-many-files",
+            "assumption": 2,
+            "title": "100 Bruno files with identical declarations in one collection",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 100,
+                        "checkedFiles": 100,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-control-const",
+            "assumption": 2,
+            "title": "Control: `declare const` instead of `declare var` (a real duplicate)",
+            "checks": [
+                {
+                    "kind": "control",
+                    "description": "the duplicate declarations are reported",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 3,
+                        "checkedFiles": 3,
+                        "filesWithErrors": 3,
+                        "filesWithUntypedExpect": 0,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [
+                                    {
+                                        "line": 0,
+                                        "code": 18080,
+                                        "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                                    }
+                                ],
+                                "expectHover": "const expect: (val: any, message?: string) => Chai.Assertion"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-two-collections",
+            "assumption": 2,
+            "title": "Two collections with the same type versions in separate `node_modules`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-two-versions",
+            "assumption": 2,
+            "title": "Two collections with different versions of `@types/chai` / `@types/mocha`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-no-types",
+            "assumption": 2,
+            "title": "Collection without `@types/chai` / `@types/mocha`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": false,
+                    "observed": {
+                        "openedFiles": 2,
+                        "checkedFiles": 2,
+                        "filesWithErrors": 2,
+                        "filesWithUntypedExpect": 2,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [
+                                    {
+                                        "line": 0,
+                                        "code": 18080,
+                                        "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                                    }
+                                ],
+                                "expectHover": "var expect: () => any"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-mixed",
+            "assumption": 2,
+            "title": "One collection with the type packages, one without",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": false,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 2,
+                        "filesWithUntypedExpect": 0,
+                        "examples": [
+                            {
+                                "file": "b/request0.bru",
+                                "errors": [
+                                    {
+                                        "line": 0,
+                                        "code": 18080,
+                                        "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                                    }
+                                ],
+                                "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-mixed-untyped-first",
+            "assumption": 2,
+            "title": "One collection without the type packages (opened first), one with them",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": false,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 2,
+                        "filesWithUntypedExpect": 4,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [
+                                    {
+                                        "line": 0,
+                                        "code": 18080,
+                                        "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                                    }
+                                ],
+                                "expectHover": "var expect: () => any"
+                            },
+                            {
+                                "file": "b/request0.bru",
+                                "errors": [],
+                                "expectHover": "var expect: () => any"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-nocheck-untyped-first",
+            "assumption": 2,
+            "title": "Alternative 1: `// @ts-nocheck` in the supplemental script, collection without types first",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": null,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 4,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [],
+                                "expectHover": "var expect: () => any"
+                            },
+                            {
+                                "file": "b/request0.bru",
+                                "errors": [],
+                                "expectHover": "var expect: () => any"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-no-types",
+            "assumption": 2,
+            "title": "Alternative 2 (same declarations in all files): no type packages, so `any`",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `() => any`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 2,
+                        "checkedFiles": 2,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-mixed",
+            "assumption": 2,
+            "title": "Alternative 2: collection without types (opened first), all use the types of the other one",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-alt-shared-two-versions",
+            "assumption": 2,
+            "title": "Alternative 2: different versions, all use the types of the first collection",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-many-files",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): 100 Bruno files",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 100,
+                        "checkedFiles": 100,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-no-types",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): collection without type packages",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 2,
+                        "checkedFiles": 2,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-mixed-untyped-first",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): collection without types (opened first), one with them",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-two-versions",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): two collections with different versions",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-only-chai",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): only `@types/chai` is installed",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 2,
+                        "checkedFiles": 2,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-only-chai-vs-shared",
+            "assumption": 2,
+            "title": "Alternative 2, for comparison: only `@types/chai` is installed",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": null,
+                    "observed": {
+                        "openedFiles": 2,
+                        "checkedFiles": 2,
+                        "filesWithErrors": 2,
+                        "filesWithUntypedExpect": 0,
+                        "examples": [
+                            {
+                                "file": "a/request0.bru",
+                                "errors": [
+                                    {
+                                        "line": 0,
+                                        "code": 18080,
+                                        "message": "Virtual code produced by the content mapper 'spike.bruno[0] (@spike/bruno-content-mapper@0.0.1)' has problems with no corresponding location in this file."
+                                    }
+                                ],
+                                "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-own-chai",
+            "assumption": 2,
+            "title": "Alternative 3 (types shipped with the mapper): scripts also `require` the `chai` of their collection, in different versions",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": true,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-own-chai-vs-shared",
+            "assumption": 2,
+            "title": "Alternative 2, for comparison: scripts also `require` the `chai` of their collection, in different versions",
+            "checks": [
+                {
+                    "kind": "info",
+                    "description": "no error in any file and the hover of `expect` contains `Chai.`",
+                    "passed": null,
+                    "observed": {
+                        "openedFiles": 4,
+                        "checkedFiles": 4,
+                        "filesWithErrors": 0,
+                        "filesWithUntypedExpect": 0,
+                        "examples": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-other-files",
+            "assumption": 2,
+            "title": "Alternative 3: `expect` / `test` in a `.js` file, without type packages",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no error in the Bruno file",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "`expect`, `test` and `bru` are typed in the `.js` file while the Bruno file is open",
+                    "passed": true,
+                    "observed": {
+                        "errors": [],
+                        "expectHover": "var expect: (val: any, message?: string) => Chai.Assertion",
+                        "testHover": "var test: (title: string, fn?: Mocha.Func) => Mocha.TestDescribe a specification or test-case with the given `title` and callback `fn` acting\nas a thunk.\n\n- _Only available when invoked via the mocha CLI._"
+                    }
+                },
+                {
+                    "kind": "claim",
+                    "description": "they are gone after closing the Bruno file (the plan predicts \"only while a Bruno file is open\")",
+                    "passed": true,
+                    "observed": {
+                        "errors": [
+                            {
+                                "line": 2,
+                                "code": 2304,
+                                "message": "Cannot find name 'expect'."
+                            },
+                            {
+                                "line": 3,
+                                "code": 2593,
+                                "message": "Cannot find name 'test'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+                            },
+                            {
+                                "line": 4,
+                                "code": 2304,
+                                "message": "Cannot find name 'bru'."
+                            }
+                        ],
+                        "expectHover": "any",
+                        "testHover": "any"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-version-root",
+            "assumption": 2,
+            "title": "Alternative 3: other versions of the types are installed in the root of the workspace / project",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no errors",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "`expect` has the types that the user has installed",
+                    "passed": true,
+                    "observed": [
+                        "node_modules/@types/chai/index.d.ts",
+                        "node_modules/@types/chai/index.d.ts"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "a2-shipped-version-subfolder",
+            "assumption": 2,
+            "title": "Alternative 3: other versions of the types are installed in a collection in a subfolder",
+            "checks": [
+                {
+                    "kind": "claim",
+                    "description": "no errors",
+                    "passed": true,
+                    "observed": []
+                },
+                {
+                    "kind": "claim",
+                    "description": "`expect` has the types that are shipped with the mapper",
+                    "passed": true,
+                    "observed": [
+                        "../../../bruno-vs-code-extension/bruno-vs-code-extension/spikes/typescript7-content-mapper/mapper/node_modules/@types/chai/index.d.ts",
+                        "../../../bruno-vs-code-extension/bruno-vs-code-extension/spikes/typescript7-content-mapper/mapper/node_modules/@types/chai/index.d.ts"
+                    ]
+                }
+            ]
+        }
+    ]
+}

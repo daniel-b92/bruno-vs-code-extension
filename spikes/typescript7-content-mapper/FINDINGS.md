@@ -1,20 +1,20 @@
 # Findings: assumptions 1 to 9 of the Typescript 7 migration plan (#585)
 
-Tested on 2026-12-25 with the throwaway mapper in this folder (see [README.md](./README.md) for running it).
+Tested on 2026-12-25 (Linux) and 2026-12-26 (Windows, assumptions 1 to 3) with the throwaway mapper in this folder (see [README.md](./README.md) for running it).
 
-|                   |                                       |
-| ----------------- | ------------------------------------- |
-| Typescript        | 7.1.2 (TS 6 comparisons: 6.0.3)       |
-| VS Code           | 1.151.1                               |
-| Typescript 7 ext. | `TypeScriptTeam.native-preview` 1.1.0 |
-| OS / Node         | Linux 7.0.0 (x64), Node 24.23.0       |
-| **Not tested**    | **Windows** (see "Open points")       |
+|                   |                                                                           |
+| ----------------- | ------------------------------------------------------------------------- |
+| Typescript        | 7.1.2 (TS 6 comparisons: 6.0.3)                                           |
+| VS Code           | 1.151.1                                                                   |
+| Typescript 7 ext. | `TypeScriptTeam.native-preview` 1.1.0                                     |
+| Linux             | 7.0.0 (x64), Node 24.23.0                                                 |
+| Windows           | 10.0.26100 (x64, `windows-latest`), Node 24.24.0; only assumptions 1 to 3 |
 
 ## Summary
 
 | #   | Assumption                                                                                       | Result                                                   |
 | --- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| 1   | `bruno-runtime.d.ts` outside of the workspace can be referenced by its absolute path             | **Confirmed on Linux**, open on Windows                  |
+| 1   | `bruno-runtime.d.ts` outside of the workspace can be referenced by its absolute path             | **Confirmed**, also on Windows                           |
 | 2   | The supplemental script makes `expect` / `test` visible, identical declarations cause no errors  | **Wrong in some setups**                                 |
 | 3   | `require` in virtual `.js` files is resolved in the inferred project (`ESNext`, `Bundler`)       | **Confirmed**, with one gap in the plan                  |
 | 4   | "Ignore" directives without an original position hide errors in synthesized code                 | **Confirmed** (not for syntax errors)                    |
@@ -64,13 +64,25 @@ diagnostics in `.bru` files in VS Code.
 
 VS Code and `tsc --lsp` gave the same results. In the reports, `FAIL` means that an expectation did not hold.
 
+### Windows
+
+Assumptions 1 to 3 were run on Windows in a [GitHub workflow](https://github.com/daniel-b92/bruno-vs-code-extension/actions/runs/51931897833): with `tsc --lsp` and in VS Code, assumption 2 also
+with `tsc -p`. **All 206 checks have the same result as on Linux**, and the observed values only differ in their paths.
+The reports are `results/*-win32.md`. The comparison is done by
+[harness/compareWithLinux.js](./harness/compareWithLinux.js).
+
+The scenarios with automatic type acquisition (`a2-ata-*`) were not run there, since the shipped types don't need it.
+
 ## Assumption 1: absolute path of `bruno-runtime.d.ts`
 
 `/// <reference path="..." />` in the supplemental script, with the file outside of the workspace in a folder whose
 name contains spaces, `'`, `()`, `&` and `ü`:
 
 - The runtime objects are typed, hovers work and "go to definition" leads into the file.
-- A path with backslashes also works on Linux. That is a hint for Windows, not a proof.
+- On Windows, absolute paths with a drive letter work with backslashes and with forward slashes. This is also the case if
+  the lower-case drive letter of VS Code (`d:`) differs from the one of the path (`D:`).
+- The shipped types (see assumption 2) also work on Windows, if the mapper is on another drive than the workspace
+  (`a2-shipped-no-types`, mapper on `D:`, workspace on `C:`).
 - With a wrong path, every use is reported as `Cannot find name 'bru'`, plus the generic error `18080` on the first
   line (see "Errors in synthesized code" below). So a broken path would not go unnoticed.
 
@@ -431,9 +443,9 @@ Checked once (not part of the spike), with an extension that only contributes
 setting `"[yaml]": { "editor.foldingStrategy": "indentation" }` restores folding, but not the highlights. This is
 tracked in #600.
 
-## Suggested changes to the plan
+## Changes to the plan
 
-The plan and the follow-up issues were **not** changed.
+The plan and the follow-up issues #586 to #591 were adjusted accordingly.
 
 1. "What the mapper returns": the types of `expect` and `test` are shipped with the mapper, and the supplemental script
    only references the file that declares all globals (assumption 2).
@@ -459,11 +471,8 @@ The plan and the follow-up issues were **not** changed.
 
 ## Open points
 
-- **Windows** (required by the acceptance criteria for assumptions 1 to 3): run the steps under "On Windows" in the
-  [README](./README.md). The scripts were written for it, but never ran there. Assumption 1 is the one most likely to
-  differ (drive letters, backslashes, a definitions file on another drive than the workspace). The shipped types also
-  depend on it. Issue 2 doesn't depend on the result, but issue 3 should wait for it.
-- Assumptions 4 to 9 were only tested on Linux, which is enough for the acceptance criteria.
+- Assumptions 4 to 9 were only tested on Linux, which is enough for the acceptance criteria. They don't depend on absolute
+  paths.
 - Assumptions 8 and 9 were only tested with `.bru` files, not with Yaml collections. The Yaml case of assumption 7 uses
   the simplified Yaml mapping of the spike, without a wrapper around the block.
 - Not covered by the spike: type checking and runtime objects in Yaml files, generated runtime definitions (the `.d.ts`
