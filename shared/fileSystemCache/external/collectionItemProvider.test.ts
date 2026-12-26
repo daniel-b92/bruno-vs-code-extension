@@ -1093,8 +1093,13 @@ describe("CollectionItemProvider: folder settings files", () => {
             "meta {\n  name: renamed\n  seq: 4\n}\n",
         );
 
-        await waitUntil(() => notifications.length > 0);
-        expect(notifications[0].changedData).toEqual({
+        // The initial load can also send a notification for the collection root, since its additional data counts as outdated too.
+        const getFolderNotification = () =>
+            notifications.find(
+                ({ path }) => normalizePath(path) == normalizePath(folderPath),
+            );
+        await waitUntil(() => getFolderNotification() !== undefined);
+        expect(getFolderNotification()?.changedData).toEqual({
             sequenceChanged: false,
             tagsChanged: false,
             additionalDataChanged: true,
