@@ -296,6 +296,57 @@ describe("language features", () => {
                 expect(names.includes("BruForPostResponseGrpc")).toBe(false);
             });
 
+            it.each(["request", "JavaScript"] as const)(
+                "provides type definitions rather than variable definitions in %s files",
+                (fileType) => {
+                    const codeLines = [
+                        "class Foo {}",
+                        "const foo = new Foo();",
+                        "fo§o;",
+                    ];
+                    const file =
+                        fileType == "request"
+                            ? requestFile
+                            : "/collection/types.js";
+                    const { content, position } = removeCursor(
+                        fileType == "request"
+                            ? createRequestFileContent(codeLines)
+                            : codeLines.join("\n"),
+                    );
+                    const languageService = createLanguageServiceWithPlugin({
+                        [`/collection/${collectionRootFile.name}`]:
+                            collectionRootFile.content,
+                        [file]: content,
+                    });
+
+                    expect(
+                        languageService.getDefinitionAtPosition(file, position),
+                    ).toMatchObject([
+                        {
+                            fileName: file,
+                            textSpan: {
+                                start: content.indexOf("foo"),
+                                length: 3,
+                            },
+                        },
+                    ]);
+                    expect(
+                        languageService.getTypeDefinitionAtPosition(
+                            file,
+                            position,
+                        ),
+                    ).toMatchObject([
+                        {
+                            fileName: file,
+                            textSpan: {
+                                start: content.indexOf("Foo"),
+                                length: 3,
+                            },
+                        },
+                    ]);
+                },
+            );
+
             it("allows renaming declarations within the code", () => {
                 const { languageService, position, content } =
                     createLanguageService(["const val§ue = 1;", "value;"]);
