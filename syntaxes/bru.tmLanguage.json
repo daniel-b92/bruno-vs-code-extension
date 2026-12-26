@@ -228,7 +228,7 @@
                     "comment": "Description with single line value"
                 },
                 {
-                    "begin": "^\\s*(@description){1}\\(('''.*){1}$",
+                    "begin": "^\\s*(@description){1}\\(('''(?!.*''').*){1}$",
                     "beginCaptures": {
                         "1": {
                             "name": "keyword.control.bru"
@@ -243,7 +243,7 @@
                     "comment": "Description with multiline value"
                 },
                 {
-                    "begin": "^\\s*([^\\s~][^\\:]*)[\\:]\\s*('''.*){1}\\s*$",
+                    "begin": "^\\s*([^\\s~][^\\:]*)[\\:]\\s*('''(?!.*''').*){1}\\s*$",
                     "beginCaptures": {
                         "1": {
                             "name": "entity.name.tag.bru"
@@ -265,7 +265,7 @@
                     "comment": "Simple field with multiline value"
                 },
                 {
-                    "begin": "^\\s*~([^\\:]+)[\\:]\\s*('''.*){1}\\s*$",
+                    "begin": "^\\s*~([^\\:]+)[\\:]\\s*('''(?!.*''').*){1}\\s*$",
                     "end": "^(.*'''|})\\s*$",
                     "name": "comment.block.bru",
                     "comment": "Disabled simple field with multiline value"
@@ -291,7 +291,7 @@
                     "comment": "Disabled Array field (multiple lines)"
                 },
                 {
-                    "match": "^\\s*([^\\s~][^\\:]*)[\\:]\\s*(.*[^\\[ ]+)\\s*$",
+                    "match": "^\\s*(?!@description\\()([^\\s~][^\\:]*)[\\:]\\s*(.*[^\\[ ]+)\\s*$",
                     "captures": {
                         "1": {
                             "name": "entity.name.tag.bru"
