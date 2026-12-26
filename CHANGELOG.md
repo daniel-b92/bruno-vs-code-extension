@@ -1,3 +1,23 @@
+## [2.6.0] (2026-12-26)
+
+### Features
+
+- Show a run icon in the gutter of open request files, so that a single request can be run directly from the editor (also via `Test: Run Test at Cursor`).
+- Show failed requests in the Test Explorer as a structured message, which lists the failed assertions and tests first and highlights the request and response bodies. Failed tests of pre-request and post-response scripts are now reported as well.
+
+### Fixes / Maintenance
+
+- Fix dragging a folder into another folder whose name starts with the same text (e.g. `users` into `users-admin`) in the collection explorer.
+- Fix an issue that caused files created while the collections were being loaded (e.g. right after a restart of the language server) to be missing from the collection explorer and the language features. This also applies to the global environments and the `.env` file of Bruno workspaces.
+- Improve the loading time of the test tree for large collections, so that it no longer blocks the extension for several seconds.
+- Fix Typescript errors about Bruno's runtime functions (e.g. `bru.setEnvVar`) that contained a link to a file that doesn't exist.
+- Preserve request names containing `.bru` or `.yml` when renaming, pasting or duplicating requests.
+- Fix an issue that caused changes of a collection's `bruno.json`, `opencollection.yml`, root folder settings or `.env` file, or of a `workspace.yml`, to be missed if they happened while the collections were being loaded.
+- Link the collection or folder script of a failed test in the details of a failed request, as well as the script that has caused a script error.
+- Fix parsing and highlighting of single-line triple-quoted `@description` annotations in `.bru` dictionary blocks.
+- Fix Typescript errors and faded out keys in Yaml files with other extensions than `.yml` and `.yaml` (e.g. `.cff` or `.eyaml`), and in files with uppercase letters in the extension (e.g. `.BRU`).
+- Fix folding and highlighting of occurrences in Yaml files that stopped working once the Typescript features of VS Code were active.
+
 ## [2.5.1] (2026-12-20)
 
 ### Fixes / Maintenance

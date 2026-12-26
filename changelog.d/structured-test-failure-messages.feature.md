@@ -1,1 +1,0 @@
-- Show failed requests in the Test Explorer as a structured message, which lists the failed assertions and tests first and highlights the request and response bodies. Failed tests of pre-request and post-response scripts are now reported as well.

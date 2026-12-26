@@ -1,1 +1,0 @@
-- Fix parsing and highlighting of single-line triple-quoted `@description` annotations in `.bru` dictionary blocks.

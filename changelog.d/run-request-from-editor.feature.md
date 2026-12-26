@@ -1,1 +1,0 @@
-- Show a run icon in the gutter of open request files, so that a single request can be run directly from the editor (also via `Test: Run Test at Cursor`).
