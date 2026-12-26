@@ -1,3 +1,9 @@
+## [2.6.1] (2026-12-26)
+
+### Fixes / Maintenance
+
+- Reduce the download size of the extension by removing files that were included in the package by mistake.
+
 ## [2.6.0] (2026-12-26)
 
 ### Features
