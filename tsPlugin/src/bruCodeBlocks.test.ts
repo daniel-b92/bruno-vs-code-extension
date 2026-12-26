@@ -65,6 +65,24 @@ script:pre-request {
         ).toEqual([{ code: 2_304, text: "valeu" }]);
     });
 
+    it("only reports diagnostics within code blocks for files with uppercase letters in the extension", () => {
+        const fileName = "/collection/request.BRU";
+        const content = `${requestBlocks}
+script:pre-request {
+  valeu;
+}
+`;
+        const languageService = createLanguageServiceWithPlugin({
+            ...collectionFiles,
+            [fileName]: content,
+        });
+
+        expect(getDiagnosticTexts(languageService, fileName, content)).toEqual([
+            { code: 2_304, text: "valeu" },
+        ]);
+        expect(languageService.getSuggestionDiagnostics(fileName)).toEqual([]);
+    });
+
     it("allows top-level `await` and `return` in code blocks", () => {
         const content = `${requestBlocks}
 script:pre-request {

@@ -148,7 +148,7 @@ describe("inbuilt runtime definitions", () => {
             'res.headerList.has("a", "b");',
             "const jar = bru.cookies.jar();",
             'jar.setCookie("https://a.b", "name", "value").then(() => {});',
-            'jar.clear().then(() => {});',
+            "jar.clear().then(() => {});",
             'jar.setCookie("https://a.b", { key: "name", value: "value" });',
             'jar.hasCookie("https://a.b", "name");',
             'jar.hasCookie("https://a.b", "name", (err, exists) => {});',
@@ -305,4 +305,69 @@ describe("inbuilt runtime definitions", () => {
             ),
         ).toEqual([]);
     });
+
+    it.each([
+        {
+            fileName: "/collection/request.bru",
+            content: "script:pre-request {\n  bru.setEnvVar();\n}\n",
+        },
+        {
+            fileName: "/yamlCollection/request.yml",
+            content:
+                "info:\n  name: request\nruntime:\n  scripts:\n    - type: before-request\n      code: |-\n        bru.setEnvVar();\n",
+        },
+        ...[
+            "/collection/script.js",
+            "/collection/script.cjs",
+            "/collection/script.ts",
+            "/other/script.js",
+        ].map((fileName) => ({
+            fileName,
+            content: "// @ts-check\nbru.setEnvVar();\n",
+        })),
+    ])(
+        "does not link to the virtual file with the definitions in diagnostics for `$fileName`",
+        ({ fileName, content }) => {
+            expect(
+                getLinkedFilesPerDiagnostic(
+                    {
+                        "/collection/bruno.json": '{ "type": "collection" }',
+                        "/collection/other.bru": "script:pre-request {\n}\n",
+                        "/yamlCollection/opencollection.yml":
+                            "opencollection: 1.0.0\n",
+                        [fileName]: content,
+                    },
+                    fileName,
+                ),
+            ).toEqual([{ code: 2_554, linkedFiles: undefined }]); // Expected 2 arguments, but got 0.
+        },
+    );
+
+    it("keeps links to files that exist in diagnostics", () => {
+        const scriptFile = "/other/first.js";
+
+        expect(
+            getLinkedFilesPerDiagnostic(
+                {
+                    "/collection/bruno.json": '{ "type": "collection" }',
+                    "/collection/request.bru": "script:pre-request {\n}\n",
+                    [scriptFile]: "// @ts-check\nconst bru = 1;\n",
+                    "/other/second.js": "// @ts-check\nconst bru = 2;\n",
+                },
+                scriptFile,
+            ),
+        ).toEqual([{ code: 2_451, linkedFiles: ["/other/second.js"] }]); // Cannot redeclare block-scoped variable 'bru'.
+    });
 });
+
+function getLinkedFilesPerDiagnostic(
+    files: Record<string, string>,
+    fileName: string,
+) {
+    return createLanguageServiceWithPlugin(files)
+        .getSemanticDiagnostics(fileName)
+        .map(({ code, relatedInformation }) => ({
+            code,
+            linkedFiles: relatedInformation?.map(({ file }) => file?.fileName),
+        }));
+}

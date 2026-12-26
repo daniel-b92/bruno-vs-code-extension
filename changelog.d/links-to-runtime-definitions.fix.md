@@ -1,0 +1,1 @@
+- Fix Typescript errors about Bruno's runtime functions (e.g. `bru.setEnvVar`) that contained a link to a file that doesn't exist.
