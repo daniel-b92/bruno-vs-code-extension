@@ -191,6 +191,12 @@ describe("language features", () => {
                         {},
                     ),
                 ).toBeUndefined();
+                expect(
+                    languageService.getImplementationAtPosition(
+                        requestFile,
+                        position,
+                    ),
+                ).toBeUndefined();
             });
 
             it("provides no hovers and completions for the names of variables, since the extension provides them", () => {
