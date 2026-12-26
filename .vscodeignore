@@ -18,6 +18,7 @@ vscode-test.config.mjs
 
 **/tsconfig.json
 samples/
+spikes/
 **/webpack.config.js
 eslint.config.ts
 jest.config.js
