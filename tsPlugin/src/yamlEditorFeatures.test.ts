@@ -12,6 +12,8 @@ describe("folding and highlighting in Yaml files", () => {
         "/other/config.yml",
         "/other/config.yaml",
         "/other/CITATION.cff",
+        "/other/config.YML",
+        "/other/Example.YAML-tmLanguage",
     ];
     const config = `server:
   name: alpha
@@ -173,7 +175,7 @@ runtime:
                 const startLine = getLine(textSpan.start);
                 const endsWithClosingCharacter =
                     content[end - 1] != "\n" &&
-                    ["}", "]", ")", "`"].includes(content[end - 1]);
+                    ["}", "]", ")", "`", ">"].includes(content[end - 1]);
 
                 return [
                     startLine,

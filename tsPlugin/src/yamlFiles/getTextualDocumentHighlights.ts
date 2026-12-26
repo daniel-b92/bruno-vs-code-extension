@@ -1,5 +1,8 @@
 import type * as ts from "typescript/lib/tsserverlibrary";
-import { getOriginalFileContent } from "../fileContent";
+import {
+    getOriginalContentOfFileFromAnyProject,
+    getOriginalFileContent,
+} from "../fileContent";
 import { hasExtensionOfYamlLanguage } from "../fileTypes";
 import { getTypescript } from "../typescriptModule";
 
@@ -8,7 +11,7 @@ const wordSeparators = "`~!@#$%^&*()-=+[{]}\\|;:'\",.<>/?";
 
 /**
  * Returns the highlights that VS Code determines itself for Yaml files, i.e. all occurrences of the word at the position.
- * This follows the implementation in VS Code (`TextualMultiDocumentHighlightProvider`).
+ * This follows the implementation in VS Code (`TextualDocumentHighlightProvider` in `textualHighlightProvider.ts`).
  */
 export function getTextualDocumentHighlights(
     info: ts.server.PluginCreateInfo,
@@ -30,7 +33,7 @@ export function getTextualDocumentHighlights(
         .map((file) => ({
             fileName: file,
             highlightSpans: getOccurrences(
-                getOriginalFileContent(info, file) ?? "",
+                getOriginalContentOfFileFromAnyProject(info, file) ?? "",
                 word,
             ).map((textSpan) => ({
                 textSpan,
