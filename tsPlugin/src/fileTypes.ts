@@ -12,6 +12,25 @@ export function isYamlFile(fileName: string) {
     return [".yml", ".yaml"].includes(extname(fileName));
 }
 
+/**
+ * Whether VS Code uses the language `yaml` for the file by default.
+ * The language of a file is not known to the Typescript server, so files that only get it via settings (or untitled files) are not included.
+ */
+export function hasExtensionOfYamlLanguage(fileName: string) {
+    return (
+        isYamlFile(fileName) ||
+        [
+            ".eyaml",
+            ".eyml",
+            ".cff",
+            ".yaml-tmlanguage",
+            ".yaml-tmpreferences",
+            ".yaml-tmtheme",
+            ".winget",
+        ].includes(extname(fileName))
+    );
+}
+
 export function isJsFile(fileName: string) {
     return extname(fileName) == ".js";
 }

@@ -1,7 +1,12 @@
 import type * as ts from "typescript/lib/tsserverlibrary";
 import { getTypescript } from "../typescriptModule";
 import { createCheckForPositionsWithinCode } from "../codeBlocks/getCodeRanges";
-import { hasEmbeddedCodeBlocks } from "../fileTypes";
+import { getOriginalFileContent } from "../fileContent";
+import {
+    hasEmbeddedCodeBlocks,
+    hasExtensionOfYamlLanguage,
+} from "../fileTypes";
+import { getOutliningSpansByIndentation } from "../yamlFiles/getOutliningSpansByIndentation";
 
 // For `.bru` and Yaml files, the Typescript server also sees the wrappers of the code blocks (see `getBlockWrapperCandidates`).
 // The wrappers are written in front of the code, so everything that starts outside of the code belongs to them and is not shown.
@@ -126,13 +131,27 @@ export function overridePresentation(
     proxy.getOutliningSpans = (fileName) => {
         const spans = info.languageService.getOutliningSpans(fileName);
 
-        if (!hasEmbeddedCodeBlocks(fileName)) {
+        const isForYaml = hasExtensionOfYamlLanguage(fileName);
+
+        if (!isForYaml && !hasEmbeddedCodeBlocks(fileName)) {
             return spans;
         }
 
         const isWithinCode = createCheckForFile(fileName);
+        const spansWithinCode = spans.filter(({ textSpan }) =>
+            isWithinCode(textSpan.start),
+        );
 
-        return spans.filter(({ textSpan }) => isWithinCode(textSpan.start));
+        // VS Code only folds Yaml files by indentation itself, if no folding provider returns a result (not even an empty one).
+        // VS Code ignores all but the first range that starts on the same line, so the spans for the indentation take precedence.
+        return isForYaml
+            ? [
+                  ...getOutliningSpansByIndentation(
+                      getOriginalFileContent(info, fileName) ?? "",
+                  ),
+                  ...spansWithinCode,
+              ]
+            : spansWithinCode;
     };
 
     proxy.getSmartSelectionRange = (fileName, position) => {

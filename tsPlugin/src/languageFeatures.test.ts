@@ -6,6 +6,7 @@ import {
     helperModule,
     removeCursor,
 } from "./_testingUtils";
+import { getOutliningSpansByIndentation } from "./yamlFiles/getOutliningSpansByIndentation";
 
 describe("language features", () => {
     describe.each([
@@ -43,6 +44,7 @@ describe("language features", () => {
     ])(
         "for $format files",
         ({
+            format,
             collectionRootFile,
             requestFile,
             createRequestFileContent,
@@ -447,11 +449,18 @@ describe("language features", () => {
                 it("does not provide outlining spans for the wrappers", () => {
                     const { languageService, content } =
                         createLanguageService(codeLines);
+                    // Yaml files are folded by indentation as well.
+                    const countOfSpansByIndentation =
+                        format == "yaml"
+                            ? getOutliningSpansByIndentation(content).length
+                            : 0;
 
                     expect(
                         getTexts(
                             content,
-                            languageService.getOutliningSpans(requestFile),
+                            languageService
+                                .getOutliningSpans(requestFile)
+                                .slice(countOfSpansByIndentation),
                         )?.map((text) => text.trim()),
                     ).toEqual([
                         expect.stringMatching(/^\{\s*return a \+ b;\s*\}$/),

@@ -8,12 +8,17 @@ import {
 import { isPositionWithinNameOfVariable } from "../codeBlocks/inbuiltFunctionParameters";
 import { getRelativeModulePathCompletions } from "../codeBlocks/relativeModulePathCompletions";
 import { isTempJsFileOrRuntimeDefinitionsFile } from "../constants";
-import { hasEmbeddedCodeBlocks, isJsFile } from "../fileTypes";
+import {
+    hasEmbeddedCodeBlocks,
+    hasExtensionOfYamlLanguage,
+    isJsFile,
+} from "../fileTypes";
 import {
     grpcBruTypeNames,
     grpcObjectVariableName,
     wrapperVariableNames,
 } from "../runtimeDefinitions/getRuntimeDefinitionsFileContent";
+import { getTextualDocumentHighlights } from "../yamlFiles/getTextualDocumentHighlights";
 
 export function overrideHoverAndCompletions(
     info: ts.server.PluginCreateInfo,
@@ -294,6 +299,19 @@ export function overrideReferencesAndDefinitions(
         );
 
     proxy.getDocumentHighlights = (fileName, position, filesToSearch) => {
+        // VS Code only highlights the occurrences of a word in Yaml files itself, if no provider returns a result (not even an empty one).
+        if (
+            hasExtensionOfYamlLanguage(fileName) &&
+            !isPositionWithinCode(info, fileName, position)
+        ) {
+            return getTextualDocumentHighlights(
+                info,
+                fileName,
+                position,
+                filesToSearch,
+            );
+        }
+
         const isLocationShown = createFilterForShownLocations(info);
 
         return info.languageService
