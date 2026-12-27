@@ -48,6 +48,12 @@ Unlike the Jest tests, which run outside of VS Code (`client` tests use a mock o
 
 VS Code has no API for reading the items of another extension's tree view or test controller. Therefore, `activate` returns [ExtensionTestApi](./client/src/testApi.ts), but only in `ExtensionMode.Test`.
 
+### Mutation tests
+
+`npm run test-mutation` runs [Stryker](https://stryker-mutator.io/) on [shared/fileParsing/](./shared/fileParsing): it makes small changes to the code (mutants) and checks whether the tests of the `shared` project fail. This takes about an hour. To test a single file, run `npx stryker run --mutate <path>`. The settings are defined in [stryker.config.json](./stryker.config.json).
+
+The `Mutation tests` workflow does this once a week for `main`, not for pull requests. It records each run with [mutrends](https://github.com/daniel-b92/mutrends) and uploads it as the artifact `mutrends-run`, which is deleted after 90 days. To see how the mutants develop over time, copy the files from these artifacts to `.mutrends/archive/` in a clone of this repository, run `git fetch` and then `mutrends rebuild`.
+
 ## Conventions
 
 The conventions for changes (changelog entries, tests, type checking, supporting both collection formats, formatting and generated syntax grammars) are described in [CONVENTIONS.md](./CONVENTIONS.md).
