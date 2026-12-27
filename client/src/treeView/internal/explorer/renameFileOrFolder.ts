@@ -4,6 +4,7 @@ import {
     filterAsync,
     Logger,
     getFileContent,
+    isSameFilePath,
     normalizePath,
 } from "@global_shared";
 import {
@@ -298,10 +299,15 @@ async function saveEditedFiles(
     dirtyFilePaths: string[],
     logger?: Logger,
 ) {
+    const dirtyPaths = new Set(
+        dirtyFilePaths.map((path) => normalizePath(path, false)),
+    );
     const filesToSave = new Set(
         pathEdits
             .map(({ filePath }) => filePath)
-            .filter((filePath) => !dirtyFilePaths.includes(filePath)),
+            .filter(
+                (filePath) => !dirtyPaths.has(normalizePath(filePath, false)),
+            ),
     );
 
     for (const filePath of filesToSave) {
@@ -317,8 +323,8 @@ async function saveEditedFiles(
 
 /** Prefers the content of open documents, since their ranges have to match the (possibly unsaved) buffer. */
 async function getCurrentFileContent(path: string) {
-    const openDocument = workspace.textDocuments.find(
-        ({ uri }) => uri.fsPath == path,
+    const openDocument = workspace.textDocuments.find(({ uri }) =>
+        isSameFilePath(uri.fsPath, path),
     );
 
     return openDocument ? openDocument.getText() : await getFileContent(path);

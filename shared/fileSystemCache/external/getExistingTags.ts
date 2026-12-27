@@ -3,6 +3,7 @@ import {
     CollectionItem,
     isCollectionDirectory,
     isCollectionItemWithTags,
+    isSameFilePath,
     CollectionItemProvider,
     ReadyOnlyCollection,
 } from "../..";
@@ -81,7 +82,8 @@ function getTagsForCollection<T>(
                 : undefined;
 
             return path === undefined ||
-                path == pathToIgnore ||
+                (pathToIgnore !== undefined &&
+                    isSameFilePath(path, pathToIgnore)) ||
                 !tags ||
                 tags.length == 0
                 ? []

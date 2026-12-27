@@ -23,5 +23,5 @@ export function getHoverForExistingTag(
 
     return tagOccurences.length < 1
         ? { contents: "No other usages found." }
-        : getHoverForTagOccurences(filePath, docHelper, tagOccurences[0]);
+        : getHoverForTagOccurences(docHelper, tagOccurences[0]);
 }

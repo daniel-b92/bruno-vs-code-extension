@@ -97,6 +97,38 @@ describe("renameFileOrFolder", () => {
         expect(withOverwrite).toEqual({ overwrite: true });
     });
 
+    it("uses the unsaved buffer without saving it when only the drive letter case differs", async () => {
+        const directory = join("C:/", "collection");
+        const caller = join(directory, "caller.bru");
+        const applyEdit = jest.spyOn(workspace, "applyEdit");
+        const save = jest.spyOn(workspace, "save");
+        openDocuments(
+            openDocument(
+                caller.replace("C:", "c:"),
+                "\n" + callerContent,
+                true,
+            ),
+        );
+
+        await renameFileOrFolder(
+            createItemProviderFor(directory, ["users/a.bru", "caller.bru"]),
+            join(directory, "users/a.bru"),
+            join(directory, "users/b.bru"),
+            true,
+        );
+
+        expect(applyEdit.mock.calls[0][0]).toMatchObject({
+            replacements: [
+                {
+                    uri: { fsPath: caller },
+                    range: { start: { line: 2 } },
+                    newText: "users/b",
+                },
+            ],
+        });
+        expect(save).not.toHaveBeenCalled();
+    });
+
     it("does not save documents that had unsaved changes", async () => {
         const save = jest.spyOn(workspace, "save");
         openDocuments(openDocument(callerPath, callerContent, true));

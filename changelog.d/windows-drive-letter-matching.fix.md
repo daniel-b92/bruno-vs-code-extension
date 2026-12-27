@@ -1,0 +1,1 @@
+- Fix Windows drive letter mismatches when closing tabs for deleted items, counting tag usages, revealing the active request and preserving unsaved changes during renames.
