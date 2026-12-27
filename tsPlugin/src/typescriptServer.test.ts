@@ -267,6 +267,41 @@ runtime:
     );
 
     it(
+        "detects content changes of a root file that has been deleted and created again",
+        async () => {
+            const requestFile = "collection/request.bru";
+            const rootFile = "collection/bruno.json";
+            const validRootFileContent = '{ "type": "collection" }';
+            const waitForCollection = (isExpected: boolean) =>
+                waitUntil(
+                    () =>
+                        server.getDiagnostics(requestFile).length > 0 ==
+                        isExpected,
+                    waitTimeoutInMs,
+                );
+            server.writeFiles({
+                [rootFile]: validRootFileContent,
+                [requestFile]: "script:pre-request {\n  bru.missing();\n}\n",
+            });
+            server.configurePlugin({});
+            server.open(requestFile);
+            await waitForCollection(true);
+
+            server.deleteFile(rootFile);
+            await waitForCollection(false);
+
+            server.writeFiles({ [rootFile]: validRootFileContent });
+            await waitForCollection(true);
+
+            // Only the watcher for the file itself reports changes of the content.
+            server.writeFiles({ [rootFile]: '{ "type": "other" }' });
+            await waitForCollection(false);
+        },
+        // Waits for several changes one after another.
+        3 * waitTimeoutInMs + 5_000,
+    );
+
+    it(
         "adds collection files to a configured project that allows Javascript",
         async () => {
             const requestFile = "collection/request.bru";
@@ -386,6 +421,10 @@ class TypescriptServer {
 
     writeFiles(files: Record<string, string>) {
         writeFilesSync(this.folder, files);
+    }
+
+    deleteFile(relativePath: string) {
+        rmSync(this.getPath(relativePath));
     }
 
     /**

@@ -17,6 +17,9 @@ interface Collection {
     rootFolder: string;
 }
 
+// The Typescript server falls back to polling, e.g. on Linux when a watched file is deleted. Without an interval, this fails and the file is no longer watched.
+const pollingIntervalInMs = 2_000;
+
 // The plugin can be created several times for the same project (see `index.ts`), each time with a different create info.
 const lookupsForProjects = new WeakMap<
     ts.LanguageServiceHost,
@@ -222,7 +225,11 @@ export class CollectionLookup {
         }
 
         this.startWatching(this.rootFileWatchers, fileName, (callback) =>
-            this.info.serverHost.watchFile(fileName, callback),
+            this.info.serverHost.watchFile(
+                fileName,
+                callback,
+                pollingIntervalInMs,
+            ),
         );
     }
 
