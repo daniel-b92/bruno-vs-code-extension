@@ -73,6 +73,24 @@ describe("runUpdatesOnWillSave", () => {
             );
         });
 
+        it("keeps encoded query param values as written when updating the URL", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?key=a%26c",
+                [queryParam("key", "a%26c")],
+            );
+            const current = getYamlHttpRequestFile(
+                "https://example.com?key=a%26c",
+                [queryParam("key", "a%26c"), queryParam("b", "2")],
+            );
+
+            expect(save(lastSaved, current)).toEqual(
+                getYamlHttpRequestFile("https://example.com?key=a%26c&b=2", [
+                    queryParam("key", "a%26c"),
+                    queryParam("b", "2"),
+                ]),
+            );
+        });
+
         it("removes the query params from the URL if 'params' was removed", () => {
             const lastSaved = getYamlHttpRequestFile(
                 "https://example.com?a=1",

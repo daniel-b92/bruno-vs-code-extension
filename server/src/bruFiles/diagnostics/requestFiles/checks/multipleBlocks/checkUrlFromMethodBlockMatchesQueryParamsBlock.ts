@@ -2,6 +2,7 @@ import {
     doesRequestTypeSupportUrlParams,
     DictionaryBlockSimpleField,
     getExpectedUrlQueryParamsForQueryParamsBlock,
+    getQueryParamEntriesFromUrl,
     getQueryParamsFromUrl,
     getUrlFieldFromMethodBlock,
     getUrlSubstringForQueryParams,
@@ -47,10 +48,7 @@ export function checkUrlFromMethodBlockMatchesQueryParamsBlock(
         const expectedQueryParams = getQueryParamsFromUrl(urlField.value);
 
         return expectedQueryParams && expectedQueryParams.size > 0
-            ? getDiagnosticForMissingQueryParamsBlock(
-                  urlField,
-                  expectedQueryParams,
-              )
+            ? getDiagnosticForMissingQueryParamsBlock(urlField)
             : undefined;
     } else if (
         !queryParamsBlocks[0].content.every((field) =>
@@ -77,8 +75,6 @@ export function checkUrlFromMethodBlockMatchesQueryParamsBlock(
             filePath,
             urlField,
             queryParamsBlockFields,
-            queryParamsFromQueryParamsBlock,
-            queryParamsFromUrl,
         );
     } else {
         return undefined;
@@ -89,16 +85,16 @@ function getDiagnosticForUrlNotMatchingQueryParamsBlock(
     filePath: string,
     urlFieldInMethodBlock: DictionaryBlockSimpleField,
     queryParamsBlockFields: DictionaryBlockSimpleField[],
-    queryParamsFromQueryParamsBlock: URLSearchParams,
-    queryParamsFromUrl: URLSearchParams | undefined,
 ): DiagnosticWithCode {
     return {
         message: `Query params from URL '${getUrlSubstringForQueryParams(
-            queryParamsFromUrl ?? new URLSearchParams(""),
+            getQueryParamEntriesFromUrl(urlFieldInMethodBlock.value),
         )}' do not match query params from '${
             RequestFileBlockName.QueryParams
         }' block '${getUrlSubstringForQueryParams(
-            queryParamsFromQueryParamsBlock,
+            queryParamsBlockFields
+                .filter(({ disabled }) => !disabled)
+                .map(({ key, value }): [string, string] => [key, value]),
         )}'. Use the quick fix to update either of them to match the other.`,
         range: urlFieldInMethodBlock.valueRange,
         severity: DiagnosticSeverity.Error,
@@ -132,13 +128,12 @@ function getRangeForFieldsInDictionaryBlock(
 
 function getDiagnosticForMissingQueryParamsBlock(
     urlFieldInMethodBlock: DictionaryBlockSimpleField,
-    expectedQueryParams: URLSearchParams,
 ): DiagnosticWithCode {
     return {
         message: `Missing a '${
             RequestFileBlockName.QueryParams
         }' block with the following entries: ${JSON.stringify(
-            Array.from(expectedQueryParams.entries()).map(
+            getQueryParamEntriesFromUrl(urlFieldInMethodBlock.value).map(
                 (values) => `${values[0]}: ${values[1]}`,
             ),
             null,

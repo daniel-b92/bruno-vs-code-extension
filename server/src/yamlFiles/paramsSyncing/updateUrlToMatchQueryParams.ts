@@ -35,7 +35,12 @@ export function updateUrlToMatchQueryParams(
         docHelper,
         url.valueRange,
         url.value,
-        baseUrl + getUrlSubstringForQueryParams(expectedQueryParams),
+        baseUrl +
+            getUrlSubstringForQueryParams(
+                enabledQueryParams.map(
+                    ({ name, value }): [string, string] => [name, value],
+                ),
+            ),
     );
 
     return newUrlText === undefined

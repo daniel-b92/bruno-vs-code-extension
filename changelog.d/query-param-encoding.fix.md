@@ -1,0 +1,1 @@
+- Fix query param names and values being decoded when the URL is updated to match the query params, which could silently change the request (e.g. `key=a%26c` became `key=a&c`).
