@@ -13,6 +13,7 @@ import {
     writeFilesSync,
 } from "../../shared/_testingUtils/temporaryDirectoryUtils";
 import initFromSources from "./index";
+import { isPathWithinFolder } from "./pathComparison";
 
 // Set by the test environment, see the docblock at the top of this file.
 const init =
@@ -371,8 +372,17 @@ class TypescriptServer {
         const host: ts.server.ServerHost = {
             ...ts.sys,
             watchFile: (...args) => trackWatcher(ts.sys.watchFile!(...args)),
-            watchDirectory: (...args) =>
-                trackWatcher(ts.sys.watchDirectory!(...args)),
+            // The Typescript server watches the `node_modules` that contain its own lib files. On Linux, this creates a watcher for each of
+            // their (thousands of) folders. Closing them after each test can exceed the limit for queued file system events (16384 by default),
+            // so that events for the test folder get lost.
+            watchDirectory: (directory, ...args) =>
+                isPathWithinFolder(
+                    directory,
+                    nodeModulesOfRepository,
+                    ts.sys.useCaseSensitiveFileNames,
+                )
+                    ? { close: () => {} }
+                    : trackWatcher(ts.sys.watchDirectory!(directory, ...args)),
             // The responses of the session are not needed.
             write: () => {},
             // The plugin defers some work. Pending timeouts must not run after the test has finished.
@@ -435,7 +445,7 @@ class TypescriptServer {
         mkdirSync(dirname(target), { recursive: true });
         // Junctions do not need extra permissions on Windows.
         symlinkSync(
-            resolve(__dirname, "../../node_modules", packageName),
+            join(nodeModulesOfRepository, packageName),
             target,
             "junction",
         );
@@ -552,6 +562,9 @@ class TypescriptServer {
 }
 
 const pluginName = "typescript-for-bruno";
+const nodeModulesOfRepository = ts.server.toNormalizedPath(
+    resolve(__dirname, "../../node_modules"),
+);
 
 function createLogger(): ts.server.Logger {
     return {
