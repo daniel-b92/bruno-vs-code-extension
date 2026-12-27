@@ -16,3 +16,7 @@ issue-drafts/
 
 # Folders created by the end-to-end tests (only left over if a run was aborted)
 e2e/fixtures/workspace/*/tmp-*/
+
+# Created by the mutation tests
+reports/
+.stryker-tmp/
