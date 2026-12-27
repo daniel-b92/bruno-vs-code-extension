@@ -1,0 +1,30 @@
+{
+    "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+    "testRunner": "jest",
+    "jest": {
+        "projectType": "custom",
+        "configFile": "jest.stryker.config.js"
+    },
+    "coverageAnalysis": "perTest",
+    "mutate": [
+        "shared/fileParsing/**/*.ts",
+        "!**/*.test.ts",
+        "!**/_testingUtils/**"
+    ],
+    "ignorePatterns": [
+        "*",
+        "!/shared/**",
+        "/shared/out",
+        "!/jest.config.js",
+        "!/jest.stryker.config.js",
+        "!/package.json",
+        "!/tsconfig.json"
+    ],
+    "concurrency": 3,
+    "timeoutMS": 10000,
+    "reporters": ["clear-text", "json"],
+    "clearTextReporter": {
+        "reportTests": false,
+        "reportMutants": false
+    }
+}
