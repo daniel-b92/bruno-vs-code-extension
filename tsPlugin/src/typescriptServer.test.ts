@@ -13,6 +13,7 @@ import {
     writeFilesSync,
 } from "../../shared/_testingUtils/temporaryDirectoryUtils";
 import initFromSources from "./index";
+import { isPathWithinFolder } from "./pathComparison";
 
 // Set by the test environment, see the docblock at the top of this file.
 const init =
@@ -238,6 +239,70 @@ runtime:
     );
 
     it(
+        "detects a collection whose root file is created together with a new folder",
+        async () => {
+            const requestFile = "collection/request.bru";
+            server.writeFiles({
+                [requestFile]: "script:pre-request {\n  bru.missing();\n}\n",
+            });
+            server.configurePlugin({});
+            server.open(requestFile);
+
+            expect(server.getDiagnostics(requestFile)).toEqual([]);
+
+            // On Linux, the Typescript server only reports the watched directory in this case, instead of the root file.
+            server.writeFiles({
+                "collection/folder/notes.txt": "",
+                "collection/bruno.json": '{ "type": "collection" }',
+            });
+
+            await waitUntil(
+                () => server.getDiagnostics(requestFile).length > 0,
+                waitTimeoutInMs,
+            );
+            expect(server.getDiagnostics(requestFile)).toEqual([
+                { code: 2_339, text: "missing" },
+            ]);
+        },
+        asyncTestTimeoutInMs,
+    );
+
+    it(
+        "detects content changes of a root file that has been deleted and created again",
+        async () => {
+            const requestFile = "collection/request.bru";
+            const rootFile = "collection/bruno.json";
+            const validRootFileContent = '{ "type": "collection" }';
+            const waitForCollection = (isExpected: boolean) =>
+                waitUntil(
+                    () =>
+                        server.getDiagnostics(requestFile).length > 0 ==
+                        isExpected,
+                    waitTimeoutInMs,
+                );
+            server.writeFiles({
+                [rootFile]: validRootFileContent,
+                [requestFile]: "script:pre-request {\n  bru.missing();\n}\n",
+            });
+            server.configurePlugin({});
+            server.open(requestFile);
+            await waitForCollection(true);
+
+            server.deleteFile(rootFile);
+            await waitForCollection(false);
+
+            server.writeFiles({ [rootFile]: validRootFileContent });
+            await waitForCollection(true);
+
+            // Only the watcher for the file itself reports changes of the content.
+            server.writeFiles({ [rootFile]: '{ "type": "other" }' });
+            await waitForCollection(false);
+        },
+        // Waits for several changes one after another.
+        3 * waitTimeoutInMs + 5_000,
+    );
+
+    it(
         "adds collection files to a configured project that allows Javascript",
         async () => {
             const requestFile = "collection/request.bru";
@@ -307,8 +372,17 @@ class TypescriptServer {
         const host: ts.server.ServerHost = {
             ...ts.sys,
             watchFile: (...args) => trackWatcher(ts.sys.watchFile!(...args)),
-            watchDirectory: (...args) =>
-                trackWatcher(ts.sys.watchDirectory!(...args)),
+            // The Typescript server watches the `node_modules` that contain its own lib files. On Linux, this creates a watcher for each of
+            // their (thousands of) folders. Closing them after each test can exceed the limit for queued file system events (16384 by default),
+            // so that events for the test folder get lost.
+            watchDirectory: (directory, ...args) =>
+                isPathWithinFolder(
+                    directory,
+                    nodeModulesOfRepository,
+                    ts.sys.useCaseSensitiveFileNames,
+                )
+                    ? { close: () => {} }
+                    : trackWatcher(ts.sys.watchDirectory!(directory, ...args)),
             // The responses of the session are not needed.
             write: () => {},
             // The plugin defers some work. Pending timeouts must not run after the test has finished.
@@ -359,6 +433,10 @@ class TypescriptServer {
         writeFilesSync(this.folder, files);
     }
 
+    deleteFile(relativePath: string) {
+        rmSync(this.getPath(relativePath));
+    }
+
     /**
      * Installing packages in the test folder would take too long, so the package of the repository is linked instead.
      */
@@ -367,7 +445,7 @@ class TypescriptServer {
         mkdirSync(dirname(target), { recursive: true });
         // Junctions do not need extra permissions on Windows.
         symlinkSync(
-            resolve(__dirname, "../../node_modules", packageName),
+            join(nodeModulesOfRepository, packageName),
             target,
             "junction",
         );
@@ -484,6 +562,9 @@ class TypescriptServer {
 }
 
 const pluginName = "typescript-for-bruno";
+const nodeModulesOfRepository = ts.server.toNormalizedPath(
+    resolve(__dirname, "../../node_modules"),
+);
 
 function createLogger(): ts.server.Logger {
     return {
