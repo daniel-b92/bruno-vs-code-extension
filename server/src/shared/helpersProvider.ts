@@ -94,13 +94,9 @@ export function getAdditionalCollectionDataProvider(): AdditionalCollectionCompl
         callbackForOtherItems: () => undefined,
         isAdditionalDataOutdated: (oldData, newData) => {
             return (
-                !areVariableReferencesEquivalent(
-                    oldData?.variableReferences.map(
-                        ({ reference }) => reference,
-                    ) ?? [],
-                    newData?.variableReferences.map(
-                        ({ reference }) => reference,
-                    ) ?? [],
+                !areVariableReferencesWithSectionsEquivalent(
+                    oldData?.variableReferences ?? [],
+                    newData?.variableReferences ?? [],
                 ) ||
                 !areOAuth2TokenConfigsEquivalent(
                     oldData?.oAuth2TokenConfigs ?? [],
@@ -110,4 +106,27 @@ export function getAdditionalCollectionDataProvider(): AdditionalCollectionCompl
             );
         },
     };
+}
+
+type VariableReferenceWithSection =
+    NonNullable<AdditionalCollectionData>["variableReferences"][number];
+
+function areVariableReferencesWithSectionsEquivalent(
+    references1: VariableReferenceWithSection[],
+    references2: VariableReferenceWithSection[],
+) {
+    return (
+        references1.length == references2.length &&
+        references1.every((reference1) =>
+            references2.some(
+                (reference2) =>
+                    reference1.sectionKind == reference2.sectionKind &&
+                    reference1.sectionName == reference2.sectionName &&
+                    areVariableReferencesEquivalent(
+                        [reference1.reference],
+                        [reference2.reference],
+                    ),
+            ),
+        )
+    );
 }
