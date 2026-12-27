@@ -1,0 +1,1 @@
+- Fix an issue that caused missing types and diagnostics in scripts if the root file of a collection (e.g. `bruno.json`) was created together with new folders, e.g. by a `git checkout`.
