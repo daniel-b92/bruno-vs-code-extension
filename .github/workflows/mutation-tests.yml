@@ -1,0 +1,85 @@
+name: Mutation tests
+
+# Runs the mutation tests once a week and records the result with mutrends (https://github.com/daniel-b92/mutrends),
+# which keeps a history of the mutants. Each run is one file, which is uploaded as an artifact. To build the history,
+# download these files to `.mutrends/archive/` in a local clone, see "Mutation tests" in CONTRIBUTING.md.
+#
+# This always tests everything instead of using the incremental mode of Stryker. That one reuses earlier results, and
+# doesn't notice if a mutant survives now because a helper function of the tests has changed.
+on:
+    schedule:
+        - cron: "41 1 * * 6"
+    workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    mutation-tests:
+        runs-on: ubuntu-latest
+        timeout-minutes: 300
+        permissions:
+            contents: read
+
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node.js
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+                  cache: npm
+
+            # Before the mutation tests, so that a failure here doesn't waste a long run.
+            # Dependabot doesn't update this commit.
+            - name: Install mutrends
+              env:
+                  MUTRENDS_COMMIT: 8c4da0d55e6640ca79c156826d4d1df45528efaa
+              run: |
+                  rustup toolchain install stable --profile minimal
+                  cargo +stable install --locked --git https://github.com/daniel-b92/mutrends --rev "$MUTRENDS_COMMIT" mutrends
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Run mutation tests
+              id: stryker
+              run: |
+                  echo "started-at=$(date +%s)" >> "$GITHUB_OUTPUT"
+                  npm run test-mutation
+                  echo "duration=$SECONDS" >> "$GITHUB_OUTPUT"
+
+            - name: Record the run
+              # Sets `pipefail`, so that `tee` doesn't hide a failure.
+              shell: bash
+              env:
+                  STARTED_AT: ${{ steps.stryker.outputs.started-at }}
+                  DURATION: ${{ steps.stryker.outputs.duration }}
+              run: |
+                  mutrends ingest reports/mutation/mutation.json --engine stryker \
+                      --started-at "$STARTED_AT" --duration "$DURATION" | tee -a "$GITHUB_STEP_SUMMARY"
+
+            - name: Upload the recorded run
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: mutrends-run
+                  path: .mutrends/archive/*.run.gz
+                  # `.mutrends` counts as hidden.
+                  include-hidden-files: true
+                  if-no-files-found: error
+                  retention-days: 90
+
+            # The report can still be ingested manually, on the same commit.
+            - name: Upload the report if it could not be recorded
+              if: failure() && steps.stryker.outcome == 'success'
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: stryker-report
+                  path: reports/mutation/mutation.json
+                  if-no-files-found: error
