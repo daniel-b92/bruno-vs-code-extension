@@ -643,6 +643,54 @@ tests {
         ).toEqual([]);
     });
 
+    it("provides completions and hovers at the end of an unclosed code block", () => {
+        const content = "script:pre-request {\n  bru.getEnvName";
+        const languageService = createLanguageServiceWithPlugin({
+            ...collectionFiles,
+            [requestFile]: content,
+        });
+
+        expect(
+            getCompletionNames(languageService, requestFile, content.length),
+        ).toEqual(expect.arrayContaining(["getEnvName", "getEnvVar"]));
+        expect(
+            languageService
+                .getQuickInfoAtPosition(requestFile, content.length)
+                ?.displayParts?.map(({ text }) => text)
+                .join(""),
+        ).toContain("getEnvName: () => string");
+    });
+
+    it("provides signature help at the end of an unclosed code block", () => {
+        const content = "script:pre-request {\n  bru.getEnvVar(";
+        const languageService = createLanguageServiceWithPlugin({
+            ...collectionFiles,
+            [requestFile]: content,
+        });
+
+        expect(
+            languageService
+                .getSignatureHelpItems(requestFile, content.length, {})
+                ?.items.map(({ parameters }) => parameters.length),
+        ).toEqual([1]);
+    });
+
+    it("does not provide completions after the closing bracket at the end of the file", () => {
+        const content = "script:pre-request {\n  bru.getEnvName();\n}";
+        const languageService = createLanguageServiceWithPlugin({
+            ...collectionFiles,
+            [requestFile]: content,
+        });
+
+        expect(
+            languageService.getCompletionsAtPosition(
+                requestFile,
+                content.length,
+                {},
+            ),
+        ).toBeUndefined();
+    });
+
     it("does not suggest the variables that are used for wrapping code blocks", () => {
         const content = "script:pre-request {\n  \n}\n";
         const languageService = createLanguageServiceWithPlugin({
