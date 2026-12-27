@@ -238,6 +238,35 @@ runtime:
     );
 
     it(
+        "detects a collection whose root file is created together with a new folder",
+        async () => {
+            const requestFile = "collection/request.bru";
+            server.writeFiles({
+                [requestFile]: "script:pre-request {\n  bru.missing();\n}\n",
+            });
+            server.configurePlugin({});
+            server.open(requestFile);
+
+            expect(server.getDiagnostics(requestFile)).toEqual([]);
+
+            // On Linux, the Typescript server only reports the watched directory in this case, instead of the root file.
+            server.writeFiles({
+                "collection/folder/notes.txt": "",
+                "collection/bruno.json": '{ "type": "collection" }',
+            });
+
+            await waitUntil(
+                () => server.getDiagnostics(requestFile).length > 0,
+                waitTimeoutInMs,
+            );
+            expect(server.getDiagnostics(requestFile)).toEqual([
+                { code: 2_339, text: "missing" },
+            ]);
+        },
+        asyncTestTimeoutInMs,
+    );
+
+    it(
         "adds collection files to a configured project that allows Javascript",
         async () => {
             const requestFile = "collection/request.bru";

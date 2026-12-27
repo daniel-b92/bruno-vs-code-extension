@@ -1,6 +1,7 @@
 import { dirname } from "path";
 import type * as ts from "typescript/lib/tsserverlibrary";
 import {
+    arePathsEqual,
     isPathWithinFolder,
     usesCaseSensitiveFileNames,
 } from "../pathComparison";
@@ -197,7 +198,16 @@ export class CollectionLookup {
             this.info.serverHost.watchDirectory(
                 directory,
                 (changedPath) => {
-                    if (isCollectionRootFileName(changedPath)) {
+                    // The Typescript server only reports the watched directory itself, if it can't tell which files changed
+                    // (e.g. on Linux, when folders were created or deleted at about the same time).
+                    if (
+                        isCollectionRootFileName(changedPath) ||
+                        arePathsEqual(
+                            changedPath,
+                            directory,
+                            usesCaseSensitiveFileNames(this.info),
+                        )
+                    ) {
                         callback();
                     }
                 },
