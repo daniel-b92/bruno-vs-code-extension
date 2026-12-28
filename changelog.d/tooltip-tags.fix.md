@@ -1,0 +1,1 @@
+- Fix commas showing between tags in the tooltip of collection explorer items with several tags.

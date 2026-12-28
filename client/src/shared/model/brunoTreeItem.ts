@@ -123,7 +123,7 @@ export class BrunoTreeItem extends vscode.TreeItem {
             ? new vscode.MarkdownString(
                   `${this.label} (seq: ${this.sequence})`.concat(
                       this.tags && this.tags.length > 0
-                          ? `${lineBreak}${lineBreak}tags: ${this.tags.map((t) => `${lineBreak}- ${t}`)}`
+                          ? `${lineBreak}${lineBreak}tags: ${this.tags.map((t) => `${lineBreak}- ${t}`).join("")}`
                           : "",
                   ),
               )
