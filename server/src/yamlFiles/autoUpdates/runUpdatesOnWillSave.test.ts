@@ -270,6 +270,39 @@ describe("runUpdatesOnWillSave", () => {
             expect(save(lastSaved, current)).toEqual(current);
         });
 
+        it.each(["6", "true", "null", "[a]"])(
+            "changes nothing if the value of a param is not a string: %s",
+            (value) => {
+                const lastSaved = getYamlHttpRequestFile(
+                    "https://example.com?id=5",
+                    [queryParam("id", "5")],
+                );
+                const invalidParams = lastSaved.replace(
+                    'value: "5"',
+                    `value: ${value}`,
+                );
+                const modifiedUrl = invalidParams.replace("?id=5", "?id=7");
+
+                expect(save(lastSaved, invalidParams)).toEqual(invalidParams);
+                expect(save(invalidParams, modifiedUrl)).toEqual(modifiedUrl);
+            },
+        );
+
+        it.each(["value:", 'value: ""'])(
+            "updates the URL if the value of a param was removed: %s",
+            (emptyValue) => {
+                const lastSaved = getYamlHttpRequestFile(
+                    "https://example.com?id=5",
+                    [queryParam("id", "5")],
+                );
+                const current = lastSaved.replace('value: "5"', emptyValue);
+
+                expect(save(lastSaved, current)).toEqual(
+                    current.replace("?id=5", "?id="),
+                );
+            },
+        );
+
         it("changes nothing if the Yaml syntax is invalid", () => {
             const lastSaved = getYamlHttpRequestFile("https://example.com");
             const current = getYamlHttpRequestFile(

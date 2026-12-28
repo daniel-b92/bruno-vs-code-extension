@@ -77,6 +77,19 @@ describe("handleCodeActionRequest", () => {
             );
         });
 
+        it("offers no fixes if the value of a param is not a string", () => {
+            const content = getYamlHttpRequestFile("/api?id=5", [
+                queryParam("id", "5"),
+            ]).replace('value: "5"', "value: 6");
+
+            expect(
+                getActions(
+                    content,
+                    YamlDiagnosticCode.UrlNotMatchingQueryParams,
+                ),
+            ).toEqual([]);
+        });
+
         it("does not offer to update 'params' if it is a flow sequence", () => {
             const content =
                 getYamlHttpRequestFile("/api?a=1").concat("  params: []\n");

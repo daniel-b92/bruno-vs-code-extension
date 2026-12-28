@@ -234,6 +234,27 @@ runtime:
         ]);
     });
 
+    it("should only report the invalid type if the value of a query param is not a string", () => {
+        const diagnostics = getDiagnostics(`${infoSection}
+http:
+  method: GET
+  url: /api?id=5
+  params:
+    - name: id
+      value: 6
+      type: query
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+`);
+
+        expect(diagnostics).toHaveLength(1);
+        expect(diagnostics[0].message).toContain(
+            "Expected value to be of type",
+        );
+    });
+
     it("should warn if no response validation is defined", () => {
         const diagnostics = getDiagnostics(`${infoSection}
 http:

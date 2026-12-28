@@ -47,14 +47,15 @@ export function getYamlUrlParamsInfo(
     }
 
     const allEntries = sortByPosition(
-        [...(params?.value.enabled ?? []), ...(params?.value.disabled ?? [])],
+        getAllEntries(params),
         ({ valueRange }) => valueRange,
     );
 
     if (
         allEntries.some(
             ({ properties: { name, type } }) => name === undefined || !type,
-        )
+        ) ||
+        hasEntryWithInvalidValue(params)
     ) {
         return undefined;
     }
@@ -75,6 +76,15 @@ export function getYamlUrlParamsInfo(
             HttpParamType.Path,
         ),
     };
+}
+
+/** Whether any entry of `params` (enabled or disabled) has no value or one that is not a string. An empty value is valid. */
+export function hasEntryWithInvalidValue(
+    params: ParsedHttpSection["properties"]["params"],
+) {
+    return getAllEntries(params).some(
+        ({ properties: { value } }) => value === undefined,
+    );
 }
 
 /** Returns the entries that have the given type and a name, sorted by position. */
@@ -99,6 +109,13 @@ export function getExpectedUrlQueryParams(queryParams: ParamWithName[]) {
     return new URLSearchParams(
         queryParams.map(({ name, value }) => `${name}=${value}`).join("&"),
     );
+}
+
+function getAllEntries(params: ParsedHttpSection["properties"]["params"]) {
+    return [
+        ...(params?.value.enabled ?? []),
+        ...(params?.value.disabled ?? []),
+    ];
 }
 
 function sortByPosition<T>(
