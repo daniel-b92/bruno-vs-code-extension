@@ -7,7 +7,7 @@ import {
     AdditionalCollectionDataProviderType,
     BrunoFileType,
     NonBrunoSpecificItemType,
-    areVariableReferencesEquivalent,
+    isVariableReferenceEquivalent,
     areOAuth2TokenConfigsEquivalent,
     areAuthDefinitionsEquivalent,
     CollectionDirectory,
@@ -122,9 +122,9 @@ function areVariableReferencesWithSectionsEquivalent(
                 (reference2) =>
                     reference1.sectionKind == reference2.sectionKind &&
                     reference1.sectionName == reference2.sectionName &&
-                    areVariableReferencesEquivalent(
-                        [reference1.reference],
-                        [reference2.reference],
+                    isVariableReferenceEquivalent(
+                        reference1.reference,
+                        reference2.reference,
                     ),
             ),
         )
