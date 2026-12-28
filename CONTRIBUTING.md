@@ -39,8 +39,9 @@ The tests of the Typescript plugin import its sources. `npm run test-ts-plugin-b
 
 ### End-to-end tests
 
-`npm run test-e2e` builds the extension, starts it in a real VS Code instance and runs the smoke tests in [e2e/src/](./e2e/src) on the workspace in [e2e/fixtures/workspace/](./e2e/fixtures/workspace). The settings of the test runner are defined in [vscode-test.config.mjs](./vscode-test.config.mjs).
+`npm run test-e2e` creates the production build of the extension (`npm run package`, like for publishing), starts it in a real VS Code instance and runs the smoke tests in [e2e/src/](./e2e/src) on the workspace in [e2e/fixtures/workspace/](./e2e/fixtures/workspace). The settings of the test runner are defined in [vscode-test.config.mjs](./vscode-test.config.mjs).
 
+- The tests run against the production build, since minifying the bundles can cause errors that don't occur in the development build. To debug a failing test with readable stack traces, temporarily replace `npm run package` with `npm run compile` in the `test-e2e` script.
 - The first run downloads the current stable release of VS Code into `.vscode-test/`.
 - VS Code needs a display. On Linux without one (e.g. on a server or in a sandbox), either run `npm run test-e2e-headless`, which starts VS Code without a window, or use `xvfb-run -a npm run test-e2e`, which provides a virtual display (the CI does this, since it is closer to a normal VS Code instance).
 

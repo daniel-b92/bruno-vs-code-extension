@@ -2,7 +2,7 @@
     "name": "bru-as-code",
     "displayName": "bru-as-code (Bruno collections)",
     "description": "Bruno collections (Bru and YAML) as code: IntelliSense, diagnostics, a collection explorer and test runs via the Bruno CLI.",
-    "version": "2.6.1",
+    "version": "2.6.2",
     "publisher": "daniel-b92",
     "private": true,
     "license": "MIT",
@@ -70,7 +70,7 @@
         "test": "jest",
         "test-syntaxes": "jest --selectProjects syntaxes",
         "test-mutation": "stryker run",
-        "test-e2e": "npm run compile && node -e \"fs.rmSync('e2e/out', { recursive: true, force: true })\" && tsc -p e2e/tsconfig.json && vscode-test --config vscode-test.config.mjs",
+        "test-e2e": "npm run package && node -e \"fs.rmSync('e2e/out', { recursive: true, force: true })\" && tsc -p e2e/tsconfig.json && vscode-test --config vscode-test.config.mjs",
         "test-e2e-headless": "E2E_HEADLESS=true npm run test-e2e",
         "generate-syntaxes": "jiti syntaxes/generation/generateGrammars.ts",
         "prepare-changelog": "node .github/scripts/prepareChangelog.mjs"
@@ -115,7 +115,7 @@
         "vscode-textmate": "^9.4.1",
         "vscode-uri": "^3.2.0",
         "watcher": "^2.3.1",
-        "webpack": "^5.114.0",
+        "webpack": "^5.114.4",
         "webpack-cli": "^7.3.3",
         "yaml": "^2.9.1"
     },
