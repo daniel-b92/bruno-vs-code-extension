@@ -59,6 +59,12 @@ The `Mutation tests` workflow does this once a week for `main`, not for pull req
 
 The conventions for changes (changelog entries, tests, type checking, supporting both collection formats, formatting and generated syntax grammars) are described in [CONVENTIONS.md](./CONVENTIONS.md).
 
+## Keeping your branch up to date
+
+You don't need to update your branch every time `main` changes, even if GitHub shows that it is out of date. The maintainer does this right before merging. Please only update it yourself if there are merge conflicts.
+
+For this to work, keep the option "Allow edits by maintainers" enabled in your pull request.
+
 ## Security checks
 
 Code from this repository runs on the machines of everybody working on it (e.g. on `npm install`, when running npm scripts, or when opening the repository in VS Code), and in the extension that users install. So besides building and testing, the CI runs a few security checks on every pull request. Most of them are allowlists: if your change really needs one of the restricted things, it is not forbidden. Extend the allowlist as described below and **explain in the pull request description why it is needed**.
