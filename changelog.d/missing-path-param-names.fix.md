@@ -1,0 +1,1 @@
+- Fix truncated path parameter names in the warning for a missing `params:path` block.
