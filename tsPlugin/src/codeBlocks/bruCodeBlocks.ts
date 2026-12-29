@@ -12,6 +12,7 @@ export interface BruCodeBlockIndizes {
     startIndex: number;
     /** The index directly after the closing bracket. For blocks without closing bracket, it is the end of the file. */
     endIndex: number;
+    hasClosingBracket: boolean;
 }
 
 /**
@@ -53,5 +54,6 @@ function mapToIndizes(
         endIndex: closingBracket
             ? docHelper.getOffsetForPosition(closingBracket) + 1
             : fileContent.length,
+        hasClosingBracket: closingBracket != undefined,
     }));
 }
