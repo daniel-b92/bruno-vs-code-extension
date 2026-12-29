@@ -29,6 +29,73 @@ describe("isModifiedItemOutdated", () => {
         ).toBe(true);
     });
 
+    it.each([
+        ["removed", ["a", "b"], ["a"]],
+        ["replaced", ["a", "b"], ["a", "c"]],
+        ["completely removed", ["a"], undefined],
+    ])("reports %s tags of directories", (_, oldTags, newTags) => {
+        expect(
+            isModifiedItemOutdated(
+                createData(oldTags),
+                createData(newTags),
+                additionalDataProvider,
+            ),
+        ).toEqual({
+            isOutdated: true,
+            details: {
+                sequenceOutdated: false,
+                tagsOutdated: true,
+                additionalDataOutdated: false,
+            },
+        });
+    });
+
+    it.each([
+        ["changed", 1, 2],
+        ["added", undefined, 1],
+        ["removed", 1, undefined],
+    ])(
+        "reports a %s sequence of directories",
+        (_, oldSequence, newSequence) => {
+            expect(
+                isModifiedItemOutdated(
+                    createDataWithSequence(oldSequence),
+                    createDataWithSequence(newSequence),
+                    additionalDataProvider,
+                ),
+            ).toEqual({
+                isOutdated: true,
+                details: {
+                    sequenceOutdated: true,
+                    tagsOutdated: false,
+                    additionalDataOutdated: false,
+                },
+            });
+        },
+    );
+
+    it("reports outdated additional data according to the data provider", () => {
+        expect(
+            isModifiedItemOutdated<string>(
+                { ...createData(["a"]), additionalData: "old" },
+                { ...createData(["a"]), additionalData: "new" },
+                {
+                    ...additionalDataProvider,
+                    callback: () => "new",
+                    isAdditionalDataOutdated: (oldData, newData) =>
+                        oldData == "old" && newData == "new",
+                },
+            ),
+        ).toEqual({
+            isOutdated: true,
+            details: {
+                sequenceOutdated: false,
+                tagsOutdated: false,
+                additionalDataOutdated: true,
+            },
+        });
+    });
+
     it("does not report unchanged tags of directories", () => {
         expect(
             isModifiedItemOutdated(
@@ -151,6 +218,19 @@ describe("isModifiedItemOutdated", () => {
 
 function createData(tags: string[] | undefined) {
     return createDataWithSettingsFile(tags, "/collection/folder/folder.bru");
+}
+
+function createDataWithSequence(
+    sequence: number | undefined,
+): CollectionData<undefined> {
+    return {
+        item: new CollectionDirectory(
+            "/collection/folder",
+            "/collection/folder/folder.bru",
+            sequence,
+        ),
+        additionalData: undefined,
+    };
 }
 
 function createDataWithSettingsFile(

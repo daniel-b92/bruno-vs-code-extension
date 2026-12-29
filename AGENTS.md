@@ -24,6 +24,10 @@ When writing an implementation plan for a change whose result depends on the con
 - Derive the tests from the rows of that table.
 - If several features show the same result (e.g. hovers and completions), plan one shared function that determines it, instead of separate logic per feature.
 
+# Tests
+
+- Ask before running the full mutation tests (`npm run test-mutation`), since they take about an hour. To check single files, use `npx stryker run --mutate <path>` instead, and tell the user beforehand what the run covers.
+
 # Code reviews
 
 When reviewing a branch:
