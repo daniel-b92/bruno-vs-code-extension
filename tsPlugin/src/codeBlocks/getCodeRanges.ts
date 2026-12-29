@@ -27,6 +27,7 @@ export function getCodeRangesGetter(
 
 /**
  * The positions within the closing bracket of a code block and directly in front of it are included.
+ * For a block in a `.bru` file without a closing bracket, the end of the file is included instead.
  */
 export function isPositionWithinCode(
     info: ts.server.PluginCreateInfo,
@@ -70,9 +71,9 @@ export function getCodeRanges(
 
 function getCodeRangesForBruFile(fileContent: string): CodeRange[] {
     return getCodeBlockIndizesForBruFile(fileContent).map(
-        ({ startIndex, endIndex }) => ({
+        ({ startIndex, endIndex, hasClosingBracket }) => ({
             start: startIndex,
-            end: endIndex - 1, // index of the closing bracket
+            end: hasClosingBracket ? endIndex - 1 : endIndex,
         }),
     );
 }

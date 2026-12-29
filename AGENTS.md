@@ -13,6 +13,7 @@ The files below are step-by-step instructions for recurring tasks. If your tool 
 
 - Draft a GitHub issue: `.claude/skills/github-issue-description/SKILL.md`
 - Draft a pull request description: `.claude/skills/pr-description/SKILL.md`
+- Prepare the release of a new version of the extension: `.claude/skills/prepare-release/SKILL.md`
 - Compare the definitions of Bruno's scripting API, dynamic variables and CLI options with the latest Bruno release: `.claude/skills/sync-bruno-definitions/SKILL.md`
 
 # Planning
