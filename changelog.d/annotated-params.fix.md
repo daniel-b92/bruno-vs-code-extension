@@ -1,0 +1,1 @@
+- Keep annotations with their entries when syncing `params:query` and `params:path` with the URL in `.bru` files.
