@@ -5,6 +5,7 @@ import {
     getParsedFileData,
     Position,
     Range,
+    VariableScopeSectionKind,
 } from "@global_shared";
 import {
     minimalBrunoJson,
@@ -76,6 +77,80 @@ describe("additional collection data provider", () => {
     ])("reports the data as outdated, if %s changed", (_, oldData, newData) => {
         expect(isAdditionalDataOutdated(oldData, newData)).toBe(true);
     });
+
+    it("stores the section of a variable reference of a settings file", () => {
+        expect(
+            getData(
+                parseFolderSettingsWithVariableReference("script:pre-request"),
+            )?.variableReferences,
+        ).toEqual([
+            expect.objectContaining({
+                reference: expect.objectContaining({ variableName: "x" }),
+                sectionKind: VariableScopeSectionKind.PreRequestScript,
+                sectionName: "script:pre-request",
+            }),
+        ]);
+    });
+
+    it("reports the data as up to date, if the section of a variable reference didn't change", () => {
+        expect(
+            isAdditionalDataOutdated(
+                getData(
+                    parseFolderSettingsWithVariableReference(
+                        "script:pre-request",
+                    ),
+                ),
+                getData(
+                    parseFolderSettingsWithVariableReference(
+                        "script:pre-request",
+                    ),
+                ),
+            ),
+        ).toBe(false);
+    });
+
+    it("reports the data as outdated, if only the section of a variable reference changed", () => {
+        expect(
+            isAdditionalDataOutdated(
+                getData(
+                    parseFolderSettingsWithVariableReference(
+                        "script:pre-request",
+                    ),
+                ),
+                getData(
+                    parseFolderSettingsWithVariableReference(
+                        "script:post-response",
+                    ),
+                ),
+            ),
+        ).toBe(true);
+    });
+
+    it.each([
+        ["kind", { sectionKind: VariableScopeSectionKind.PostResponseScript }],
+        ["name", { sectionName: "script:post-response" }],
+    ] as [
+        string,
+        Partial<{
+            sectionKind: VariableScopeSectionKind;
+            sectionName: string;
+        }>,
+    ][])(
+        "reports the data as outdated, if only the section %s of a variable reference changed",
+        (_, sectionChange) => {
+            const oldData = getData(
+                parseFolderSettingsWithVariableReference("script:pre-request"),
+            );
+            const newData = oldData && {
+                ...oldData,
+                variableReferences: oldData.variableReferences.map(
+                    (reference) => ({ ...reference, ...sectionChange }),
+                ),
+            };
+
+            expect(isAdditionalDataOutdated(oldData, newData)).toBe(true);
+        },
+    );
 
     it("stores the auth of a settings file", () => {
         expect(getData(parseFolderSettings("bearer", "abc"))?.auth).toEqual(
@@ -184,6 +259,16 @@ function createData(tokenId?: string, line?: number): AdditionalCollectionData {
                   ]
                 : [],
     };
+}
+
+function parseFolderSettingsWithVariableReference(sectionName: string) {
+    return getParsedFileData(
+        `${sectionName} {
+  bru.setVar("x", 1);
+}
+`,
+        ...folderSettingsType(),
+    );
 }
 
 function parseFolderSettings(mode: string, token: string, prefix = "") {

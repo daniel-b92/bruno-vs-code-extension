@@ -107,6 +107,33 @@ describe("isModifiedItemOutdated", () => {
     });
 
     it.each([
+        ["a removed tag replaced with a duplicate", ["a", "b"], ["a", "a"]],
+        ["a duplicate replaced with a different tag", ["a", "a"], ["a", "b"]],
+        ["different duplicate counts", ["a", "a", "b"], ["a", "b", "b"]],
+    ])("reports outdated tags for %s", (_, oldTags, newTags) => {
+        const { isOutdated, details } = isModifiedItemOutdated(
+            createData(oldTags),
+            createData(newTags),
+            additionalDataProvider,
+        );
+
+        expect(isOutdated).toBe(true);
+        expect(details.tagsOutdated).toBe(true);
+        expect(details.sequenceOutdated).toBe(false);
+        expect(details.additionalDataOutdated).toBe(false);
+    });
+
+    it("does not report unchanged tags if they contain duplicates", () => {
+        expect(
+            isModifiedItemOutdated(
+                createData(["a", "a", "b"]),
+                createData(["a", "a", "b"]),
+                additionalDataProvider,
+            ).isOutdated,
+        ).toBe(false);
+    });
+
+    it.each([
         [undefined, undefined],
         ["/collection/folder/folder.bru", "/collection/folder/folder.bru"],
         ["c:\\work\\col\\collection.bru", "C:\\work\\col\\collection.bru"],
