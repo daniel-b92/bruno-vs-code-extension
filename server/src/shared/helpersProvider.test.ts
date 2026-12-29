@@ -108,6 +108,63 @@ describe("additional collection data provider", () => {
             ),
         ).toBe(true);
     });
+
+    it("reports the data as outdated, if only the section of a token config changed", () => {
+        const oldData = createData("a", 1);
+        const newData = oldData && {
+            ...oldData,
+            oAuth2TokenConfigs: oldData.oAuth2TokenConfigs.map((config) => ({
+                ...config,
+                sectionName: "auth",
+            })),
+        };
+
+        expect(isAdditionalDataOutdated(oldData, newData)).toBe(true);
+    });
+
+    it("reports the data as up to date, if the variable references didn't change", () => {
+        const code = `bru.getVar("x"); bru.setVar("y", 1);`;
+
+        expect(
+            isAdditionalDataOutdated(
+                getData(parseFolderSettingsWithScript(code)),
+                getData(parseFolderSettingsWithScript(code)),
+            ),
+        ).toBe(false);
+    });
+
+    // Apart from the added and removed references, only the described property of a reference differs.
+    it.each([
+        ["the name", `bru.getVar("x")`, `bru.getVar("y")`],
+        ["the range", `bru.getVar("x")`, ` bru.getVar("x")`],
+        ["the reference type", `bru.getVar("x")`, `bru.setVar("x")`],
+        ["the variable type", `   bru.getVar("x")`, `bru.getEnvVar("x")`],
+        [
+            "the name of one of several references",
+            `bru.getVar("x"); bru.getVar("y")`,
+            `bru.getVar("x"); bru.getVar("z")`,
+        ],
+        [
+            "an added reference",
+            `bru.getVar("x");`,
+            `bru.getVar("x"); bru.getVar("y")`,
+        ],
+        [
+            "a removed reference",
+            `bru.getVar("x"); bru.getVar("y")`,
+            `bru.getVar("x");`,
+        ],
+    ])(
+        "reports the data as outdated, if %s changed in a script",
+        (_, oldCode, newCode) => {
+            expect(
+                isAdditionalDataOutdated(
+                    getData(parseFolderSettingsWithScript(oldCode)),
+                    getData(parseFolderSettingsWithScript(newCode)),
+                ),
+            ).toBe(true);
+        },
+    );
 });
 
 function createData(tokenId?: string, line?: number): AdditionalCollectionData {
@@ -145,4 +202,14 @@ auth:${mode} {
 
 function folderSettingsType() {
     return [BrunoFileType.FolderSettingsFile, CollectionFormat.Bru] as const;
+}
+
+function parseFolderSettingsWithScript(code: string) {
+    return getParsedFileData(
+        `script:pre-request {
+  ${code}
+}
+`,
+        ...folderSettingsType(),
+    );
 }
