@@ -29,11 +29,31 @@ describe("isModifiedItemOutdated", () => {
         ).toBe(true);
     });
 
-    it("does not report unchanged tags of directories", () => {
+    it("reports reordered tags of directories", () => {
         expect(
             isModifiedItemOutdated(
                 createData(["a", "b"]),
                 createData(["b", "a"]),
+                additionalDataProvider,
+            ).details.tagsOutdated,
+        ).toBe(true);
+    });
+
+    it("reports a tag replaced by a duplicate of another tag", () => {
+        expect(
+            isModifiedItemOutdated(
+                createData(["a", "b"]),
+                createData(["a", "a"]),
+                additionalDataProvider,
+            ).details.tagsOutdated,
+        ).toBe(true);
+    });
+
+    it("does not report unchanged tags of directories", () => {
+        expect(
+            isModifiedItemOutdated(
+                createData(["a", "b"]),
+                createData(["a", "b"]),
                 additionalDataProvider,
             ).isOutdated,
         ).toBe(false);

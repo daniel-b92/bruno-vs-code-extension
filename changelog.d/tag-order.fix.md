@@ -1,0 +1,1 @@
+- Fix the collection explorer and test explorer keeping the old order after tags are reordered.

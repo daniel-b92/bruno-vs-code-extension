@@ -74,6 +74,6 @@ function areTagsUpToDate(
 
     return (
         newItemTags.length == oldItemTags.length &&
-        newItemTags.every((t) => oldItemTags.includes(t))
+        newItemTags.every((t, index) => oldItemTags[index] == t)
     );
 }
