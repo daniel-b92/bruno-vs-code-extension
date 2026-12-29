@@ -72,8 +72,22 @@ function areTagsUpToDate(
         return newItemTags === undefined && oldItemTags === undefined;
     }
 
-    return (
-        newItemTags.length == oldItemTags.length &&
-        newItemTags.every((t) => oldItemTags.includes(t))
-    );
+    if (newItemTags.length !== oldItemTags.length) {
+        return false;
+    }
+
+    const oldTagCounts = new Map<string, number>();
+    for (const tag of oldItemTags) {
+        oldTagCounts.set(tag, (oldTagCounts.get(tag) ?? 0) + 1);
+    }
+
+    for (const tag of newItemTags) {
+        const remaining = oldTagCounts.get(tag);
+        if (!remaining) {
+            return false;
+        }
+        oldTagCounts.set(tag, remaining - 1);
+    }
+
+    return true;
 }
