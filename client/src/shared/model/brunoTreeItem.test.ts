@@ -48,6 +48,20 @@ describe("BrunoTreeItem", () => {
         );
     });
 
+    it("lists the tags in the tooltip without commas", () => {
+        const item = new BrunoTreeItem(
+            "/collection/request.bru",
+            true,
+            false,
+            1,
+            ["a", "b"],
+        );
+
+        expect((item.tooltip as vscode.MarkdownString).value).toBe(
+            "request.bru (seq: 1)\n\ntags: \n- a\n- b",
+        );
+    });
+
     describe("label", () => {
         afterEach(() => {
             jest.restoreAllMocks();

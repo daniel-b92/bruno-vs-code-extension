@@ -13,6 +13,7 @@ The files below are step-by-step instructions for recurring tasks. If your tool 
 
 - Draft a GitHub issue: `.claude/skills/github-issue-description/SKILL.md`
 - Draft a pull request description: `.claude/skills/pr-description/SKILL.md`
+- Prepare the release of a new version of the extension: `.claude/skills/prepare-release/SKILL.md`
 - Compare the definitions of Bruno's scripting API, dynamic variables and CLI options with the latest Bruno release: `.claude/skills/sync-bruno-definitions/SKILL.md`
 
 # Planning
@@ -22,6 +23,10 @@ When writing an implementation plan for a change whose result depends on the con
 - Include a table of the expected behavior for all relevant combinations, e.g. where a variable is read (request, folder settings, collection settings, environment file, value of another variable) × where it is defined (incl. secret, disabled and duplicate definitions, and writes in scripts) × whether an environment is configured. Mark combinations that are out of scope explicitly.
 - Derive the tests from the rows of that table.
 - If several features show the same result (e.g. hovers and completions), plan one shared function that determines it, instead of separate logic per feature.
+
+# Tests
+
+- Ask before running the full mutation tests (`npm run test-mutation`), since they take about an hour. To check single files, use `npx stryker run --mutate <path>` instead, and tell the user beforehand what the run covers.
 
 # Code reviews
 

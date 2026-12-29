@@ -39,8 +39,9 @@ The tests of the Typescript plugin import its sources. `npm run test-ts-plugin-b
 
 ### End-to-end tests
 
-`npm run test-e2e` builds the extension, starts it in a real VS Code instance and runs the smoke tests in [e2e/src/](./e2e/src) on the workspace in [e2e/fixtures/workspace/](./e2e/fixtures/workspace). The settings of the test runner are defined in [vscode-test.config.mjs](./vscode-test.config.mjs).
+`npm run test-e2e` creates the production build of the extension (`npm run package`, like for publishing), starts it in a real VS Code instance and runs the smoke tests in [e2e/src/](./e2e/src) on the workspace in [e2e/fixtures/workspace/](./e2e/fixtures/workspace). The settings of the test runner are defined in [vscode-test.config.mjs](./vscode-test.config.mjs).
 
+- The tests run against the production build, since minifying the bundles can cause errors that don't occur in the development build. To debug a failing test with readable stack traces, temporarily replace `npm run package` with `npm run compile` in the `test-e2e` script.
 - The first run downloads the current stable release of VS Code into `.vscode-test/`.
 - VS Code needs a display. On Linux without one (e.g. on a server or in a sandbox), either run `npm run test-e2e-headless`, which starts VS Code without a window, or use `xvfb-run -a npm run test-e2e`, which provides a virtual display (the CI does this, since it is closer to a normal VS Code instance).
 
@@ -48,9 +49,21 @@ Unlike the Jest tests, which run outside of VS Code (`client` tests use a mock o
 
 VS Code has no API for reading the items of another extension's tree view or test controller. Therefore, `activate` returns [ExtensionTestApi](./client/src/testApi.ts), but only in `ExtensionMode.Test`.
 
+### Mutation tests
+
+`npm run test-mutation` runs [Stryker](https://stryker-mutator.io/) on [shared/fileParsing/](./shared/fileParsing): it makes small changes to the code (mutants) and checks whether the tests of the `shared` project fail. This takes about an hour. To test a single file, run `npx stryker run --mutate <path>`. The settings are defined in [stryker.config.json](./stryker.config.json).
+
+The `Mutation tests` workflow does this once a week for `main`, not for pull requests. It records each run with [mutrends](https://github.com/daniel-b92/mutrends) and uploads it as the artifact `mutrends-run`, which is deleted after 90 days. To see how the mutants develop over time, copy the files from these artifacts to `.mutrends/archive/` in a clone of this repository, run `git fetch` and then `mutrends rebuild`.
+
 ## Conventions
 
 The conventions for changes (changelog entries, tests, type checking, supporting both collection formats, formatting and generated syntax grammars) are described in [CONVENTIONS.md](./CONVENTIONS.md).
+
+## Keeping your branch up to date
+
+You don't need to update your branch every time `main` changes, even if GitHub shows that it is out of date. The maintainer does this right before merging. Please only update it yourself if there are merge conflicts.
+
+For this to work, keep the option "Allow edits by maintainers" enabled in your pull request.
 
 ## Security checks
 

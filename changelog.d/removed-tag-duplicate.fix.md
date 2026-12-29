@@ -1,0 +1,1 @@
+- Fix an issue that caused outdated tags in the collection explorer and test explorer if a tag was replaced with a duplicate of another tag.
