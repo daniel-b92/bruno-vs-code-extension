@@ -27,6 +27,7 @@ export function getCodeRangesGetter(
 
 /**
  * The positions within the closing bracket of a code block and directly in front of it are included.
+ * For a block in a `.bru` file without a closing bracket, the end of the file is included instead.
  */
 export function isPositionWithinCode(
     info: ts.server.PluginCreateInfo,

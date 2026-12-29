@@ -580,6 +580,21 @@ script:pre-request {
         ]);
     });
 
+    it("shows a warning for redeclaring `bru` at the end of an unclosed code block", () => {
+        const content = "script:pre-request {\n  const bru";
+        const languageService = createLanguageServiceWithPlugin({
+            ...collectionFiles,
+            [requestFile]: content,
+        });
+
+        expect(
+            getDiagnosticTexts(languageService, requestFile, content),
+        ).toContainEqual({
+            code: redeclaredRuntimeObjectDiagnosticCode,
+            text: "bru",
+        });
+    });
+
     it("only shows a warning for redeclaring `bru` in a code block of a gRPC request", () => {
         const content = `meta {
   name: request
