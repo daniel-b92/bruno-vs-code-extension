@@ -207,7 +207,7 @@ function getDiagnosticForMissingPathParamsBlock(
         message: `Missing a '${
             RequestFileBlockName.PathParams
         }' block with the following keys: ${JSON.stringify(
-            expectedPathParams.map((value) => value.substring(2)),
+            expectedPathParams,
             null,
             2,
         )}.`,

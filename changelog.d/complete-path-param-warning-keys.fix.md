@@ -1,0 +1,1 @@
+- Fix the missing `params:path` warning so it shows complete path parameter keys.
