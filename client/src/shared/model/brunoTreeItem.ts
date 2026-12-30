@@ -1,6 +1,7 @@
 import { getConfiguredEnvironmentName } from "@global_shared";
 import { basename } from "path";
 import * as vscode from "vscode";
+import { escapeMarkdown } from "../markdown";
 
 export class BrunoTreeItem extends vscode.TreeItem {
     constructor(
@@ -11,8 +12,9 @@ export class BrunoTreeItem extends vscode.TreeItem {
         private tags?: string[],
         icon?: vscode.ThemeIcon,
     ) {
+        const label = basename(path);
         super(
-            basename(path),
+            label,
             isFile
                 ? vscode.TreeItemCollapsibleState.None
                 : vscode.TreeItemCollapsibleState.Collapsed,
@@ -23,7 +25,7 @@ export class BrunoTreeItem extends vscode.TreeItem {
         this.iconPath =
             icon ?? (isFile ? vscode.ThemeIcon.File : vscode.ThemeIcon.Folder);
 
-        this.tooltip = this.getTooltip();
+        this.tooltip = this.getTooltip(label);
         this.description = this.getDescription();
         this.contextValue = isFile
             ? "file"
@@ -103,17 +105,17 @@ export class BrunoTreeItem extends vscode.TreeItem {
             : [forSequence, forTags].filter((v) => v != undefined)[0];
     }
 
-    private getTooltip() {
+    private getTooltip(label: string) {
         const lineBreak = "\n";
 
         if (this.isCollectionRoot) {
             const environmentName = this.getConfiguredEnvironmentName();
 
             return new vscode.MarkdownString(
-                `Collection root '${basename(this.path)}'`.concat(
+                `Collection root '${escapeMarkdown(label)}'`.concat(
                     lineBreak,
                     environmentName
-                        ? `- Selected environment: '${environmentName}'`
+                        ? `- Selected environment: '${escapeMarkdown(environmentName)}'`
                         : "- No environment selected",
                 ),
             );
@@ -121,13 +123,13 @@ export class BrunoTreeItem extends vscode.TreeItem {
 
         return this.sequence !== undefined
             ? new vscode.MarkdownString(
-                  `${this.label} (seq: ${this.sequence})`.concat(
+                  `${escapeMarkdown(label)} (seq: ${this.sequence})`.concat(
                       this.tags && this.tags.length > 0
-                          ? `${lineBreak}${lineBreak}tags: ${this.tags.map((t) => `${lineBreak}- ${t}`).join("")}`
+                          ? `${lineBreak}${lineBreak}tags: ${this.tags.map((t) => `${lineBreak}- ${escapeMarkdown(t)}`).join("")}`
                           : "",
                   ),
               )
-            : this.label?.toString();
+            : label;
     }
 
     private getConfiguredEnvironmentName() {
