@@ -1,0 +1,1 @@
+- Fix the collection explorer showing `tags: ()` for empty tag lists and leaving the tags out of the tooltip of items without a sequence.
