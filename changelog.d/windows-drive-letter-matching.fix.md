@@ -1,1 +1,1 @@
-- Fix Windows drive letter mismatches when closing tabs for deleted items, counting tag usages, revealing the active request and preserving unsaved changes during renames.
+- Fix Windows drive letter mismatches when closing tabs for deleted items, counting tag usages and revealing the active request. Use the working copy for `bru.runRequest` updates during renames, even with a Git diff open.

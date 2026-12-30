@@ -323,8 +323,8 @@ async function saveEditedFiles(
 
 /** Prefers the content of open documents, since their ranges have to match the (possibly unsaved) buffer. */
 async function getCurrentFileContent(path: string) {
-    const openDocument = workspace.textDocuments.find(({ uri }) =>
-        isSameFilePath(uri.fsPath, path),
+    const openDocument = workspace.textDocuments.find(
+        ({ uri }) => uri.scheme == "file" && isSameFilePath(uri.fsPath, path),
     );
 
     return openDocument ? openDocument.getText() : await getFileContent(path);
