@@ -255,6 +255,35 @@ runtime:
         );
     });
 
+    it.each([
+        ["a path param", "path", ""],
+        ["a disabled query param", "query", "      disabled: true\n"],
+    ])(
+        "should still warn about a query mismatch if %s has a value that is not a string",
+        (_, type, disabled) => {
+            const diagnostics = getDiagnostics(`${infoSection}
+http:
+  method: GET
+  url: /api/:id?a=2
+  params:
+    - name: id
+      value: 5
+      type: ${type}
+${disabled}    - name: a
+      value: "1"
+      type: query
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+`);
+
+            expect(diagnostics.map(({ message }) => message)).toContainEqual(
+                expect.stringContaining("do not match query params"),
+            );
+        },
+    );
+
     it("should warn if no response validation is defined", () => {
         const diagnostics = getDiagnostics(`${infoSection}
 http:

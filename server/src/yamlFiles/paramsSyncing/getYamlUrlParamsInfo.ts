@@ -23,6 +23,8 @@ export interface YamlUrlParamsInfo {
     allEntries: ParsedHttpParam[];
     enabledQueryParams: ParamWithName[];
     enabledPathParams: ParamWithName[];
+    /** If `true`, the query params must not be synced or compared with the URL. */
+    hasInvalidQueryValue: boolean;
 }
 
 /**
@@ -47,15 +49,14 @@ export function getYamlUrlParamsInfo(
     }
 
     const allEntries = sortByPosition(
-        getAllEntries(params),
+        [...(params?.value.enabled ?? []), ...(params?.value.disabled ?? [])],
         ({ valueRange }) => valueRange,
     );
 
     if (
         allEntries.some(
             ({ properties: { name, type } }) => name === undefined || !type,
-        ) ||
-        hasEntryWithInvalidValue(params)
+        )
     ) {
         return undefined;
     }
@@ -75,15 +76,17 @@ export function getYamlUrlParamsInfo(
             enabledEntries,
             HttpParamType.Path,
         ),
+        hasInvalidQueryValue: hasEnabledQueryParamWithInvalidValue(params),
     };
 }
 
-/** Whether any entry of `params` (enabled or disabled) has no value or one that is not a string. An empty value is valid. */
-export function hasEntryWithInvalidValue(
+/** Whether any enabled query param has no value or one that is not a string. An empty value is valid. */
+export function hasEnabledQueryParamWithInvalidValue(
     params: ParsedHttpSection["properties"]["params"],
 ) {
-    return getAllEntries(params).some(
-        ({ properties: { value } }) => value === undefined,
+    return (params?.value.enabled ?? []).some(
+        ({ properties: { type, value } }) =>
+            type?.value == HttpParamType.Query && value === undefined,
     );
 }
 
@@ -109,13 +112,6 @@ export function getExpectedUrlQueryParams(queryParams: ParamWithName[]) {
     return new URLSearchParams(
         queryParams.map(({ name, value }) => `${name}=${value}`).join("&"),
     );
-}
-
-function getAllEntries(params: ParsedHttpSection["properties"]["params"]) {
-    return [
-        ...(params?.value.enabled ?? []),
-        ...(params?.value.disabled ?? []),
-    ];
 }
 
 function sortByPosition<T>(
