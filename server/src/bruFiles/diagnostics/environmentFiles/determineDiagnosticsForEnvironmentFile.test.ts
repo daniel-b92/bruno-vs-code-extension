@@ -370,3 +370,74 @@ vars {
         expect(diagnostics).toEqual([]);
     });
 });
+
+describe("multiline type annotations in environment files", () => {
+    it.each([
+        ["object", '{\n      "a": 1\n    }'],
+        ["number", "12"],
+        ["boolean", "true"],
+        ["boolean", "false"],
+    ])("accepts a multiline @%s value: %s", (type, value) => {
+        const documentText = `vars {
+  @${type}
+  value: '''
+    ${value}
+  '''
+}`;
+
+        expect(
+            determineDiagnosticsForEnvironmentFile(
+                "/tmp/collection/environments/dev.bru",
+                documentText,
+            ),
+        ).toEqual([]);
+    });
+
+    it.each([
+        ["object", "abc"],
+        ["number", "abc"],
+        ["boolean", "yes"],
+    ])("reports an invalid multiline @%s value: %s", (type, value) => {
+        const documentText = `vars {
+  @${type}
+  value: '''
+    ${value}
+  '''
+}`;
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/dev.bru",
+            documentText,
+        );
+
+        expect(diagnostics).toHaveLength(1);
+        expect(diagnostics[0]).toMatchObject({
+            code: NonBlockSpecificDiagnosticCode.TypeAnnotationNotMatchingValueInDictionaryBlock,
+            message: `Is not a valid ${type}`,
+            range: {
+                start: { line: 2, character: 9 },
+                end: { line: 4, character: 5 },
+            },
+        });
+    });
+
+    it.each(["object", "number", "boolean"])(
+        "only reports the missing closing quotes for an unfinished @%s value",
+        (type) => {
+            const documentText = `vars {
+  @${type}
+  value: '''
+    abc
+}`;
+            const diagnostics = determineDiagnosticsForEnvironmentFile(
+                "/tmp/collection/environments/dev.bru",
+                documentText,
+            );
+
+            expect(diagnostics).toHaveLength(1);
+            expect(diagnostics[0]).toMatchObject({
+                code: NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
+                message: "Missing closing quotes ''' for multiline string.",
+            });
+        },
+    );
+});
