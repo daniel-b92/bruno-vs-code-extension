@@ -138,7 +138,7 @@ function getMessage(
 
     const firstLineContent = getLineContentForChunks(
         allTextOutsideOfBlocks,
-        firstInvalidRange.start.line,
+        firstInvalidRange.start,
     );
 
     const firstLineContainsBlockStart =
@@ -168,14 +168,14 @@ function getMessage(
 
 function getLineContentForChunks(
     chunks: TextOutsideOfBlocks[],
-    lineNumber: number,
+    position: Position,
 ): string | undefined {
     const containingChunk = chunks.find(
         ({ range }) =>
-            range.start.line <= lineNumber && lineNumber <= range.end.line,
+            !position.isBefore(range.start) && position.isBefore(range.end),
     );
 
     return containingChunk?.text.split(/\r\n|\n/)[
-        lineNumber - containingChunk.range.start.line
+        position.line - containingChunk.range.start.line
     ];
 }

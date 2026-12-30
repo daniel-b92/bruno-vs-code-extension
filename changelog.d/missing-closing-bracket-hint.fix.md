@@ -1,0 +1,1 @@
+- Fix missing closing-bracket hints for unclosed blocks that follow another block in `.bru` files.
