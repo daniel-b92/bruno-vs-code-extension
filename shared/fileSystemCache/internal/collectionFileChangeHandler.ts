@@ -213,9 +213,11 @@ export class CollectionFileChangeHandler<T> {
 
         if (
             collectionData.item.getItemType() ==
-            BrunoFileType.FolderSettingsFile
+                BrunoFileType.FolderSettingsFile ||
+            collectionData.item.getItemType() ==
+                BrunoFileType.CollectionSettingsFile
         ) {
-            // The folder settings file can be added to an already registered folder without a preceding event for the folder itself.
+            // The settings file can be added to an already registered folder without a preceding event for the folder itself.
             const parentFolderData = registeredCollection.getStoredDataForPath(
                 dirname(itemPath),
             );
@@ -245,7 +247,8 @@ export class CollectionFileChangeHandler<T> {
         const { item } = data;
         if (
             item.isFile() &&
-            item.getItemType() == BrunoFileType.FolderSettingsFile
+            (item.getItemType() == BrunoFileType.FolderSettingsFile ||
+                item.getItemType() == BrunoFileType.CollectionSettingsFile)
         ) {
             const parentFolderData =
                 registeredCollectionForItem.getStoredDataForPath(

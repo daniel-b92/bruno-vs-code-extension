@@ -1,0 +1,1 @@
+- Fix an issue that caused outdated collection settings (e.g. variables in hovers) if `collection.bru` was created or deleted while the extension was running.
