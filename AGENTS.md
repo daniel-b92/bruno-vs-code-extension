@@ -37,6 +37,7 @@ When reviewing a branch:
 - Label each finding as "new on this branch", "caused by an earlier fix on this branch" or "already there before this branch" (compare with the merge base with `origin/main`).
 - Say clearly whether anything should block the merge. Only reproduced bugs that were introduced on the branch and that users would realistically run into should. Finding nothing is a valid result, so don't add minor findings to reach a certain number.
 - Recommend a decision for every finding: fix, reject or create an issue. Recommend an issue for behavior that existed before the branch or that the plan or issue declares out of scope.
+- Before recommending an issue for a finding, compare it with the titles of the open issues and pull requests (`gh issue list`, `gh pr list`), and read likely matches. If it is already covered, name the number instead of recommending a new issue.
 - If the branch was already reviewed completely, suggest reviewing only the changes since then instead of the whole branch again.
 
 When fixing review findings:

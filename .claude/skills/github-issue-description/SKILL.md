@@ -32,6 +32,25 @@ Decide which kind of issue it is:
 
 If the request is already implemented, or a reported bug turns out to be intended behavior, ask the user how to proceed instead of drafting an issue. Ask as described in "How to ask" below, and offer the gaps you found (or an enhancement issue) as options. Skip steps 2 to 5 until the user has answered.
 
+#### Check for existing and related issues
+
+Do this for every issue, before asking questions or drafting. With several issues, fetch the lists once and compare all of them, also with each other.
+
+1. Fetch the open issues and pull requests:
+    - `gh issue list --state open --limit 500 --json number,title,labels`
+    - `gh pr list --state open --limit 100 --json number,title,body,files`
+2. Search the closed issues and merged pull requests for the main terms (`gh issue list --state closed --search "<terms>"`, `gh pr list --state merged --search "<terms>"`), since the local branch may be behind `main`. Also check `issue-drafts/` for drafts that were not created yet.
+3. Read the candidates completely (`gh issue view <number> --comments`, `gh pr diff <number>`) before drawing a conclusion. Compare the cause and the affected code, not only the wording: the same cause can be reported with a different symptom, or for the other collection format.
+
+Then classify each match:
+
+- **Duplicate** (same cause, or solved by the same fix): don't draft an issue. Name the existing issue and any pull request for it. If the new findings add something, offer a short comment for the existing issue instead.
+- **Partly covered**: ask the user whether to extend the existing issue or to draft one for the rest.
+- **Should be done first** (the fix builds on it, or would have to be redone after it): draft the issue and name the prerequisite in the body, as described for split issues in step 4, but with its number.
+- **Touches the same code** (same functions, or the same file in an open pull request), but independent: draft the issue and mention the number only if it helps the implementer. Sharing a large file alone is not worth mentioning.
+
+Before the drafts, show the matches in a short table (issue, match, type, consequence), or say in one line that nothing related was found. If GitHub can't be reached, say that the check was not done instead of skipping it silently.
+
 ### 2. Clarify decisions with the user
 
 Before drafting, list the decisions the issue would otherwise make on the user's behalf, and ask the user about them. Don't decide these yourself, even when one option looks obvious. The user often has a picture of the result that differs from yours, and a draft built on a wrong decision has to be rewritten.
@@ -134,7 +153,7 @@ Show the title and the body in two separate code blocks, so each can be copied w
 - The title in a plain code block (one line).
 - The body in a code block fenced with four backticks (` ````markdown `), because the body itself may contain code blocks with three backticks, which would otherwise end the outer block early. This is about your chat reply; don't save the issue body to a file (a formatter may rewrite the fences there).
 
-After the code blocks, add one line saying which template to choose under "New issue" on GitHub ("Bug report", "Feature or enhancement" or "Technical task"), since the template sets the labels, and that the prefilled body should be replaced with the copied one. Add a second line with your recommendation on the labels for new contributors (see below). Apart from that, a possible short note on a reframed premise before the blocks (see step 1) and the additions described below for split issues and revisions, don't add commentary between or inside the blocks: anything inside them ends up in the issue.
+After the code blocks, add one line saying which template to choose under "New issue" on GitHub ("Bug report", "Feature or enhancement" or "Technical task"), since the template sets the labels, and that the prefilled body should be replaced with the copied one. Add a second line with your recommendation on the labels for new contributors (see below). Apart from that, a possible short note on a reframed premise and the result of the check for related issues before the blocks (see step 1), and the additions described below for split issues and revisions, don't add commentary between or inside the blocks: anything inside them ends up in the issue.
 
 #### Recommending a label for new contributors
 
