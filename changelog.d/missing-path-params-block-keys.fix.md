@@ -1,0 +1,1 @@
+- Show the full keys in the warning about a missing `params:path` block.
