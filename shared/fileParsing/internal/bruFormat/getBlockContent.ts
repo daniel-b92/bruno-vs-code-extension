@@ -12,6 +12,7 @@ import {
     doesDictionaryBlockSupportDescriptions,
     doesDictionaryBlockSupportMultilineValues,
     doesDictionaryBlockSupportTypeAnnotations,
+    doesDictionaryBlockSupportQuotedKeys,
 } from "../../..";
 import { getBrunoVariableReferencesInNonCodeBlock } from "../variables/getBrunoVariableReferencesInNonCodeBlock";
 import { getExpressionRangesOfBlock } from "../variables/getExpressionRangesOfBlock";
@@ -77,6 +78,8 @@ export function getBlockContent(
                         doesDictionaryBlockSupportMultilineValues(blockName),
                     supportsTypeAnnotations:
                         doesDictionaryBlockSupportTypeAnnotations(blockName),
+                    supportsQuotedKeys:
+                        doesDictionaryBlockSupportQuotedKeys(blockName),
                 },
             );
             if (

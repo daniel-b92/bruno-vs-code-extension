@@ -174,6 +174,49 @@ describe("handleCodeActionRequest", () => {
             );
         });
 
+        it("updates the URL without quotes and the block with quotes for quoted query param names", () => {
+            const content = getRequestFile(
+                "https://example.com?filter:name=x&b=2",
+                'params:query {\n  "filter:name": x\n  c: 3\n}',
+            );
+
+            const actions = getActions(
+                content,
+                NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+            );
+
+            expect(applyAction(content, actions[0])).toEqual(
+                getRequestFile(
+                    "https://example.com?filter:name=x&c=3",
+                    'params:query {\n  "filter:name": x\n  c: 3\n}',
+                ),
+            );
+            expect(applyAction(content, actions[1])).toEqual(
+                getRequestFile(
+                    "https://example.com?filter:name=x&b=2",
+                    'params:query {\n  "filter:name": x\n  b: 2\n}',
+                ),
+            );
+        });
+
+        it("quotes query param names that need quotes when adding the missing block", () => {
+            const content = getRequestFile(
+                "https://example.com?filter:name=x&a b=1&{{name}}=2",
+            );
+
+            const [, updateBlock] = getActions(
+                content,
+                NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+            );
+
+            expect(applyAction(content, updateBlock)).toEqual(
+                getRequestFile(
+                    "https://example.com?filter:name=x&a b=1&{{name}}=2",
+                    'params:query {\n  "filter:name": x\n  "a b": 1\n  "{{name}}": 2\n}',
+                ),
+            );
+        });
+
         it("offers no fixes if the query params block is not a valid dictionary block", () => {
             const content = getRequestFile(
                 "https://example.com?a=1",

@@ -62,6 +62,37 @@ describe("diagnostics for query params blocks in request files", () => {
         );
     });
 
+    it("does not warn if a quoted query param name in the block matches the URL", () => {
+        const codes = getDiagnosticCodes(
+            "https://example.com?filter:name=x",
+            'params:query {\n  "filter:name": x\n  ~"a b": 1\n}',
+        );
+
+        expect(codes).not.toContain(
+            NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+        );
+        expect(codes).not.toContain(
+            NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
+    it("lists names that need quotes in quotes in the message for a missing block", () => {
+        const diagnostics = getDiagnostics(
+            "https://example.com?filter:name=x&a b=1",
+        );
+        const missingBlockDiagnostic = diagnostics.find(
+            ({ code }) =>
+                code == NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+        );
+
+        expect(missingBlockDiagnostic?.message).toContain(
+            String.raw`"\"filter:name\": x"`,
+        );
+        expect(missingBlockDiagnostic?.message).toContain(
+            String.raw`"\"a b\": 1"`,
+        );
+    });
+
     it("still reports a mismatch between the URL and a valid block", () => {
         const codes = getDiagnosticCodes(
             "https://example.com?key=abc",
@@ -75,6 +106,10 @@ describe("diagnostics for query params blocks in request files", () => {
 });
 
 function getDiagnosticCodes(url: string, additionalBlock?: string) {
+    return getDiagnostics(url, additionalBlock).map(({ code }) => code);
+}
+
+function getDiagnostics(url: string, additionalBlock?: string) {
     const content = [
         "meta {\n  name: request\n  type: http\n  seq: 1\n}",
         `get {\n  url: ${url}\n  body: none\n  auth: none\n}`,
@@ -91,5 +126,5 @@ function getDiagnosticCodes(url: string, additionalBlock?: string) {
             CollectionFormat.Bru,
         ),
         new RelatedFilesDiagnosticsHelper(),
-    ).map(({ code }) => code);
+    );
 }

@@ -34,6 +34,7 @@ describe("parseDictionaryBlock", () => {
                     supportsDescriptions: true,
                     supportsMultiLineValues: true,
                     supportsTypeAnnotations: true,
+                    supportsQuotedKeys: false,
                 },
             );
 
@@ -51,6 +52,91 @@ describe("parseDictionaryBlock", () => {
             ]);
         },
     );
+
+    it.each([
+        ['  "filter:name": x', "filter:name", '"filter:name"', 2, false, "x"],
+        ['  ~"filter:name": x', "filter:name", '"filter:name"', 3, true, "x"],
+        ['  "{{name}}": 1', "{{name}}", '"{{name}}"', 2, false, "1"],
+        ['  "a b": 1', "a b", '"a b"', 2, false, "1"],
+        ['  "a\\"b": 1', 'a"b', '"a\\"b"', 2, false, "1"],
+        ['  "a:b": x:y', "a:b", '"a:b"', 2, false, "x:y"],
+        ["  plain: 1", "plain", "plain", 2, false, "1"],
+    ])(
+        "parses the quoted key in %p if the block supports quoted keys",
+        (line, key, writtenKey, keyStart, disabled, value) => {
+            const docHelper = new TextDocumentHelper(`block {\n${line}\n}`);
+            const result = parseDictionaryBlock(
+                { docHelper, firstContentLine: 1, lastContentLine: 1 },
+                {
+                    supportsDescriptions: true,
+                    supportsMultiLineValues: true,
+                    supportsTypeAnnotations: true,
+                    supportsQuotedKeys: true,
+                },
+            );
+
+            const valueStart = keyStart + writtenKey.length + 2;
+            expect(result?.content).toEqual([
+                {
+                    disabled,
+                    key,
+                    keyRange: getRangeForKey(1, writtenKey, keyStart),
+                    value,
+                    valueRange: new Range(
+                        new Position(1, valueStart),
+                        new Position(1, valueStart + value.length),
+                    ),
+                },
+            ]);
+        },
+    );
+
+    it("parses a quoted key with a multiline value if the block supports quoted keys", () => {
+        const blockContent = `block {
+  "a:b": '''
+    value
+  '''
+}`;
+        const docHelper = new TextDocumentHelper(blockContent);
+        const result = parseDictionaryBlock(
+            { docHelper, firstContentLine: 1, lastContentLine: 3 },
+            {
+                supportsDescriptions: true,
+                supportsMultiLineValues: true,
+                supportsTypeAnnotations: true,
+                supportsQuotedKeys: true,
+            },
+        );
+
+        expect(result?.content).toHaveLength(1);
+        expect(result?.content[0]).toMatchObject({
+            disabled: false,
+            key: "a:b",
+            keyRange: getRangeForKey(1, '"a:b"', 2),
+            value: "'''\n    value\n  '''",
+        });
+    });
+
+    it("does not treat quotes as part of the key syntax if the block does not support quoted keys", () => {
+        const docHelper = new TextDocumentHelper(
+            'block {\n  "filter:name": x\n}',
+        );
+        const result = parseDictionaryBlock(
+            { docHelper, firstContentLine: 1, lastContentLine: 1 },
+            {
+                supportsDescriptions: true,
+                supportsMultiLineValues: true,
+                supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
+            },
+        );
+
+        expect(result?.content[0]).toMatchObject({
+            disabled: false,
+            key: '"filter',
+            value: 'name": x',
+        });
+    });
 
     it("parses a dictionary block with a simple field, that has a description and a type annotation and one without", () => {
         const blockContent = `block {
@@ -70,6 +156,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -125,6 +212,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -185,6 +273,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -232,6 +321,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -276,6 +366,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -340,6 +431,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -396,6 +488,7 @@ describe("parseDictionaryBlock", () => {
                     supportsDescriptions: true,
                     supportsMultiLineValues: true,
                     supportsTypeAnnotations: true,
+                    supportsQuotedKeys: false,
                 },
             );
 
@@ -438,6 +531,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -472,6 +566,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: false,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -495,6 +590,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -540,6 +636,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -569,6 +666,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: true,
                 supportsMultiLineValues: true,
                 supportsTypeAnnotations: true,
+                supportsQuotedKeys: false,
             },
         );
 
@@ -604,6 +702,7 @@ describe("parseDictionaryBlock", () => {
                 supportsDescriptions: false,
                 supportsMultiLineValues: false,
                 supportsTypeAnnotations: false,
+                supportsQuotedKeys: false,
             },
         );
 

@@ -1,0 +1,1 @@
+- Fix handling of query param names that Bruno writes in quotes in `params:query` blocks of `.bru` files (e.g. `"filter:name": x`), which caused false diagnostics and could break the URL or the block when saving.
