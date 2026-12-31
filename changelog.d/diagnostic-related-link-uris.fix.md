@@ -1,0 +1,1 @@
+- Fix related links of some diagnostics in `.bru` files to use file URIs instead of raw file paths.
