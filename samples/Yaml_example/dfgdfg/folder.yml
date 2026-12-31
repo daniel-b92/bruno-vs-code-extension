@@ -1,7 +1,7 @@
 info:
-  name: dfgdfg
-  type: folder
-  seq: 2
+    name: dfgdfg
+    type: folder
+    seq: 2
 
 request:
-  auth: inherit
+    auth: inherit

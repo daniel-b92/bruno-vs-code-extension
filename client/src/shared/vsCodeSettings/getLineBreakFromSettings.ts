@@ -5,9 +5,10 @@ import { workspace } from "vscode";
 export function getLineBreakFromSettings() {
     const workspaceSetting = workspace
         .getConfiguration()
-        .get<
-            LineBreakType.Lf | LineBreakType.Crlf | "auto"
-        >("files.eol", getFallbackLineBreakDependingOnOs());
+        .get<LineBreakType.Lf | LineBreakType.Crlf | "auto">(
+            "files.eol",
+            getFallbackLineBreakDependingOnOs(),
+        );
 
     return workspaceSetting != "auto"
         ? workspaceSetting

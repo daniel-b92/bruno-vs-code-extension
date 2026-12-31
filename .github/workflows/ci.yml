@@ -18,6 +18,8 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
+                  # The formatting check needs the history to determine the changed files.
+                  fetch-depth: 0
 
             - name: Set up Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -53,6 +55,12 @@ jobs:
 
             - name: Check changelog entries
               run: npm run check-changelog
+
+            # For pull requests, the checked out commit is the merge commit, whose first parent is the base branch.
+            - name: Check formatting of changed files
+              env:
+                  BASE_COMMIT: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+              run: npm run check-formatting -- "$BASE_COMMIT"
 
     # The other checks of `build-and-test` don't depend on the platform, so only the tests run on Windows.
     test-windows:
