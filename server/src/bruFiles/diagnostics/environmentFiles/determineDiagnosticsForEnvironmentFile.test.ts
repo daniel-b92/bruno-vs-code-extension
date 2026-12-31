@@ -111,7 +111,22 @@ describe("determineDiagnosticsForEnvironmentFile", () => {
         },
     );
 
-    it("still returns diagnostics for multiline descriptions with text beside the opening or closing quotes", () => {
+    it("does not return quote-line diagnostics for multiline descriptions with text beside the opening or closing quotes", () => {
+        const documentText = `vars {
+  @description('''opening
+    text
+  closing ''')
+  first: 1
+}`;
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/dev.bru",
+            documentText,
+        );
+
+        expect(diagnostics).toEqual([]);
+    });
+
+    it("still returns a diagnostic for invalid text after closing quotes in a multiline description", () => {
         const documentText = `vars {
   @description('''opening
     text
@@ -124,12 +139,28 @@ describe("determineDiagnosticsForEnvironmentFile", () => {
         );
 
         expect(diagnostics.map(({ code }) => code)).toEqual([
-            NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
-            NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
             NonBlockSpecificDiagnosticCode.InvalidStructureForMultilineDescriptionInDictionaryBlock,
         ]);
+        expect(diagnostics.map(({ range }) => range.start.line)).toEqual([3]);
+    });
+
+    it("still returns diagnostics for multiline values with text beside the opening or closing quotes", () => {
+        const documentText = `vars {
+  first: '''opening
+    text
+  closing '''
+}`;
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/dev.bru",
+            documentText,
+        );
+
+        expect(diagnostics.map(({ code }) => code)).toEqual([
+            NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
+            NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
+        ]);
         expect(diagnostics.map(({ range }) => range.start.line)).toEqual([
-            1, 3, 3,
+            1, 3,
         ]);
     });
 
