@@ -545,6 +545,40 @@ describe("Bru syntax highlighting", () => {
             expect(scopes).not.toContain(operatorScope);
         });
     });
+
+    describe("top-level simple fields", () => {
+        it.each([
+            ["extends", "Base"],
+            ["color", "#CE4F3B"],
+        ])(
+            "highlights top-level '%s' field and its value",
+            async (field, value) => {
+                const lines = [
+                    "vars {",
+                    "  host: localhost",
+                    "}",
+                    `${field}: ${value}`,
+                ];
+
+                expect(await getScopesOfToken(lines, 3, field)).toContain(
+                    "keyword.bru",
+                );
+                expect(await getScopesOfToken(lines, 3, value)).toContain(
+                    "string.bru",
+                );
+            },
+        );
+
+        it("does not highlight unknown top-level fields such as 'colors'", async () => {
+            const scopes = await getScopesOfToken(
+                ["colors: #CE4F3B"],
+                0,
+                "colors: #CE4F3B",
+            );
+
+            expect(scopes).not.toContain("keyword.bru");
+        });
+    });
 });
 
 async function getTokensOfLine(lines: string[], lineIndex: number) {

@@ -400,4 +400,33 @@ vars {
 
         expect(diagnostics).toEqual([]);
     });
+
+    it.each([
+        "color: #CE4F3B\n\nvars {\n  baseUrl: https://example.com\n}",
+        "vars {\n  baseUrl: https://example.com\n}\ncolor: #CE4F3B",
+    ])(
+        "returns no diagnostics for a top-level 'color' field",
+        (documentText) => {
+            const diagnostics = determineDiagnosticsForEnvironmentFile(
+                "/tmp/collection/environments/dev.bru",
+                documentText,
+            );
+
+            expect(diagnostics).toEqual([]);
+        },
+    );
+
+    it("still reports unknown text outside of blocks such as 'colors'", () => {
+        const documentText = `vars {\n  baseUrl: https://example.com\n}\ncolors: #CE4F3B`;
+
+        const diagnostics = determineDiagnosticsForEnvironmentFile(
+            "/tmp/collection/environments/invalid.bru",
+            documentText,
+        );
+
+        expect(diagnostics).toHaveLength(1);
+        expect(diagnostics[0].code).toEqual(
+            NonBlockSpecificDiagnosticCode.TextOutsideOfBlocks,
+        );
+    });
 });
