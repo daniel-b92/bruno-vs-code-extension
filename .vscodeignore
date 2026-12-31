@@ -45,5 +45,6 @@ issue-drafts/
 .github/
 .code-metrics/
 .gitignore
+.prettierignore
 .idea
 .mcp.json
