@@ -51,7 +51,7 @@ Use `npm run check-types`, not `tsc -p <project>` or `tsc --noEmit` for `client`
 
 Format the files you changed with `npx prettier --write <files>`. Don't reformat files that your change doesn't touch.
 
-`npm run check-formatting` checks that all files that differ from `origin/main` are formatted. The CI runs it as well.
+`npm run check-formatting` checks that all files in the repository are formatted, except for the ones in `.prettierignore` (e.g. the sample collections). The CI runs it as well.
 
 ## Syntax highlighting
 

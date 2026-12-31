@@ -1,15 +1,15 @@
 info:
-    name: graphql
-    type: graphql
-    seq: 1
+  name: graphql
+  type: graphql
+  seq: 1
 
 graphql:
-    method: GET
-    url: gjmghmgj
-    auth: inherit
+  method: GET
+  url: gjmghmgj
+  auth: inherit
 
 settings:
-    encodeUrl: true
-    timeout: 0
-    followRedirects: true
-    maxRedirects: 5
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
