@@ -7,6 +7,7 @@ import {
 import { getSortedBlocksByPosition } from "../../util/getSortedBlocksByPosition";
 import { DiagnosticWithCode } from "../../../interfaces";
 import { NonBlockSpecificDiagnosticCode } from "../../diagnosticCodes/nonBlockSpecificDiagnosticCodeEnum";
+import { URI } from "vscode-uri";
 import {
     DiagnosticRelatedInformation,
     DiagnosticSeverity,
@@ -55,7 +56,7 @@ export function checkThatNoBlocksAreDefinedMultipleTimes(
                                 index + 1
                             }`,
                             location: {
-                                uri: filePath,
+                                uri: URI.file(filePath).toString(),
                                 range: nameRange,
                             },
                         }),

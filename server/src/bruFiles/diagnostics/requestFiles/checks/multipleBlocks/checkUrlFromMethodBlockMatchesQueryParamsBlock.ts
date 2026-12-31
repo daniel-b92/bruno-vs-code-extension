@@ -5,7 +5,7 @@ import {
     getQueryParamsFromUrl,
     getUrlFieldFromMethodBlock,
     getUrlSubstringForQueryParams,
-    getValidDictionaryBlocksWithName,
+    isBlockDictionaryBlock,
     Block,
     RequestFileBlockName,
     isDictionaryBlockSimpleField,
@@ -26,9 +26,8 @@ export function checkUrlFromMethodBlockMatchesQueryParamsBlock(
         return undefined;
     }
 
-    const queryParamsBlocks = getValidDictionaryBlocksWithName(
-        blocks,
-        RequestFileBlockName.QueryParams,
+    const queryParamsBlocks = blocks.filter(
+        ({ name }) => name == RequestFileBlockName.QueryParams,
     );
 
     const urlField = getUrlFieldFromMethodBlock(blocks);
@@ -39,11 +38,7 @@ export function checkUrlFromMethodBlockMatchesQueryParamsBlock(
         !isDictionaryBlockSimpleField(urlField)
     ) {
         return undefined;
-    } else if (
-        queryParamsBlocks.length == 0 &&
-        urlField &&
-        isDictionaryBlockSimpleField(urlField)
-    ) {
+    } else if (queryParamsBlocks.length == 0 && urlField) {
         const expectedQueryParams = getQueryParamsFromUrl(urlField.value);
 
         return expectedQueryParams && expectedQueryParams.size > 0
@@ -52,15 +47,20 @@ export function checkUrlFromMethodBlockMatchesQueryParamsBlock(
                   expectedQueryParams,
               )
             : undefined;
-    } else if (
-        !queryParamsBlocks[0].content.every((field) =>
+    }
+
+    const queryParamsBlock = queryParamsBlocks[0];
+
+    if (
+        !isBlockDictionaryBlock(queryParamsBlock) ||
+        !queryParamsBlock.content.every((field) =>
             isDictionaryBlockSimpleField(field),
         )
     ) {
         return undefined;
     }
 
-    const queryParamsBlockFields = queryParamsBlocks[0].content;
+    const queryParamsBlockFields = queryParamsBlock.content;
 
     const queryParamsFromQueryParamsBlock =
         getExpectedUrlQueryParamsForQueryParamsBlock(queryParamsBlockFields);

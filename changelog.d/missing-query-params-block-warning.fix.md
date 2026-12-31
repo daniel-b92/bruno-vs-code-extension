@@ -1,0 +1,1 @@
+- Fix a false warning about a missing `params:query` block if the block exists but contains an invalid line.

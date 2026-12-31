@@ -1,0 +1,1 @@
+- Stop reporting text on the opening or closing quote lines of multiline `@description` annotations in `.bru` dictionary blocks as an error.

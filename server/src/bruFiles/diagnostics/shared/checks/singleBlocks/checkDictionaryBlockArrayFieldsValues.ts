@@ -1,6 +1,7 @@
 import { DictionaryBlockArrayField, Range } from "@global_shared";
 import { DiagnosticWithCode } from "../../../interfaces";
 import { NonBlockSpecificDiagnosticCode } from "../../diagnosticCodes/nonBlockSpecificDiagnosticCodeEnum";
+import { URI } from "vscode-uri";
 import {
     DiagnosticRelatedInformation,
     DiagnosticSeverity,
@@ -46,7 +47,7 @@ function getDiagnostic(
                               curr.values.map((val) => ({
                                   message: `Invalid value for '${curr.field.key}'`,
                                   location: {
-                                      uri: filePath,
+                                      uri: URI.file(filePath).toString(),
                                       range: val.range,
                                   },
                               })),

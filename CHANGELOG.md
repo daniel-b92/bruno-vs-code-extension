@@ -1,3 +1,9 @@
+## [2.6.2] (2026-12-27)
+
+### Fixes / Maintenance
+
+- Fix an issue that caused formatting `.bru` files with scripts to fail with an error (e.g. `e.getStart is not a function`).
+
 ## [2.6.1] (2026-12-26)
 
 ### Fixes / Maintenance

@@ -72,8 +72,24 @@ function areTagsUpToDate(
         return newItemTags === undefined && oldItemTags === undefined;
     }
 
-    return (
-        newItemTags.length == oldItemTags.length &&
-        newItemTags.every((t, index) => oldItemTags[index] == t)
-    );
+    if (newItemTags.length !== oldItemTags.length) {
+        return false;
+    }
+
+    const oldTagCounts = new Map<string, number>();
+    for (const tag of oldItemTags) {
+        oldTagCounts.set(tag, (oldTagCounts.get(tag) ?? 0) + 1);
+    }
+
+    for (const tag of newItemTags) {
+        const remaining = oldTagCounts.get(tag);
+        if (!remaining) {
+            return false;
+        }
+        oldTagCounts.set(tag, remaining - 1);
+    }
+
+        // The order of the tags matters as well, because it is shown in
+      //  collection explorer and the test explorer.
+    return oldItemTags.every((tag, index) => tag == newItemTags[index]);
 }
