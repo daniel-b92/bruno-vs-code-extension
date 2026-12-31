@@ -4,6 +4,7 @@ import {
     Range,
     isDictionaryBlockDescription,
     MultilineStringAdditionalData,
+    RequestFileBlockName,
     TextDocumentHelper,
 } from "@global_shared";
 import { getSortedBlocksByPosition } from "../../util/getSortedBlocksByPosition";
@@ -17,7 +18,7 @@ export function checkDictionaryBlocksMultilineStringsAreValid(
     const sortedBlocks = getSortedBlocksByPosition(blocks) as DictionaryBlock[];
 
     const toCheck = sortedBlocks
-        .flatMap(({ content }) =>
+        .flatMap(({ name, content }) =>
             content.map((field) =>
                 isDictionaryBlockDescription(field) &&
                 field.multilineValueSpecificData
@@ -32,13 +33,14 @@ export function checkDictionaryBlocksMultilineStringsAreValid(
                             stringRange: field.valueRange,
                             data: field.multilineValueSpecificData,
                             type: "value" as const,
+                            blockName: name,
                         }
                       : undefined,
             ),
         )
         .filter((val) => val != undefined);
 
-    return toCheck.flatMap(({ data, stringRange, type }) => {
+    return toCheck.flatMap(({ data, stringRange, type, blockName }) => {
         const commonCheckResults = runCommonChecks(stringRange, data) as (
             DiagnosticWithCode | undefined
         )[];
@@ -58,6 +60,7 @@ export function checkDictionaryBlocksMultilineStringsAreValid(
                   )
                 : runValueSpecificChecks(
                       docHelper,
+                      blockName,
                       tailingTextAfterClosingQuotes,
                   ),
         );
@@ -115,6 +118,7 @@ function runDescriptionSpecificChecks(
 
 function runValueSpecificChecks(
     docHelper: TextDocumentHelper,
+    blockName: string,
     tailingTextAfterClosingQuotes?: Range,
 ): DiagnosticWithCode | undefined {
     if (!tailingTextAfterClosingQuotes) {
@@ -123,13 +127,17 @@ function runValueSpecificChecks(
     const actualContent = docHelper.getText(tailingTextAfterClosingQuotes);
     const trimmed = actualContent.trim();
 
-    if (trimmed.length == 0) {
+    if (
+        trimmed.length == 0 ||
+        (blockName == RequestFileBlockName.MultipartFormBody &&
+            /^@contentType\([^()\s][^()]*\)$/.test(trimmed))
+    ) {
         return undefined;
     }
 
     const trimmedTextStartIndex =
         tailingTextAfterClosingQuotes.start.character +
-        docHelper.getText(tailingTextAfterClosingQuotes).indexOf(trimmed);
+        actualContent.indexOf(trimmed);
 
     return {
         code: NonBlockSpecificDiagnosticCode.InvalidStructureForMultilineValueInDictionaryBlock,

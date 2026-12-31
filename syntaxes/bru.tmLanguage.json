@@ -253,7 +253,7 @@
                             "patterns": [{ "include": "#variable-reference" }]
                         }
                     },
-                    "end": "^(.*'''|})\\s*$",
+                    "end": "^(.*'''(?:\\s*@contentType\\([^()\\s][^()]*\\))?|})\\s*$",
                     "endCaptures": {
                         "1": {
                             "name": "string.bru",
@@ -266,7 +266,7 @@
                 },
                 {
                     "begin": "^\\s*~([^\\:]+)[\\:]\\s*('''.*){1}\\s*$",
-                    "end": "^(.*'''|})\\s*$",
+                    "end": "^(.*'''(?:\\s*@contentType\\([^()\\s][^()]*\\))?|})\\s*$",
                     "name": "comment.block.bru",
                     "comment": "Disabled simple field with multiline value"
                 },

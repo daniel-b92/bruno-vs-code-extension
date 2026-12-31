@@ -1,0 +1,1 @@
+- Fix diagnostics and syntax highlighting for `@contentType(...)` after multiline values in `body:multipart-form` blocks.

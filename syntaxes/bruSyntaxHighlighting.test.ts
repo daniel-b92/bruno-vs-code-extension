@@ -108,6 +108,29 @@ describe("Bru syntax highlighting", () => {
             expect(scopes).toContain("variable.language");
         });
 
+        it.each(["key", "~key"])(
+            "ends multiline %s before the next multipart field",
+            async (key) => {
+                const lines = [
+                    "body:multipart-form {",
+                    `  ${key}: '''`,
+                    '    {"a": 1}',
+                    "  ''' @contentType(application/json)",
+                    "  first: 1",
+                    "}",
+                    "headers {",
+                    "  a: b",
+                    "}",
+                ];
+                expect(await getScopesOfToken(lines, 4, "first")).toContain(
+                    "entity.name.tag.bru",
+                );
+                expect(await getScopesOfToken(lines, 6, "headers {")).toContain(
+                    "keyword.bru",
+                );
+            },
+        );
+
         it("highlights variable references in array values", async () => {
             const scopes = await getScopesOfToken(
                 ["params:query {", "  key: [", "    {{myVar}}", "  ]", "}"],
