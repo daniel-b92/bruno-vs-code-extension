@@ -66,7 +66,7 @@ export function getHoverContentForStaticEnvVariables(
                     return matchingVariables
                         .map(
                             ({ value, secret }) =>
-                                `| ${secret ? "_secret_" : wrapInCodeSpan(value)} | ${showCollectionColumn ? `${wrapInCodeSpan(collectionName ?? "")} | ` : ""}${wrapInCodeSpan(environmentColumnText)} |${isGlobal ? "" : ` ${isConfiguredEnv ? "&#x2611;" : "-"} |`}`,
+                                `| ${secret ? "_secret_" : escapeTableCell(wrapInCodeSpan(value))} | ${showCollectionColumn ? `${escapeTableCell(wrapInCodeSpan(collectionName ?? ""))} | ` : ""}${escapeTableCell(wrapInCodeSpan(environmentColumnText))} |${isGlobal ? "" : ` ${isConfiguredEnv ? "&#x2611;" : "-"} |`}`,
                         )
                         .join(getLineBreak());
                 },
@@ -77,4 +77,8 @@ export function getHoverContentForStaticEnvVariables(
 
 function getLineBreak() {
     return "\n";
+}
+
+function escapeTableCell(text: string) {
+    return text.replace(/\|/g, "\\|");
 }
