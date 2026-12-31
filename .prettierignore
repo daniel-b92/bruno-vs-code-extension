@@ -1,2 +1,9 @@
 # The sample collections are meant to be edited with Bruno and may contain invalid files on purpose.
 samples/
+
+# Copied from VS Code without changes, except for the README.
+syntaxes/_testingUtils/grammars/*
+!syntaxes/_testingUtils/grammars/README.md
+
+# Generated files. `npm run test-syntaxes` checks that they match the output of the generator.
+syntaxes/yaml-*.injection.json

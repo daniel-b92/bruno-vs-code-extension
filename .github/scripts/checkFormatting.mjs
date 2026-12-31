@@ -8,23 +8,38 @@
 import { execFileSync } from "node:child_process";
 import { lstatSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { check, getFileInfo, resolveConfig } from "prettier";
+
+const repositoryRoot = resolve(import.meta.dirname, "../..");
+const ignorePath = [".gitignore", ".prettierignore"].map((file) =>
+    resolve(repositoryRoot, file),
+);
 
 // Includes untracked files, so that new files are also checked before they are committed.
 const files = execFileSync(
     "git",
     ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+    {
+        cwd: repositoryRoot,
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+    },
 )
     .split("\0")
     // Files that were deleted without staging the deletion are still listed. Symbolic links are skipped.
-    .filter((file) => lstatSync(file, { throwIfNoEntry: false })?.isFile());
+    .filter((file) =>
+        lstatSync(resolve(repositoryRoot, file), {
+            throwIfNoEntry: false,
+        })?.isFile(),
+    );
 
 const problems = [];
 
 for (const file of new Set(files)) {
-    const { ignored, inferredParser } = await getFileInfo(file, {
-        ignorePath: [".gitignore", ".prettierignore"],
+    const filePath = resolve(repositoryRoot, file);
+    const { ignored, inferredParser } = await getFileInfo(filePath, {
+        ignorePath,
     });
 
     // There is no parser for unsupported file types.
@@ -33,10 +48,10 @@ for (const file of new Set(files)) {
     }
 
     try {
-        const options = await resolveConfig(file, { editorconfig: true });
-        const content = await readFile(file, "utf8");
+        const options = await resolveConfig(filePath, { editorconfig: true });
+        const content = await readFile(filePath, "utf8");
 
-        if (!(await check(content, { ...options, filepath: file }))) {
+        if (!(await check(content, { ...options, filepath: filePath }))) {
             problems.push(file);
         }
     } catch (error) {
