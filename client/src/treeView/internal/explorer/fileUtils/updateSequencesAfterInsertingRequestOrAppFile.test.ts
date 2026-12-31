@@ -1,5 +1,6 @@
 import { describe, it, expect, jest, afterEach } from "@jest/globals";
-import { chmod, readFile } from "fs/promises";
+import fs from "fs";
+import { readFile } from "fs/promises";
 import { join } from "path";
 import { window } from "vscode";
 import { CollectionDirectory, CollectionFormat } from "@global_shared";
@@ -334,7 +335,10 @@ describe("updateSequencesAfterInsertingRequestOrAppFile", () => {
         const directory = await createTemporaryDirectory({
             "new.bru": requestFile("new", 1),
         });
-        await chmod(join(directory, "new.bru"), 0o444);
+        // A read-only file would not be sufficient, since root can still write to it.
+        jest.spyOn(fs, "writeFile").mockImplementation(
+            (_path, _data, callback) => callback(new Error("Writing failed.")),
+        );
 
         await runUpdate(
             directory,

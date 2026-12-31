@@ -10,6 +10,7 @@ import {
 } from "@global_shared";
 import { DiagnosticWithCode } from "../../../interfaces";
 import { NonBlockSpecificDiagnosticCode } from "../../diagnosticCodes/nonBlockSpecificDiagnosticCodeEnum";
+import { URI } from "vscode-uri";
 import { DiagnosticSeverity } from "vscode-languageserver";
 
 export function checkThatNoTextExistsOutsideOfBlocks(
@@ -49,7 +50,7 @@ export function checkThatNoTextExistsOutsideOfBlocks(
                     ? relevantRanges.map((range) => ({
                           message: `Text outside of blocks`,
                           location: {
-                              uri: filePath,
+                              uri: URI.file(filePath).toString(),
                               range: range,
                           },
                       }))

@@ -1,0 +1,1 @@
+- Fix the tooltip in the collection explorer showing a comma after a tag if there were several tags.

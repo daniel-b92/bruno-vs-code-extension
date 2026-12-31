@@ -16,7 +16,12 @@ export function maskBruFileContent(fileContent: string) {
     let firstFreeIndex = 0;
     let suffix = "";
 
-    for (const { blockName, startIndex, endIndex } of codeBlocks) {
+    for (const {
+        blockName,
+        startIndex,
+        endIndex,
+        hasClosingBracket,
+    } of codeBlocks) {
         const openingBracketIndex = startIndex - 1;
 
         // Blocks without a closing bracket include the rest of the file, so they could overlap with other blocks.
@@ -24,7 +29,6 @@ export function maskBruFileContent(fileContent: string) {
             continue;
         }
 
-        const hasClosingBracket = fileContent[endIndex - 1] == "}";
         const endOfCodeIndex = hasClosingBracket ? endIndex - 1 : endIndex;
 
         for (let i = startIndex; i < endOfCodeIndex; i++) {

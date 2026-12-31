@@ -1142,6 +1142,86 @@ describe("CollectionItemProvider: folder settings files", () => {
     }
 });
 
+describe("CollectionItemProvider: modified request files", () => {
+    const createTemporaryDirectory = useTemporaryDirectories();
+
+    it.each([
+        {
+            change: "the sequence",
+            newContent: getRequestContent(2, "a"),
+            isAdditionalDataOutdated: false,
+            expected: {
+                sequenceChanged: true,
+                tagsChanged: false,
+                additionalDataChanged: false,
+            },
+        },
+        {
+            change: "the tags",
+            newContent: getRequestContent(1, "b"),
+            isAdditionalDataOutdated: false,
+            expected: {
+                sequenceChanged: false,
+                tagsChanged: true,
+                additionalDataChanged: false,
+            },
+        },
+        {
+            change: "the additional data",
+            newContent: getRequestContent(1, "a"),
+            isAdditionalDataOutdated: true,
+            expected: {
+                sequenceChanged: false,
+                tagsChanged: false,
+                additionalDataChanged: true,
+            },
+        },
+        {
+            change: "nothing relevant",
+            newContent: `${getRequestContent(1, "a")}\ndocs {\n  text\n}\n`,
+            isAdditionalDataOutdated: false,
+            expected: undefined,
+        },
+    ])(
+        "reports the changed data, if $change changed",
+        async ({ newContent, isAdditionalDataOutdated, expected }) => {
+            const workspace = await createTemporaryDirectory({
+                "collection/bruno.json": minimalBrunoJson,
+                "collection/request.bru": getRequestContent(1, "a"),
+            });
+            const fileChangedEmitter = Evt.create<FileChangedEvent>();
+            const provider = createProvider(workspace, fileChangedEmitter, {
+                isAdditionalDataOutdated: () => isAdditionalDataOutdated,
+            });
+            await provider.refreshCache();
+            const notifications = recordNotifications(provider);
+            const path = join(workspace, "collection", "request.bru");
+
+            await writeFile(path, newContent);
+            fileChangedEmitter.post({
+                path,
+                changeType: FileChangeType.Modified,
+            });
+
+            const getRequestNotification = () =>
+                notifications.find(
+                    (notification) =>
+                        normalizePath(notification.path) == normalizePath(path),
+                );
+            await waitUntil(() => getRequestNotification() !== undefined);
+            expect(getRequestNotification()).toEqual({
+                path,
+                updateType: FileChangeType.Modified,
+                changedData: expected,
+            });
+        },
+    );
+
+    function getRequestContent(sequence: number, tag: string) {
+        return `meta {\n  name: request\n  type: http\n  seq: ${sequence}\n  tags: [\n    ${tag}\n  ]\n}\n`;
+    }
+});
+
 describe("CollectionItemProvider: order of the batched notifications", () => {
     const createTemporaryDirectory = useTemporaryDirectories();
 

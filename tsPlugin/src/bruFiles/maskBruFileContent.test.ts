@@ -185,6 +185,12 @@ docs {
         );
     });
 
+    it("closes an unclosed block even when its code ends with a bracket", () => {
+        const content = "script:pre-request {\n  if (true) {}";
+
+        expect(maskBruFileContent(content)).toContain("if (true) {}\n}");
+    });
+
     it("treats a file with a gRPC-specific code block as a gRPC request, even if the meta block has no type", () => {
         const content = `meta {
   name: request
