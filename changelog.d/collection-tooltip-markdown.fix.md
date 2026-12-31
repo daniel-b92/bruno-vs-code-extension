@@ -1,0 +1,1 @@
+- Show Markdown characters in names, tags and paths literally in collection explorer tooltips.
