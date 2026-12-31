@@ -76,16 +76,49 @@ describe("determineDiagnosticsForFolderSettingsFile", () => {
             );
         });
     });
+
+    describe("multiline values in the headers block", () => {
+        it("does not report valid multiline values", () => {
+            expect(
+                getDiagnostics([], undefined, [
+                    "X-Example: '''",
+                    "  a",
+                    "  b",
+                    "'''",
+                    "first: 1",
+                ]),
+            ).toEqual([]);
+        });
+
+        it("reports missing closing quotes", () => {
+            expect(
+                getDiagnostics([], undefined, ["X-Example: '''", "  a"]).map(
+                    ({ code }) => code,
+                ),
+            ).toEqual([
+                NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
+            ]);
+        });
+    });
 });
 
 function getDiagnostics(
     additionalMetaLines: string[],
     metaLines = ["name: folder", "seq: 1"],
+    headerLines: string[] = [],
 ) {
     const content = `meta {
   ${metaLines.concat(additionalMetaLines).join("\n  ")}
 }
-`;
+${
+    headerLines.length > 0
+        ? `
+headers {
+  ${headerLines.join("\n  ")}
+}
+`
+        : ""
+}`;
 
     return determineDiagnosticsForFolderSettingsFile(
         "/collection/folder/folder.bru",
