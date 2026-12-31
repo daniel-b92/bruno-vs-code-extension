@@ -68,6 +68,8 @@ describe("CollectionModelPublisher", () => {
     it("publishes the changes of synced paths before returning their revision", async () => {
         const { publisher, rootDir, published } = await createPublisher();
         const snapshot = await publisher.ensureLoaded();
+        // The snapshot already covers changes that were published while loading (e.g. late events for the created files on macOS).
+        published.length = 0;
         const path = join(rootDir, "new.bru");
         await writeFile(path, getRequestContent(3));
 
@@ -123,6 +125,8 @@ describe("CollectionModelPublisher", () => {
     it("does not publish modifications of request files that only change data the client does not receive", async () => {
         const { publisher, rootDir, published } = await createPublisher();
         const snapshot = await publisher.ensureLoaded();
+        // The snapshot already covers changes that were published while loading (e.g. late events for the created files on macOS).
+        published.length = 0;
         const path = join(rootDir, "folder", "request.bru");
         // Same sequence and tags as before, but a new variable reference.
         await writeFile(
