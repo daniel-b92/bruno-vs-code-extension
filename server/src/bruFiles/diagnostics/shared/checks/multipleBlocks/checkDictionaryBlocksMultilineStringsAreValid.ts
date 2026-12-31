@@ -59,10 +59,11 @@ export function checkDictionaryBlocksMultilineStringsAreValid(
                       tailingTextAfterClosingQuotes,
                   ),
               ]
-            : (runValueQuoteLineChecks(data) as (
-                  | DiagnosticWithCode
-                  | undefined
-              )[]).concat(
+            : (
+                  runValueQuoteLineChecks(data) as (
+                      DiagnosticWithCode | undefined
+                  )[]
+              ).concat(
                   runValueSpecificChecks(
                       docHelper,
                       tailingTextAfterClosingQuotes,
@@ -72,7 +73,10 @@ export function checkDictionaryBlocksMultilineStringsAreValid(
 }
 
 function runValueQuoteLineChecks(
-    data: Exclude<MultilineStringAdditionalData, { err: "missingClosingQuotes" }>,
+    data: Exclude<
+        MultilineStringAdditionalData,
+        { err: "missingClosingQuotes" }
+    >,
 ): DiagnosticWithCode[] {
     const {
         invalidIncludedTextInOpeningLine,
