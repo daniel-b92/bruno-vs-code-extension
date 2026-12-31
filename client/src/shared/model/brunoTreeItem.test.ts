@@ -62,6 +62,53 @@ describe("BrunoTreeItem", () => {
         );
     });
 
+    describe.each([
+        ["request", "/collection/request.bru", true, "request.bru"],
+        ["folder", "/collection/folder", false, "folder"],
+    ])("tags of a %s", (_, path, isFile, name) => {
+        it.each([
+            {
+                scenario: "tags without a sequence",
+                sequence: undefined,
+                tags: ["a", "b"],
+                description: "tags: ('a','b')",
+                tooltip: `${name}\n\ntags: \n- a\n- b`,
+            },
+            {
+                scenario: "an empty tag list with a sequence",
+                sequence: 1,
+                tags: [],
+                description: "seq: 1",
+                tooltip: `${name} (seq: 1)`,
+            },
+            {
+                scenario: "an empty tag list without a sequence",
+                sequence: undefined,
+                tags: [],
+                description: undefined,
+                tooltip: name,
+            },
+        ])(
+            "are described correctly for $scenario",
+            ({ sequence, tags, description, tooltip }) => {
+                const item = new BrunoTreeItem(
+                    path,
+                    isFile,
+                    false,
+                    sequence,
+                    tags,
+                );
+
+                expect(item.description).toBe(description);
+                expect(
+                    typeof item.tooltip === "string"
+                        ? item.tooltip
+                        : (item.tooltip as vscode.MarkdownString).value,
+                ).toBe(tooltip);
+            },
+        );
+    });
+
     describe("label", () => {
         afterEach(() => {
             jest.restoreAllMocks();

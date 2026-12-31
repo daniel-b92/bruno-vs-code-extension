@@ -88,19 +88,16 @@ export class BrunoTreeItem extends vscode.TreeItem {
                 : "Click for selecting environment";
         }
 
-        if (this.sequence === undefined && !this.tags) {
-            return undefined;
-        }
-
         const forSequence =
             this.sequence !== undefined ? `seq: ${this.sequence}` : undefined;
-        const forTags = this.tags
+        const forTags = this.tags?.length
             ? `tags: (${this.tags.map((t) => `'${t}'`).join(",")})`
             : undefined;
 
-        return forSequence && forTags
-            ? `${forSequence}, ${forTags}`
-            : [forSequence, forTags].filter((v) => v != undefined)[0];
+        return (
+            [forSequence, forTags].filter((v) => v !== undefined).join(", ") ||
+            undefined
+        );
     }
 
     private getTooltip() {
@@ -119,14 +116,14 @@ export class BrunoTreeItem extends vscode.TreeItem {
             );
         }
 
-        return this.sequence !== undefined
-            ? new vscode.MarkdownString(
-                  `${this.label} (seq: ${this.sequence})`.concat(
-                      this.tags && this.tags.length > 0
-                          ? `${lineBreak}${lineBreak}tags: ${this.tags.map((t) => `${lineBreak}- ${t}`).join("")}`
-                          : "",
-                  ),
-              )
+        const forSequence =
+            this.sequence !== undefined ? ` (seq: ${this.sequence})` : "";
+        const forTags = this.tags?.length
+            ? `${lineBreak}${lineBreak}tags: ${this.tags.map((t) => `${lineBreak}- ${t}`).join("")}`
+            : "";
+
+        return forSequence || forTags
+            ? new vscode.MarkdownString(`${this.label}${forSequence}${forTags}`)
             : this.label?.toString();
     }
 
