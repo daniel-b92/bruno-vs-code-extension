@@ -210,14 +210,19 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         // The change in the watched folder is the signal that events of the stopped one would have arrived as well.
         await writeFile(join(stoppedFolder, ".env"), "KEY=1\n");
         await writeFile(join(folder, ".env"), "KEY=1\n");
+        const expected = normalizePath(join(folder, ".env"));
         await waitUntil(
-            () => reportedPaths.length > 0,
+            () => reportedPaths.some((path) => normalizePath(path) == expected),
             watcherEventTimeoutInMs,
         );
 
-        expect(reportedPaths.map((path) => normalizePath(path))).toEqual([
-            normalizePath(join(folder, ".env")),
-        ]);
+        // Other paths of the watched folder are allowed, since macOS may also report changes from shortly before the watcher was started
+        // (e.g. the creation of `workspace.yml`).
+        expect(
+            reportedPaths.filter((path) =>
+                normalizePath(path).startsWith(normalizePath(stoppedFolder)),
+            ),
+        ).toEqual([]);
     });
 
     it("becomes ready and reports changes even if a folder within the Bruno workspace can't be watched", async () => {
