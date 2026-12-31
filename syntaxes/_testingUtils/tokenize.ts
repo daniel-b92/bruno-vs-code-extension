@@ -73,7 +73,7 @@ export async function getLanguagesPerLine(content: string) {
     );
 }
 
-/** Stub grammars only highlight double-quoted strings, so that an unclosed string can be used for testing leaks into following lines. */
+/** Stub grammars highlight strings so that an unclosed string can be used for testing leaks into following lines. */
 export const stubStringScope = "string.quoted.stub";
 
 const embeddedScopePrefix = "meta.embedded.block.";
@@ -146,7 +146,14 @@ function getStubGrammar(scopeName: string): IRawGrammar {
     return parseRawGrammar(
         JSON.stringify({
             scopeName,
-            patterns: [{ begin: '"', end: '"', name: stubStringScope }],
+            patterns:
+                scopeName == "source.js"
+                    ? ['"', "'", "`"].map((quote) => ({
+                          begin: quote,
+                          end: quote,
+                          name: stubStringScope,
+                      }))
+                    : [{ begin: '"', end: '"', name: stubStringScope }],
         }),
         `${scopeName}.json`,
     );
