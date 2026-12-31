@@ -1,0 +1,1 @@
+- Fix an issue that caused renaming an imported name to also rename the original export and its usages in other TypeScript projects.

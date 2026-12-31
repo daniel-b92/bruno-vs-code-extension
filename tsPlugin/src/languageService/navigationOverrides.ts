@@ -268,10 +268,9 @@ export function overrideReferencesAndDefinitions(
             }));
     };
 
-    proxy.getDefinitionAtPosition = (fileName, position) =>
-        filterLocations(
-            info.languageService.getDefinitionAtPosition(fileName, position),
-        );
+    // Forward all arguments (including internal ones like `searchOtherFilesOnly` and `stopAtAlias` used for renames).
+    proxy.getDefinitionAtPosition = (...args) =>
+        filterLocations(info.languageService.getDefinitionAtPosition(...args));
 
     proxy.getDefinitionAndBoundSpan = (fileName, position) => {
         const defaultDefinition =
