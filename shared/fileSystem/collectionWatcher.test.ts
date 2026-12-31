@@ -206,6 +206,8 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
             ),
         ]);
         watcher.stopWatchingBrunoWorkspace(stoppedFolder);
+        // Only events after stopping are relevant. On macOS, changes from shortly before the start may have been reported until now.
+        reportedPaths.length = 0;
 
         // The change in the watched folder is the signal that events of the stopped one would have arrived as well.
         await writeFile(join(stoppedFolder, ".env"), "KEY=1\n");
