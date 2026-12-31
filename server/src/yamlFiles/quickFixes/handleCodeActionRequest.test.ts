@@ -1,4 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
+import { parseDocument } from "yaml";
 import {
     applyTextEdits,
     getYamlHttpRequestFile,
@@ -41,6 +42,88 @@ describe("handleCodeActionRequest", () => {
                     queryParam("b", "2"),
                 ]),
             );
+        });
+
+        it("updates query param values without deleting existing descriptions and comments", () => {
+            const content = getYamlHttpRequestFile("/api?a=1&b=3", [
+                { ...queryParam("a", "1"), description: "first" },
+                { ...queryParam("b", "2"), description: "second" },
+            ]).replace('value: "2"', 'value: "2" # keep');
+            const [, updateParams] = getActions(
+                content,
+                YamlDiagnosticCode.UrlNotMatchingQueryParams,
+            );
+            expect(applyAction(content, updateParams)).toEqual(
+                content.replace('value: "2"', 'value: "3"'),
+            );
+        });
+
+        it("adds a missing value inside a flow mapping via the quick fix", () => {
+            const content = getYamlHttpRequestFile("/api?a=1", [
+                queryParam("a", ""),
+            ]).replace(
+                'name: a\n      value: ""\n      type: query',
+                "{name: a, type: query, description: keep}",
+            );
+            const [, updateParams] = getActions(
+                content,
+                YamlDiagnosticCode.UrlNotMatchingQueryParams,
+            );
+            const fixed = applyAction(content, updateParams);
+            const parsed = parseDocument(fixed);
+            expect(parsed.errors).toEqual([]);
+            expect(
+                (parsed.toJS() as { http: { params: unknown[] } }).http
+                    .params[0],
+            ).toEqual({
+                name: "a",
+                value: "1",
+                type: "query",
+                description: "keep",
+            });
+        });
+
+        it.each(["red,blue", "red[blue]"])(
+            "quotes a flow value in the quick fix: %s",
+            (value) => {
+                const content = getYamlHttpRequestFile("/api?a=" + value, [
+                    queryParam("a", "old"),
+                ]).replace(
+                    'name: a\n      value: "old"\n      type: query',
+                    "{name: a, value: old, type: query, description: keep}",
+                );
+                const [, updateParams] = getActions(
+                    content,
+                    YamlDiagnosticCode.UrlNotMatchingQueryParams,
+                );
+                const fixed = applyAction(content, updateParams);
+                const parsed = parseDocument(fixed);
+                expect(parsed.errors).toEqual([]);
+                expect(
+                    (parsed.toJS() as { http: { params: unknown[] } }).http
+                        .params[0],
+                ).toEqual({
+                    name: "a",
+                    value,
+                    type: "query",
+                    description: "keep",
+                });
+            },
+        );
+
+        it("does not offer to reorder entries when a reference would be moved", () => {
+            const content = getYamlHttpRequestFile("/api?b=2&a=1", [
+                { ...queryParam("a", "1"), description: "first" },
+                { ...queryParam("b", "2"), description: "first" },
+            ])
+                .replace('description: "first"', "description: &note first")
+                .replace('description: "first"', "description: *note");
+            expect(
+                getActions(
+                    content,
+                    YamlDiagnosticCode.UrlNotMatchingQueryParams,
+                ).map(({ title }) => title),
+            ).toEqual(["Update URL to match query params in 'params'"]);
         });
 
         it("removes the 'params' key if the URL has no query params", () => {

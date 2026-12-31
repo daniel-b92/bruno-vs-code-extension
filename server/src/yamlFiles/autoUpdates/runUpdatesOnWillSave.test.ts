@@ -1,4 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
+import { parseDocument } from "yaml";
 import {
     applyTextEdits,
     getYamlHttpRequestFile,
@@ -25,6 +26,232 @@ describe("runUpdatesOnWillSave", () => {
                     queryParam("b", "2"),
                 ]),
             );
+        });
+
+        it("preserves descriptions and comments of existing query entries while updating values", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?a=1&b=2",
+                [
+                    { ...queryParam("a", "1"), description: "first" },
+                    { ...queryParam("b", "2"), description: "second" },
+                ],
+            ).replace('value: "2"', 'value: "2" # keep this comment');
+            const current = lastSaved.replace("b=2", "b=3");
+            expect(save(lastSaved, current)).toEqual(
+                current.replace('value: "2"', 'value: "3"'),
+            );
+        });
+
+        it("matches duplicate names in order and preserves their annotations when reordering entries", () => {
+            const first = { ...queryParam("a", "1"), description: "first a" };
+            const second = { ...queryParam("a", "2"), description: "second a" };
+            const removed = { ...queryParam("c", "4"), description: "removed" };
+            const b = { ...queryParam("b", "3"), description: "b" };
+            const disabled = {
+                ...queryParam("a", "disabled", true),
+                description: "disabled",
+            };
+            const path = { ...pathParam("id", "9"), description: "path" };
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com/:id?a=1&a=2&b=3&c=4",
+                [first, disabled, second, b, removed, path],
+            ).replace("    - name: b", "    # comment for b\n    - name: b");
+            const current = lastSaved.replace(
+                "a=1&a=2&b=3&c=4",
+                "b=3&a=7&a=8&d=5",
+            );
+            const expected = getYamlHttpRequestFile(
+                "https://example.com/:id?b=3&a=7&a=8&d=5",
+                [
+                    b,
+                    { ...first, value: "7" },
+                    { ...second, value: "8" },
+                    queryParam("d", "5"),
+                    disabled,
+                    path,
+                ],
+            ).replace("    - name: b", "    # comment for b\n    - name: b");
+            expect(save(lastSaved, current)).toEqual(expected);
+        });
+
+        it("updates each entry in place if only values changed, preserving other entry positions", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com/:id?a=1&b=2",
+                [
+                    { ...queryParam("a", "1"), description: "first" },
+                    pathParam("id", "9"),
+                    queryParam("a", "disabled", true),
+                    { ...queryParam("b", "2"), description: "second" },
+                ],
+            );
+            const current = lastSaved.replace("b=2", "b=3");
+            expect(save(lastSaved, current)).toEqual(
+                current.replace('value: "2"', 'value: "3"'),
+            );
+        });
+
+        it("moves a trailing indented comment and a leading dash-aligned comment with their own entries", () => {
+            const a = { ...queryParam("a", "1"), description: "a" };
+            const b = { ...queryParam("b", "2"), description: "b" };
+            const annotate = (content: string) =>
+                content
+                    .replace(
+                        'description: "a"\n',
+                        'description: "a"\n      # trailing a\n',
+                    )
+                    .replace("    - name: b", "    # leading b\n    - name: b");
+            const lastSaved = annotate(
+                getYamlHttpRequestFile("https://example.com?a=1&b=2", [a, b]),
+            );
+            const current = lastSaved.replace("a=1&b=2", "b=2&a=1");
+            expect(save(lastSaved, current)).toEqual(
+                annotate(
+                    getYamlHttpRequestFile("https://example.com?b=2&a=1", [
+                        b,
+                        a,
+                    ]),
+                ),
+            );
+        });
+
+        it("keeps CRLF, quoting and a missing final line break when values change", () => {
+            const lastSaved = toCrlf(
+                getYamlHttpRequestFile("https://example.com?a=1", [
+                    { ...queryParam("a", "1"), description: "first" },
+                ])
+                    .replace('value: "1"', "value: '1'")
+                    .trimEnd(),
+            );
+            const current = lastSaved.replace("a=1", "a=2");
+            expect(save(lastSaved, current)).toEqual(
+                current.replace("value: '1'", "value: '2'"),
+            );
+        });
+
+        it("keeps a block scalar's header comment when changing its value", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?a=1",
+                [{ ...queryParam("a", "1"), description: "keep" }],
+            ).replace('value: "1"', "value: |- # header\n        1");
+            const current = lastSaved.replace("a=1", "a=2");
+            expect(save(lastSaved, current)).toEqual(
+                current.replace(
+                    "value: |- # header\n        1",
+                    'value: "2" # header',
+                ),
+            );
+        });
+
+        it.each([
+            [
+                "{name: a, type: query, description: keep}",
+                '{name: a, type: query, description: keep, value: "1"}',
+            ],
+            [
+                "{name: a, type: query, description: keep, }",
+                '{name: a, type: query, description: keep, value: "1" }',
+            ],
+        ])(
+            "adds a missing value inside a flow mapping %s",
+            (entry, expectedEntry) => {
+                const lastSaved = getYamlHttpRequestFile(
+                    "https://example.com?a=",
+                    [queryParam("a", "")],
+                ).replace('name: a\n      value: ""\n      type: query', entry);
+                const current = lastSaved.replace("a=", "a=1");
+                const result = save(lastSaved, current);
+                expect(result).toEqual(current.replace(entry, expectedEntry));
+                const parsed = parseDocument(result);
+                expect(parsed.errors).toEqual([]);
+                expect(
+                    (parsed.toJS() as { http: { params: unknown[] } }).http
+                        .params[0],
+                ).toEqual({
+                    name: "a",
+                    value: "1",
+                    type: "query",
+                    description: "keep",
+                });
+            },
+        );
+
+        it.each(["red,blue", "red[blue]"])(
+            "quotes flow scalar values containing %s",
+            (value) => {
+                const lastSaved = getYamlHttpRequestFile(
+                    "https://example.com?a=old",
+                    [queryParam("a", "old")],
+                ).replace(
+                    'name: a\n      value: "old"\n      type: query',
+                    "{name: a, value: old, type: query, description: keep}",
+                );
+                const current = lastSaved.replace("a=old", "a=" + value);
+                const result = save(lastSaved, current);
+                expect(result).toEqual(
+                    current.replace(
+                        "value: old",
+                        "value: " + JSON.stringify(value),
+                    ),
+                );
+                const parsed = parseDocument(result);
+                expect(parsed.errors).toEqual([]);
+                expect(
+                    (parsed.toJS() as { http: { params: unknown[] } }).http
+                        .params[0],
+                ).toEqual({
+                    name: "a",
+                    value,
+                    type: "query",
+                    description: "keep",
+                });
+            },
+        );
+
+        it("does not reorder entries with anchors or aliases", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?a=1&b=2",
+                [
+                    { ...queryParam("a", "1"), description: "first" },
+                    { ...queryParam("b", "2"), description: "first" },
+                ],
+            )
+                .replace('description: "first"', "description: &note first")
+                .replace('description: "first"', "description: *note");
+            const current = lastSaved.replace("a=1&b=2", "b=2&a=1");
+            expect(save(lastSaved, current)).toEqual(current);
+            expect(parseDocument(current).toJS()).toBeDefined();
+        });
+
+        it("does not insert a missing value into an unsupported multiline flow mapping", () => {
+            const lastSaved = getYamlHttpRequestFile("https://example.com?a=", [
+                queryParam("a", ""),
+            ]).replace(
+                'name: a\n      value: ""\n      type: query',
+                "{name: a,\n      type: query, description: keep}",
+            );
+            const current = lastSaved.replace("a=", "a=1");
+            expect(save(lastSaved, current)).toEqual(current);
+        });
+
+        it("adds a value to an existing entry that does not have a value key", () => {
+            const lastSaved = getYamlHttpRequestFile("https://example.com?a=", [
+                { ...queryParam("a", ""), description: "keep" },
+            ]).replace('      value: ""\n', "");
+            const current = lastSaved.replace("a=", "a=1");
+            expect(save(lastSaved, current)).toEqual(
+                current.replace(
+                    'description: "keep"',
+                    'description: "keep"\n      value: "1"',
+                ),
+            );
+        });
+
+        it("keeps the document unchanged if the existing value is non-string", () => {
+            const lastSaved = getYamlHttpRequestFile("https://example.com?a=", [
+                { ...queryParam("a", ""), description: "keep" },
+            ]).replace('value: ""', "value: [1, 2]");
+            const current = lastSaved.replace("a=", "a=1");
+            expect(save(lastSaved, current)).toEqual(current);
         });
 
         it("adds the 'params' key if params were pasted into the URL of a request without params", () => {
