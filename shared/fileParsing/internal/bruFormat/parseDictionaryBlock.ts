@@ -336,7 +336,7 @@ function isStartOfMultilineKeyValuePair(
  * The quoted alternative has to come first, so that a colon inside the quotes does not end the key.
  */
 function getKeyPattern(supportsQuotedKeys: boolean) {
-    return supportsQuotedKeys ? `~?"(?:\\"|[^"])*"|[^:]+` : `[^:]+`;
+    return supportsQuotedKeys ? `~?"(?:\\\\"|[^"])*"|[^:]+` : `[^:]+`;
 }
 
 function getKeyAndValueStartingInLine(

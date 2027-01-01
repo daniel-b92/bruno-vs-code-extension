@@ -60,6 +60,7 @@ describe("parseDictionaryBlock", () => {
         ['  "a b": 1', "a b", '"a b"', 2, false, "1"],
         ['  "a\\"b": 1', 'a"b', '"a\\"b"', 2, false, "1"],
         ['  "a:b": x:y', "a:b", '"a:b"', 2, false, "x:y"],
+        ['  "a:b": {"id":1}', "a:b", '"a:b"', 2, false, '{"id":1}'],
         ["  plain: 1", "plain", "plain", 2, false, "1"],
     ])(
         "parses the quoted key in %p if the block supports quoted keys",
