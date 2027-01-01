@@ -224,6 +224,73 @@ describe("activateRunner", () => {
         expect(getTestItem(folderPath)).not.toBe(watchedItem);
         expect(getRunItems()[0]).toBe(getTestItem(folderPath));
     });
+    it("runs a watched folder only once for several changes in a batch", async () => {
+        const otherPath = inTestTreeRoot("folder/b.bru");
+        const { getTestItem, postUpdate, resolve, watch } = await setup(
+            [dir(folderPath), file(requestPath), file(otherPath)],
+            CollectionFormat.Bru,
+        );
+        await resolve();
+        await watch(getTestItem(folderPath)!);
+
+        await postUpdate(FileChangeType.Modified, [
+            file(requestPath),
+            file(otherPath),
+        ]);
+
+        expect(getRunItems()).toEqual([getTestItem(folderPath)]);
+
+        await postUpdate(FileChangeType.Modified, file(requestPath));
+
+        expect(startTestRun).toHaveBeenCalledTimes(2);
+    });
+
+    it("runs all affected watched items in the same run", async () => {
+        const otherPath = inTestTreeRoot("b.bru");
+        const unaffectedPath = inTestTreeRoot("c.bru");
+        const { getTestItem, postUpdate, resolve, watch } = await setup(
+            [
+                dir(folderPath),
+                file(requestPath),
+                file(otherPath),
+                file(unaffectedPath),
+            ],
+            CollectionFormat.Bru,
+        );
+        await resolve();
+        await watch(getTestItem(folderPath)!);
+        await watch(getTestItem(otherPath)!);
+        await watch(getTestItem(unaffectedPath)!);
+
+        await postUpdate(FileChangeType.Modified, [
+            file(requestPath),
+            file(otherPath),
+        ]);
+
+        expect(getRunItems()).toEqual([
+            getTestItem(folderPath),
+            getTestItem(otherPath),
+        ]);
+    });
+    it("runs all tests only once for several changes in a batch", async () => {
+        const otherPath = inTestTreeRoot("folder/b.bru");
+        const { postUpdate, resolve, watch } = await setup(
+            [dir(folderPath), file(requestPath), file(otherPath)],
+            CollectionFormat.Bru,
+        );
+        await resolve();
+        await watch();
+
+        await postUpdate(FileChangeType.Modified, [
+            file(requestPath),
+            file(otherPath),
+        ]);
+
+        expect(startTestRun).toHaveBeenCalledTimes(1);
+        expect(
+            jest.mocked(startTestRun).mock.calls[0][1].include,
+        ).toBeUndefined();
+    });
 });
 
 describe("activateRunner: ranges of request test items", () => {
@@ -478,18 +545,18 @@ async function setup(items: CollectionItem[], format: CollectionFormat) {
         },
         postUpdate: async (
             updateType: FileChangeType,
-            item: CollectionItem,
+            items: CollectionItem | CollectionItem[],
             changedData?: { sequenceChanged: boolean },
         ) => {
             for (const subscriber of subscribers) {
-                await subscriber([
-                    {
+                await subscriber(
+                    (Array.isArray(items) ? items : [items]).map((item) => ({
                         collection,
                         data: { item },
                         updateType,
                         changedData,
-                    },
-                ]);
+                    })),
+                );
             }
         },
         resolve: async () => {
@@ -506,15 +573,18 @@ async function setup(items: CollectionItem[], format: CollectionFormat) {
         runFromExplorer: async (path: string) => {
             await startRunForUri({ uri: Uri.file(path), withDialog: false });
         },
-        /** Starts a continuous run for the item. */
-        watch: async (testItem: TestItem) => {
+        /** Starts a continuous run for the item, or for all tests. */
+        watch: async (testItem?: TestItem) => {
             const runHandler = createRunProfile.mock.calls[0][2] as (
                 request: unknown,
                 cancellation: unknown,
             ) => Promise<void>;
 
             await runHandler(
-                { include: [testItem], continuous: true },
+                {
+                    include: testItem ? [testItem] : undefined,
+                    continuous: true,
+                },
                 { onCancellationRequested: () => {} },
             );
         },
