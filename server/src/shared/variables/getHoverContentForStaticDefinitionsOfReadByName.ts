@@ -1,6 +1,7 @@
 import { BrunoVariableType } from "@global_shared";
 import { getHoverContentForStaticEnvVariables } from "../environmentVariables/getHoverContentForStaticEnvVariables";
 import { wrapInCodeSpan } from "../markdown/wrapInCodeSpan";
+import { wrapInCodeSpanForTableCell } from "../markdown/wrapInCodeSpanForTableCell";
 import {
     determineUsedStaticDefinition,
     UsedStaticDefinition,
@@ -232,7 +233,7 @@ function getTableForScriptVariables(
         "| :--------------- | :----------------: | :----------------: | :----------------: |",
         ...sortByPrecedence(scriptVariables).map(
             (definition) =>
-                `| ${wrapInCodeSpan(definition.definingFile)} | ${getStaticScriptVariableLevel(definition)} | ${wrapInCodeSpan(definition.sectionName)} | ${getTextForUsedColumn(definition)} |`,
+                `| ${wrapInCodeSpanForTableCell(definition.definingFile)} | ${getStaticScriptVariableLevel(definition)} | ${wrapInCodeSpanForTableCell(definition.sectionName)} | ${getTextForUsedColumn(definition)} |`,
         ),
     ].join("\n");
 }

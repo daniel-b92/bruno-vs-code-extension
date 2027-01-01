@@ -5,7 +5,10 @@ import {
     VariableReferenceType,
 } from "@global_shared";
 import { Hover, MarkupContent } from "vscode-languageserver";
-import { getHoverContentForStaticEnvVariables, wrapInCodeSpan } from "..";
+import {
+    getHoverContentForStaticEnvVariables,
+    wrapInCodeSpanForTableCell,
+} from "..";
 import {
     VariableSectionRequest,
     EquivalentVariableReferencesFromOtherFiles,
@@ -205,7 +208,7 @@ export function getContentForStaticScriptVarsReferences(
                             : "",
                     );
 
-                    return `| ${wrapInCodeSpan(textForFileColumn)} | ${wrapInCodeSpan(sectionName)} |`;
+                    return `| ${wrapInCodeSpanForTableCell(textForFileColumn)} | ${wrapInCodeSpanForTableCell(sectionName)} |`;
                 },
             )
             .join(lineBreak),
@@ -244,7 +247,7 @@ function getContentForDynamicReferences(
                     blockName,
                     variableReference: { referenceType, variableType },
                 }) =>
-                    `| ${wrapInCodeSpan(".")} | ${wrapInCodeSpan(blockName)} | ${wrapInCodeSpan(referenceType)} | ${displayVariableType ? `${wrapInCodeSpan(variableType)} |` : ""}`,
+                    `| ${wrapInCodeSpanForTableCell(".")} | ${wrapInCodeSpanForTableCell(blockName)} | ${wrapInCodeSpanForTableCell(referenceType)} | ${displayVariableType ? `${wrapInCodeSpanForTableCell(variableType)} |` : ""}`,
             )
             .join(lineBreak),
         fromSameFile.length > 0 ? lineBreak : "",
@@ -257,7 +260,7 @@ function getContentForDynamicReferences(
                     },
                     otherMatchingReferences,
                 }) =>
-                    `| ${wrapInCodeSpan(relativeToSourceFile.concat(otherMatchingReferences.length > 0 ? ` [+ ${otherMatchingReferences.length} others]` : ""))} | ${wrapInCodeSpan("-")} | ${wrapInCodeSpan(referenceType)} | ${displayVariableType ? `${wrapInCodeSpan(variableType)} |` : ""}`,
+                    `| ${wrapInCodeSpanForTableCell(relativeToSourceFile.concat(otherMatchingReferences.length > 0 ? ` [+ ${otherMatchingReferences.length} others]` : ""))} | ${wrapInCodeSpanForTableCell("-")} | ${wrapInCodeSpanForTableCell(referenceType)} | ${displayVariableType ? `${wrapInCodeSpanForTableCell(variableType)} |` : ""}`,
             )
             .join(lineBreak),
         lineBreak,

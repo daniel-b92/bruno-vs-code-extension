@@ -10,6 +10,7 @@ export * from "./environmentVariables/mapStaticEnvVariablesFromMultipleCollectio
 
 // markdown
 export * from "./markdown/wrapInCodeSpan";
+export * from "./markdown/wrapInCodeSpanForTableCell";
 
 // diagnostics
 export * from "./diagnostics/checkJsonSyntax";
