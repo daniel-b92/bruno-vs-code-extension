@@ -41,9 +41,17 @@ export function createVsCodeTestItem(
 }
 
 function getSortText(item: CollectionItem) {
-    return isRequestFileOrCollectionDirectory(item) && item.getSequence()
-        ? (item instanceof CollectionDirectory ? "" : "b").concat(
-              new Array((item.getSequence() as number) + 1).join("a"),
-          )
-        : undefined;
+    if (!isRequestFileOrCollectionDirectory(item)) {
+        return undefined;
+    }
+    const sequence = item.getSequence();
+    if (!sequence || !Number.isInteger(sequence) || sequence < 0) {
+        return undefined;
+    }
+
+    // Compare digit counts before digits so that 9 sorts before 10. BigInt
+    // avoids exponential notation, even for the largest numbers (309 digits).
+    const digits = BigInt(sequence).toString();
+    const prefix = item instanceof CollectionDirectory ? "a" : "b";
+    return prefix + digits.length.toString().padStart(3, "0") + ":" + digits;
 }
