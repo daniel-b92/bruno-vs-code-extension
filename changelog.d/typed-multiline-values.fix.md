@@ -1,0 +1,1 @@
+- Fix incorrect type annotation warnings for valid multiline variable values in `.bru` files.

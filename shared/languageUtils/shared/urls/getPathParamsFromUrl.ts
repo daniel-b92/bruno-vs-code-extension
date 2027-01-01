@@ -3,8 +3,8 @@ export function getPathParamsFromUrl(url: string) {
         url.indexOf("?") > 0
             ? url.split("?")[0]
             : url.startsWith("?")
-            ? ""
-            : url;
+              ? ""
+              : url;
 
     return urlWithoutQueryParams.includes("/")
         ? urlWithoutQueryParams

@@ -10,7 +10,13 @@ import {
 } from "@global_shared";
 import { DiagnosticWithCode } from "../../../interfaces";
 import { NonBlockSpecificDiagnosticCode } from "../../diagnosticCodes/nonBlockSpecificDiagnosticCodeEnum";
+import { URI } from "vscode-uri";
 import { DiagnosticSeverity } from "vscode-languageserver";
+
+interface InvalidLineGroup {
+    range: Range;
+    firstLine: string;
+}
 
 export function checkThatNoTextExistsOutsideOfBlocks(
     filePath: string,
@@ -24,33 +30,34 @@ export function checkThatNoTextExistsOutsideOfBlocks(
               )
             : undefined;
 
-    const relevantRanges = allTextOutsideOfBlocks.flatMap((chunk) =>
+    const relevantGroups = allTextOutsideOfBlocks.flatMap((chunk) =>
         getInvalidLineGroupsWithinChunk(chunk, allowedFieldLinePattern),
     );
 
-    if (relevantRanges.length == 0) {
+    if (relevantGroups.length == 0) {
         return undefined;
     } else {
-        relevantRanges.sort(
-            ({ start: { line: line1 } }, { start: { line: line2 } }) =>
-                line1 - line2,
+        relevantGroups.sort(
+            ({ range: { start: start1 } }, { range: { start: start2 } }) =>
+                start1.line - start2.line ||
+                start1.character - start2.character,
         );
 
         const range = new Range(
-            relevantRanges[0].start,
-            relevantRanges[relevantRanges.length - 1].end,
+            relevantGroups[0].range.start,
+            relevantGroups[relevantGroups.length - 1].range.end,
         );
 
         const diagnostic: DiagnosticWithCode = {
-            message: getMessage(allTextOutsideOfBlocks, relevantRanges[0]),
+            message: getMessage(relevantGroups[0].firstLine),
             range,
             relatedInformation:
-                relevantRanges.length > 1
-                    ? relevantRanges.map((range) => ({
+                relevantGroups.length > 1
+                    ? relevantGroups.map(({ range }) => ({
                           message: `Text outside of blocks`,
                           location: {
-                              uri: filePath,
-                              range: range,
+                              uri: URI.file(filePath).toString(),
+                              range,
                           },
                       }))
                     : undefined,
@@ -65,27 +72,28 @@ export function checkThatNoTextExistsOutsideOfBlocks(
 function getInvalidLineGroupsWithinChunk(
     chunk: TextOutsideOfBlocks,
     allowedFieldLinePattern: RegExp | undefined,
-): Range[] {
+): InvalidLineGroup[] {
     const lines = chunk.text.split(/\r\n|\n/);
     const isLineValid = (line: string) =>
         /^\s*$/.test(line) ||
         (allowedFieldLinePattern != undefined &&
             allowedFieldLinePattern.test(line));
 
-    const result: Range[] = [];
+    const result: InvalidLineGroup[] = [];
     let currentGroupStart: number | undefined;
 
     for (let lineOffset = 0; lineOffset < lines.length; lineOffset++) {
         if (isLineValid(lines[lineOffset])) {
             if (currentGroupStart != undefined) {
-                result.push(
-                    buildRangeForLineGroup(
+                result.push({
+                    range: buildRangeForLineGroup(
                         chunk,
                         lines,
                         currentGroupStart,
                         lineOffset - 1,
                     ),
-                );
+                    firstLine: lines[currentGroupStart],
+                });
                 currentGroupStart = undefined;
             }
 
@@ -98,14 +106,15 @@ function getInvalidLineGroupsWithinChunk(
     }
 
     if (currentGroupStart != undefined) {
-        result.push(
-            buildRangeForLineGroup(
+        result.push({
+            range: buildRangeForLineGroup(
                 chunk,
                 lines,
                 currentGroupStart,
                 lines.length - 1,
             ),
-        );
+            firstLine: lines[currentGroupStart],
+        });
     }
 
     return result;
@@ -130,21 +139,11 @@ function buildRangeForLineGroup(
     );
 }
 
-function getMessage(
-    allTextOutsideOfBlocks: TextOutsideOfBlocks[],
-    firstInvalidRange: Range,
-) {
+function getMessage(firstLineContent: string) {
     const commonMessage = "Text outside of blocks is not allowed.";
 
-    const firstLineContent = getLineContentForChunks(
-        allTextOutsideOfBlocks,
-        firstInvalidRange.start.line,
-    );
-
     const firstLineContainsBlockStart =
-        firstLineContent != undefined
-            ? getNonBlockSpecificBlockStartPattern().test(firstLineContent)
-            : false;
+        getNonBlockSpecificBlockStartPattern().test(firstLineContent);
 
     if (!firstLineContainsBlockStart) {
         return commonMessage;
@@ -156,26 +155,10 @@ function getMessage(
         .concat(Object.values(SettingsFileSpecificBlock))
         .concat(Object.values(EnvironmentFileBlockName))
         .find((blockName) =>
-            getBlockStartPatternByName(blockName).test(
-                firstLineContent as string,
-            ),
+            getBlockStartPatternByName(blockName).test(firstLineContent),
         );
 
     return blockWithStartMatchingFirstLine
         ? `${commonMessage} Are you maybe missing a bracket for closing the block '${blockWithStartMatchingFirstLine}'?`
         : commonMessage;
-}
-
-function getLineContentForChunks(
-    chunks: TextOutsideOfBlocks[],
-    lineNumber: number,
-): string | undefined {
-    const containingChunk = chunks.find(
-        ({ range }) =>
-            range.start.line <= lineNumber && lineNumber <= range.end.line,
-    );
-
-    return containingChunk?.text.split(/\r\n|\n/)[
-        lineNumber - containingChunk.range.start.line
-    ];
 }

@@ -76,6 +76,17 @@ describe("diagnostics for query params blocks in request files", () => {
         );
     });
 
+    it("reports a mismatch on an annotated query parameter", () => {
+        expect(
+            getDiagnosticCodes(
+                "https://example.com?key=abc",
+                "params:query {\n  @description('some text')\n  key: xyz\n}",
+            ),
+        ).toContain(
+            NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
     it("lists names that need quotes in quotes in the message for a missing block", () => {
         const diagnostics = getDiagnostics(
             "https://example.com?filter:name=x&a b=1",

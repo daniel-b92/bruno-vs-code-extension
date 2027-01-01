@@ -1,3 +1,4 @@
+import { getParamFields } from "../../../../paramsSyncing/getParamFields";
 import {
     doesRequestTypeSupportUrlParams,
     DictionaryBlockSimpleField,
@@ -52,16 +53,12 @@ export function checkUrlFromMethodBlockMatchesQueryParamsBlock(
 
     const queryParamsBlock = queryParamsBlocks[0];
 
-    if (
-        !isBlockDictionaryBlock(queryParamsBlock) ||
-        !queryParamsBlock.content.every((field) =>
-            isDictionaryBlockSimpleField(field),
-        )
-    ) {
+    const queryParamsBlockFields = isBlockDictionaryBlock(queryParamsBlock)
+        ? getParamFields(queryParamsBlock.content)
+        : undefined;
+    if (!queryParamsBlockFields) {
         return undefined;
     }
-
-    const queryParamsBlockFields = queryParamsBlock.content;
 
     const queryParamsFromQueryParamsBlock =
         getExpectedUrlQueryParamsForQueryParamsBlock(queryParamsBlockFields);

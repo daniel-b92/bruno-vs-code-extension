@@ -4,6 +4,25 @@ import { runUpdatesOnWillSave } from "./runUpdatesOnWillSave";
 
 describe("runUpdatesOnWillSave", () => {
     describe("query params", () => {
+        it("syncs annotated query parameters in both directions", () => {
+            const url = "https://example.com?a=1";
+            const updated = "https://example.com?a=2";
+            const query = ["@description('first')", "a: 1"];
+            const changed = ["@description('first')", "a: 2"];
+            const saved = getRequestFile(url, { query });
+            const expected = getRequestFile(updated, { query: changed });
+
+            expect(save(saved, getRequestFile(updated, { query }))).toEqual(
+                expected,
+            );
+            expect(
+                save(saved, getRequestFile(url, { query: changed })),
+            ).toEqual(expected);
+            expect(
+                save(saved, getRequestFile("https://example.com", { query })),
+            ).toEqual(getRequestFile("https://example.com"));
+        });
+
         it("updates the block if only the URL was modified", () => {
             const lastSaved = getRequestFile("https://example.com?a=1", {
                 query: ["a: 1"],
@@ -167,6 +186,18 @@ describe("runUpdatesOnWillSave", () => {
     });
 
     describe("path params", () => {
+        it("removes only the annotations of obsolete path keys", () => {
+            const kept = ["@description('keep')", "id: 5"];
+            const path = ["@description('remove')", "name: xyz", ...kept];
+            const url = "https://example.com/:id";
+            expect(
+                save(
+                    getRequestFile("https://example.com/:name/:id", { path }),
+                    getRequestFile(url, { path }),
+                ),
+            ).toEqual(getRequestFile(url, { path: kept }));
+        });
+
         it("adds missing keys to the block if the URL was modified", () => {
             const lastSaved = getRequestFile("https://example.com/:id", {
                 path: ["id: 5"],
