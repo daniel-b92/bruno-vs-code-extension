@@ -344,6 +344,78 @@ runtime:
         },
         asyncTestTimeoutInMs,
     );
+
+    describe("renaming imported names across projects", () => {
+        const files = {
+            "lib/lib.ts": "export const foo = 1;\n",
+            "a/tsconfig.json": JSON.stringify({ compilerOptions: {} }),
+            "a/index.ts":
+                'import { foo as bar } from "../lib/lib";\nexport const a = bar;\n',
+            "b/tsconfig.json": JSON.stringify({ compilerOptions: {} }),
+            "b/index.ts":
+                'import { foo } from "../lib/lib";\nexport const b = foo;\n',
+        };
+
+        it("only renames the aliased import within its own project", () => {
+            server.writeFiles(files);
+            server.configurePlugin({});
+            server.open("a/index.ts");
+            server.open("b/index.ts");
+
+            const renameLocations = server.rename("a/index.ts", "as bar");
+
+            expect(renameLocations.map(({ file }) => file).sort()).toEqual([
+                "a/index.ts",
+                "a/index.ts",
+            ]);
+        });
+
+        it("only renames the unaliased import within its own project", () => {
+            server.writeFiles({
+                ...files,
+                "a/index.ts":
+                    'import { foo } from "../lib/lib";\nexport const a = foo;\n',
+            });
+            server.configurePlugin({});
+            server.open("a/index.ts");
+            server.open("b/index.ts");
+
+            // Without `providePrefixAndSuffixTextForRename`, TS renames the export in `lib/lib.ts`
+            // (part of project `a`), but must not touch project `b`.
+            const renameLocations = server.rename("a/index.ts", "{ foo");
+
+            expect(renameLocations.map(({ file }) => file).sort()).toEqual([
+                "a/index.ts",
+                "a/index.ts",
+                "lib/lib.ts",
+            ]);
+        });
+
+        it("only renames the unaliased import as an alias when providePrefixAndSuffixTextForRename is enabled", () => {
+            server.writeFiles({
+                ...files,
+                "a/index.ts":
+                    'import { foo } from "../lib/lib";\nexport const a = foo;\n',
+            });
+            server.configurePlugin({});
+            server.configurePreferences({
+                providePrefixAndSuffixTextForRename: true,
+            });
+            server.open("a/index.ts");
+            server.open("b/index.ts");
+
+            const renameLocations = server.rename("a/index.ts", "{ foo");
+
+            expect(renameLocations.map(({ file }) => file).sort()).toEqual([
+                "a/index.ts",
+                "a/index.ts",
+            ]);
+            // The import becomes `import { foo as newName }`.
+            expect(renameLocations.map(({ loc }) => loc.prefixText)).toContain(
+                "foo as ",
+            );
+        });
+    });
 });
 
 interface Diagnostic {
@@ -519,6 +591,12 @@ class TypescriptServer {
         });
     }
 
+    configurePreferences(preferences: ts.server.protocol.UserPreferences) {
+        this.execute(ts.server.protocol.CommandTypes.Configure, {
+            preferences,
+        });
+    }
+
     open(relativePath: string) {
         this.execute(ts.server.protocol.CommandTypes.Open, {
             file: this.getPath(relativePath),
@@ -590,6 +668,28 @@ class TypescriptServer {
         ) as ts.server.protocol.ProjectInfo;
 
         return response.configFileName;
+    }
+
+    /**
+     * Returns the files and spans that would be changed when renaming the symbol at the end of the given text.
+     */
+    rename(relativePath: string, textBeforePosition: string) {
+        const response = this.execute(ts.server.protocol.CommandTypes.Rename, {
+            ...this.getLocationAtEndOfText(relativePath, textBeforePosition),
+            findInComments: false,
+            findInStrings: false,
+        }) as ts.server.protocol.RenameResponseBody | undefined;
+
+        const toRelative = (file: string) =>
+            ts.server
+                .toNormalizedPath(file)
+                .slice(ts.server.toNormalizedPath(this.folder).length + 1);
+
+        return (
+            response?.locs.flatMap(({ file, locs }) =>
+                locs.map((loc) => ({ file: toRelative(file), loc })),
+            ) ?? []
+        );
     }
 
     dispose() {
