@@ -26,7 +26,7 @@ describe("diagnostics for tags in meta blocks of request files", () => {
         ).toEqual([6, 7]);
     });
 
-    it("reports each duplicate tag separately when multiple tags repeat three times", () => {
+    it("reports each duplicate tag separately when multiple tags are defined several times", () => {
         const diagnostics = getDiagnostics(
             "meta {\n  name: request\n  type: http\n  seq: 1\n  tags: [\n    a\n    b\n    b\n    a\n    a\n  ]\n}",
         );
