@@ -14,6 +14,28 @@ const uri = "file:///collection/request.bru";
 
 describe("handleCodeActionRequest", () => {
     describe("query params", () => {
+        it("keeps annotations with each occurrence of a query key", () => {
+            const url = "https://example.com?b=3&a=4&a=5";
+            const block =
+                "params:query {\n  @description('first')\n  a: 1\n  b: 3\n  @description('second')\n  a: 2\n  @description('off')\n  ~a: 0\n}";
+            const content = getRequestFile(url, block);
+            const actions = getActions(
+                content,
+                NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+            );
+
+            expect(actions).toHaveLength(2);
+            expect(applyAction(content, actions[0])).toEqual(
+                getRequestFile("https://example.com?a=1&b=3&a=2", block),
+            );
+            expect(applyAction(content, actions[1])).toEqual(
+                getRequestFile(
+                    url,
+                    "params:query {\n  b: 3\n  @description('first')\n  a: 4\n  @description('second')\n  a: 5\n  @description('off')\n  ~a: 0\n}",
+                ),
+            );
+        });
+
         it("offers both directions if the URL does not match the query params block", () => {
             const content = getRequestFile(
                 "https://example.com?a=1&b=2",
@@ -275,6 +297,22 @@ describe("handleCodeActionRequest", () => {
     });
 
     describe("path params", () => {
+        it("removes the description when replacing a path key", () => {
+            const url = "https://example.com/:other";
+            const content = getRequestFile(
+                url,
+                "params:path {\n  @description('some text')\n  id: 1\n}",
+            );
+            const actions = getActions(
+                content,
+                NonBlockSpecificDiagnosticCode.PathParamsBlockMissingValuesFromUrl,
+            );
+
+            expect(applyAction(content, actions[0])).toEqual(
+                getRequestFile(url, "params:path {\n  other: \n}"),
+            );
+        });
+
         it("adds missing entries to the path params block", () => {
             const content = getRequestFile(
                 "https://example.com/:a/:b",

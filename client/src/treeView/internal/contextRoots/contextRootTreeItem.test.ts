@@ -12,7 +12,9 @@ describe("ContextRootTreeItem", () => {
         expect(item.isTopLevel).toBe(true);
         expect(item.contextValue).toBe("contextRoot");
         expect(item.description).toBe("shared/scripts");
-        expect((item.iconPath as { id: string }).id).toBe("file-symlink-directory");
+        expect((item.iconPath as { id: string }).id).toBe(
+            "file-symlink-directory",
+        );
         expect(item.command).toBeUndefined();
     });
 
@@ -26,6 +28,19 @@ describe("ContextRootTreeItem", () => {
 
         expect(tooltip).toContain("collections 'first', 'second'");
         expect(tooltip).toContain("/shared/scripts");
+    });
+
+    it("escapes the collection names and Windows path only in the tooltip", () => {
+        const path = "C:\\work\\_shared";
+        const item = new ContextRootTreeItem(path, false, {
+            description: path,
+            collectionNames: ["__api__", "*demo*"],
+        });
+
+        expect((item.tooltip as MarkdownString).value).toBe(
+            "Additional context root of collections '\\_\\_api\\_\\_', '\\*demo\\*'\n\nC\\:\\\\work\\\\\\_shared",
+        );
+        expect(item.description).toBe(path);
     });
 
     it("updates description and tooltip when the details of a root change", () => {

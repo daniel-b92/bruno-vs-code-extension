@@ -88,11 +88,15 @@ describe("diagnostics for query params blocks in request files", () => {
     });
 
     it("warns about a missing block without reading the fragment as part of a value", () => {
-        const codes = getDiagnosticCodes("https://example.com?key=abc#top");
-
-        expect(codes).toContain(
-            NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+        const diagnostics = getDiagnostics("https://example.com?key=abc#top");
+        const missingBlock = diagnostics.find(
+            ({ code }) =>
+                code === NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
         );
+
+        expect(missingBlock).toBeDefined();
+        expect(missingBlock?.message).toContain("key: abc");
+        expect(missingBlock?.message).not.toContain("key: abc#top");
     });
 
     it("still reports a mismatch if the value of an entry contains a '#'", () => {
@@ -102,6 +106,17 @@ describe("diagnostics for query params blocks in request files", () => {
         );
 
         expect(codes).toContain(
+            NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
+    it("reports a mismatch on an annotated query parameter", () => {
+        expect(
+            getDiagnosticCodes(
+                "https://example.com?key=abc",
+                "params:query {\n  @description('some text')\n  key: xyz\n}",
+            ),
+        ).toContain(
             NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
         );
     });
@@ -119,6 +134,10 @@ describe("diagnostics for query params blocks in request files", () => {
 });
 
 function getDiagnosticCodes(url: string, additionalBlock?: string) {
+    return getDiagnostics(url, additionalBlock).map(({ code }) => code);
+}
+
+function getDiagnostics(url: string, additionalBlock?: string) {
     const content = [
         "meta {\n  name: request\n  type: http\n  seq: 1\n}",
         `get {\n  url: ${url}\n  body: none\n  auth: none\n}`,
@@ -135,5 +154,5 @@ function getDiagnosticCodes(url: string, additionalBlock?: string) {
             CollectionFormat.Bru,
         ),
         new RelatedFilesDiagnosticsHelper(),
-    ).map(({ code }) => code);
+    );
 }
