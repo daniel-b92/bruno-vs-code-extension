@@ -2,7 +2,7 @@ import { TagOccurences, TextDocumentHelper } from "@global_shared";
 import { basename } from "path";
 import { Hover } from "vscode-languageserver";
 import { AdditionalCollectionData } from "./interfaces";
-import { wrapInCodeSpan } from "./markdown/wrapInCodeSpan";
+import { wrapInCodeSpanForTableCell } from "./markdown/wrapInCodeSpanForTableCell";
 
 export function getHoverForTagOccurences(
     docHelper: TextDocumentHelper,
@@ -22,7 +22,7 @@ export function getHoverForTagOccurences(
     const content = tableHeader
         .concat(
             pathsInOwnCollection.length > 0
-                ? `| ${wrapInCodeSpan("own")} | ${wrapInCodeSpan(`${pathsInOwnCollection.length} other file(s)`)} | ${lineBreak}`
+                ? `| ${wrapInCodeSpanForTableCell("own")} | ${wrapInCodeSpanForTableCell(`${pathsInOwnCollection.length} other file(s)`)} | ${lineBreak}`
                 : "",
         )
         .concat(
@@ -30,7 +30,7 @@ export function getHoverForTagOccurences(
                 ? inOtherCollections
                       .map(
                           ({ collection, paths }) =>
-                              `| ${wrapInCodeSpan(basename(collection.getRootDirectory()))} | ${wrapInCodeSpan(String(paths.length))} |`,
+                              `| ${wrapInCodeSpanForTableCell(basename(collection.getRootDirectory()))} | ${wrapInCodeSpanForTableCell(String(paths.length))} |`,
                       )
                       .join(lineBreak)
                 : "",

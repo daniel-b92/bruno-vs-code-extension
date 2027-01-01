@@ -1,0 +1,1 @@
+- Fix hover tables that showed wrong columns when a name or value contained a pipe (`|`).

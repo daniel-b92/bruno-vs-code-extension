@@ -1,6 +1,6 @@
 import { parse } from "path";
 import { Range } from "@global_shared";
-import { wrapInCodeSpan } from "../markdown/wrapInCodeSpan";
+import { wrapInCodeSpanForTableCell } from "../markdown/wrapInCodeSpanForTableCell";
 
 export function getHoverContentForStaticEnvVariables(
     matches: {
@@ -66,7 +66,7 @@ export function getHoverContentForStaticEnvVariables(
                     return matchingVariables
                         .map(
                             ({ value, secret }) =>
-                                `| ${secret ? "_secret_" : wrapInCodeSpan(value)} | ${showCollectionColumn ? `${wrapInCodeSpan(collectionName ?? "")} | ` : ""}${wrapInCodeSpan(environmentColumnText)} |${isGlobal ? "" : ` ${isConfiguredEnv ? "&#x2611;" : "-"} |`}`,
+                                `| ${secret ? "_secret_" : wrapInCodeSpanForTableCell(value)} | ${showCollectionColumn ? `${wrapInCodeSpanForTableCell(collectionName ?? "")} | ` : ""}${wrapInCodeSpanForTableCell(environmentColumnText)} |${isGlobal ? "" : ` ${isConfiguredEnv ? "&#x2611;" : "-"} |`}`,
                         )
                         .join(getLineBreak());
                 },

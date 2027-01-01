@@ -50,6 +50,18 @@ describe("handleHoverRequest for JS files", () => {
         },
     );
 
+    it("escapes a pipe in a value of the environment variable hover table", () => {
+        const result = handleHoverRequest({
+            baseRequest: getBaseRequest('bru.getEnvVar("token")'),
+            collection: getCollection("/ws/colA", "a|b"),
+            itemProvider: {} as TypedCollectionItemProvider,
+        });
+
+        const text = getHoverText(result);
+        expect(text).toContain("| `a\\|b` | `dev` |");
+        expect(text).not.toContain("| `a|b` |");
+    });
+
     it.each([
         "getCollectionVar",
         "hasCollectionVar",
