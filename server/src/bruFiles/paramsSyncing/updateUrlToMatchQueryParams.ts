@@ -1,3 +1,4 @@
+import { getParamFields } from "./getParamFields";
 import {
     getUrlFieldFromMethodBlock,
     getValidDictionaryBlocksWithName,
@@ -29,7 +30,7 @@ export function updateUrlToMatchQueryParams(
     );
     const queryParamsBlockFields =
         validQueryParamsBlocks.length == 1
-            ? validQueryParamsBlocks[0].content
+            ? getParamFields(validQueryParamsBlocks[0].content)
             : [];
 
     if (
@@ -39,9 +40,7 @@ export function updateUrlToMatchQueryParams(
         allQueryParamsBlocks.length > 1 ||
         // An invalid query params block must not be treated like a missing one.
         validQueryParamsBlocks.length != allQueryParamsBlocks.length ||
-        !queryParamsBlockFields.every((field) =>
-            isDictionaryBlockSimpleField(field),
-        )
+        !queryParamsBlockFields
     ) {
         return [];
     }

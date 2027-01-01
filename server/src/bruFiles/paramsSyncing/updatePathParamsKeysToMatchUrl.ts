@@ -1,3 +1,4 @@
+import { getParamFields, ParamField } from "./getParamFields";
 import {
     getUrlFieldFromMethodBlock,
     getValidDictionaryBlocksWithName,
@@ -7,7 +8,6 @@ import {
     getPathParamsFromPathParamsBlock,
     getDefaultIndentationForDictionaryBlockFields,
     DictionaryBlock,
-    DictionaryBlockSimpleField,
     isDictionaryBlockSimpleField,
     TextDocumentHelper,
     Range,
@@ -81,21 +81,15 @@ export function updatePathParamsKeysToMatchUrl(
         if (listFromUrl.length == 0) {
             return removeBlock(docHelper, pathParamsBlocks[0]);
         }
-        if (
-            pathParamsBlocks[0].content.every((field) =>
-                isDictionaryBlockSimpleField(field),
-            )
-        ) {
+        const fields = getParamFields(pathParamsBlocks[0].content);
+        if (fields) {
             const paramsToRemove = listFromPathParamsBlock.filter(
                 (fromPathParamsBlock) =>
                     !listFromUrl.includes(fromPathParamsBlock),
             );
 
             edits.push(
-                ...removeEntriesFromPathParamsBlock(
-                    paramsToRemove,
-                    pathParamsBlocks[0].content,
-                ),
+                ...removeEntriesFromPathParamsBlock(paramsToRemove, fields),
             );
         }
     }
@@ -118,14 +112,14 @@ function doesTheFirstListContainEntriesTheSecondDoesNot(
 
 function removeEntriesFromPathParamsBlock(
     paramsToRemove: string[],
-    pathParamsBlockFields: DictionaryBlockSimpleField[],
+    pathParamsBlockFields: ParamField[],
 ) {
     const rangesToRemove = pathParamsBlockFields
         .filter(({ key }) => paramsToRemove.includes(key))
         .map(
-            ({ valueRange }) =>
+            ({ startLine, valueRange }) =>
                 new Range(
-                    new Position(valueRange.start.line, 0),
+                    new Position(startLine, 0),
                     new Position(valueRange.end.line + 1, 0),
                 ),
         );
