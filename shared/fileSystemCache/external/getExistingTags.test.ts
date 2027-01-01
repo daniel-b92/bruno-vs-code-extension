@@ -9,6 +9,33 @@ import { createCollectionWithItems } from "../../_testingUtils";
 import { getExistingTags } from "./getExistingTags";
 
 describe("getExistingTags", () => {
+    it("ignores the current request regardless of drive letter case but keeps other usages", () => {
+        const { collection, itemProvider } = createCollectionWithItems<
+            CollectionItemProvider<undefined>
+        >(
+            [
+                new BrunoRequestFile("C:\\api\\a.bru", 1, ["smoke", "shared"]),
+                new BrunoRequestFile("C:\\api\\b.bru", 2, ["shared"]),
+            ],
+            CollectionFormat.Bru,
+            [],
+            "C:\\api",
+        );
+
+        expect(
+            getExistingTags(itemProvider, {
+                collection,
+                pathToIgnore: "c:\\api\\a.bru",
+            }),
+        ).toEqual([
+            {
+                tag: "shared",
+                pathsInOwnCollection: ["C:\\api\\b.bru"],
+                inOtherCollections: [],
+            },
+        ]);
+    });
+
     it("includes tags of folder settings files", () => {
         const { collection, itemProvider } = createProvider();
 
