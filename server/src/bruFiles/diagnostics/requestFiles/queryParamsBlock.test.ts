@@ -62,6 +62,17 @@ describe("diagnostics for query params blocks in request files", () => {
         );
     });
 
+    it("reports a mismatch on an annotated query parameter", () => {
+        expect(
+            getDiagnosticCodes(
+                "https://example.com?key=abc",
+                "params:query {\n  @description('some text')\n  key: xyz\n}",
+            ),
+        ).toContain(
+            NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
     it("still reports a mismatch between the URL and a valid block", () => {
         const codes = getDiagnosticCodes(
             "https://example.com?key=abc",
