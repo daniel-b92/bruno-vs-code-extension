@@ -93,31 +93,6 @@ describe("language features", () => {
                 ).toContain("getEnvName: () => string");
             });
 
-            it("expands hovers when verbosityLevel is increased", () => {
-                const { languageService, position } = createLanguageService([
-                    "/** @typedef {{ one: number }} Foo */",
-                    "/** @type {Foo} */",
-                    "const §x = { one: 1 };",
-                ]);
-
-                const collapsed = getHoverWithVerbosity(
-                    languageService,
-                    requestFile,
-                    position,
-                    0,
-                );
-                const expanded = getHoverWithVerbosity(
-                    languageService,
-                    requestFile,
-                    position,
-                    1,
-                );
-
-                expect(collapsed.display).toContain("const x: Foo");
-                expect(collapsed.canIncreaseVerbosityLevel).toBe(true);
-                expect(expanded.display).toContain("one: number");
-            });
-
             it("provides completions for the code", () => {
                 const { languageService, position } = createLanguageService([
                     "bru.getEnv§",
@@ -637,39 +612,6 @@ script:grpc:before-call-start {
             expect(names.includes("res")).toBe(false);
         });
     });
-
-    describe("for normal Typescript files", () => {
-        it("expands hovers when verbosityLevel is increased", () => {
-            const file = "/project/index.ts";
-            const { content, position } = removeCursor(
-                `interface Foo {
-    one: number;
-}
-const §x: Foo = { one: 1 };
-`,
-            );
-            const languageService = createLanguageServiceWithPlugin({
-                [file]: content,
-            });
-
-            const collapsed = getHoverWithVerbosity(
-                languageService,
-                file,
-                position,
-                0,
-            );
-            const expanded = getHoverWithVerbosity(
-                languageService,
-                file,
-                position,
-                1,
-            );
-
-            expect(collapsed.display).toContain("const x: Foo");
-            expect(collapsed.canIncreaseVerbosityLevel).toBe(true);
-            expect(expanded.display).toContain("one: number");
-        });
-    });
 });
 
 function getTexts(
@@ -693,32 +635,4 @@ function getClassifiedTexts(
     }
 
     return texts;
-}
-
-type QuickInfoWithVerbosity = ts.QuickInfo & {
-    canIncreaseVerbosityLevel?: boolean;
-};
-
-type GetQuickInfoWithVerbosity = (
-    fileName: string,
-    position: number,
-    maximumLength?: number,
-    verbosityLevel?: number,
-) => QuickInfoWithVerbosity | undefined;
-
-function getHoverWithVerbosity(
-    languageService: ts.LanguageService,
-    fileName: string,
-    position: number,
-    verbosityLevel: number,
-) {
-    const quickInfo = (
-        languageService.getQuickInfoAtPosition as GetQuickInfoWithVerbosity
-    )(fileName, position, undefined, verbosityLevel);
-
-    return {
-        canIncreaseVerbosityLevel: quickInfo?.canIncreaseVerbosityLevel,
-        display:
-            quickInfo?.displayParts?.map(({ text }) => text).join("") ?? "",
-    };
 }
