@@ -29,7 +29,10 @@ export function overrideHoverAndCompletions(
         hasEmbeddedCodeBlocks(fileName) &&
         !isPositionWithinCode(info, fileName, position);
 
-    proxy.getQuickInfoAtPosition = (fileName, position, maximumLength) => {
+    // Forward all arguments (including internal ones like `verbosityLevel` used for expandable hovers).
+    proxy.getQuickInfoAtPosition = (...args) => {
+        const [fileName, position] = args;
+
         // Hovers for the names of variables are provided by the extension.
         if (
             shouldProvideNothing(fileName, position) ||
@@ -39,11 +42,7 @@ export function overrideHoverAndCompletions(
             return undefined;
         }
 
-        return info.languageService.getQuickInfoAtPosition(
-            fileName,
-            position,
-            maximumLength,
-        );
+        return info.languageService.getQuickInfoAtPosition(...args);
     };
 
     proxy.getCompletionsAtPosition = (
