@@ -72,7 +72,7 @@ export async function activateRunner(
 
     collectionItemProvider.subscribeToUpdates(async (updates) => {
         // Stop watching items that don't exist anymore (the deleted item itself and all of its descendants).
-        // This is done for the whole batch up front, because the loop below can return early.
+        // This is done for the whole batch up front, before starting any runs.
         for (const {
             data: { item: deletedItem },
         } of updates.filter(
@@ -92,60 +92,61 @@ export async function activateRunner(
             }
         }
 
-        for (const {
-            data: { item: changedItem },
-        } of updates) {
-            if (watchingTests.has("ALL")) {
-                await startTestRun(
-                    ctrl,
-                    new TestRunRequest(
-                        undefined,
-                        undefined,
-                        watchingTests.get("ALL"),
-                        true,
-                    ),
-                    {
-                        collectionItemProvider,
-                        queue,
-                        htmlReportStorageDir,
-                        logger,
-                    },
-                );
-                return;
+        if (updates.length && watchingTests.has("ALL")) {
+            await startTestRun(
+                ctrl,
+                new TestRunRequest(
+                    undefined,
+                    undefined,
+                    watchingTests.get("ALL"),
+                    true,
+                ),
+                {
+                    collectionItemProvider,
+                    queue,
+                    htmlReportStorageDir,
+                    logger,
+                },
+            );
+            return;
+        }
+
+        const include = new Set<VscodeTestItem>();
+        let profile: TestRunProfile | undefined;
+
+        for (const [watchedItem, thisProfile] of watchingTests) {
+            // Run each watched item only once if any change in the batch affects it.
+            if (watchedItem == "ALL") {
+                continue;
             }
-
-            const include: VscodeTestItem[] = [];
-            let profile: TestRunProfile | undefined;
-
-            for (const [watchedItem, thisProfile] of watchingTests) {
-                const cast = watchedItem as VscodeTestItem;
-
-                // If the modified item is a descendant of a watched item, trigger a testrun for that watched item.
-                if (
-                    cast.uri?.fsPath
-                        ? isPathEqualOrDescendant(
-                              changedItem.getPath(),
-                              cast.uri.fsPath,
-                          )
-                        : false
-                ) {
-                    include.push(getCurrentTestItem(cast));
-                    profile = thisProfile;
-                }
+            const watchedPath = watchedItem.uri?.fsPath;
+            if (
+                watchedPath &&
+                updates.some(({ data: { item } }) =>
+                    isPathEqualOrDescendant(item.getPath(), watchedPath),
+                )
+            ) {
+                include.add(getCurrentTestItem(watchedItem));
+                profile = thisProfile;
             }
+        }
 
-            if (include.length) {
-                await startTestRun(
-                    ctrl,
-                    new TestRunRequest(include, undefined, profile, true),
-                    {
-                        collectionItemProvider,
-                        queue,
-                        htmlReportStorageDir,
-                        logger,
-                    },
-                );
-            }
+        if (include.size) {
+            await startTestRun(
+                ctrl,
+                new TestRunRequest(
+                    Array.from(include),
+                    undefined,
+                    profile,
+                    true,
+                ),
+                {
+                    collectionItemProvider,
+                    queue,
+                    htmlReportStorageDir,
+                    logger,
+                },
+            );
         }
     });
     /** The watched item could have been replaced in the test tree (e.g. because its sequence has changed). */

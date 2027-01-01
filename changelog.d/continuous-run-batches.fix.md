@@ -1,0 +1,1 @@
+- Fix continuous test runs being started multiple times when several files in a watched folder or collection change together.
