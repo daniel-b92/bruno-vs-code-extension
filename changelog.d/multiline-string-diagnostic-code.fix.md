@@ -1,0 +1,1 @@
+- Give invalid multiline strings in Bru dictionary blocks their own diagnostic code (`bru40`) so they can be distinguished from malformed descriptions (`bru33`).

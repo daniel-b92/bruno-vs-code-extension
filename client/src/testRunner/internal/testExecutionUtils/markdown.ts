@@ -1,17 +1,5 @@
 import { pathToFileURL } from "url";
-
-/**
- * Escapes the text, so that it is shown literally within a line of Markdown.
- * Surrounding whitespace is removed, since e.g. bold text must not end with a space.
- */
-export function escapeMarkdown(text: string) {
-    return (
-        toSingleLine(text)
-            .trim()
-            // Colons are included, since URLs would be turned into links (with the backslashes of the other escaped characters) otherwise.
-            .replace(/[\\`*_{}[\]()<>#+\-.!|~&:]/g, "\\$&")
-    );
-}
+import { escapeMarkdown, toSingleLine } from "@shared";
 
 export function inlineCode(text: string) {
     const content = toSingleLine(text);
@@ -38,10 +26,6 @@ export function codeBlock(content: string, language = "") {
     );
 
     return `${fence}${language}\n${content}\n${fence}`;
-}
-
-function toSingleLine(text: string) {
-    return text.replace(/\s*[\r\n]+\s*/g, " ");
 }
 
 function getLongestBacktickSequence(text: string) {

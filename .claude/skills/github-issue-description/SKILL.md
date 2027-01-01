@@ -22,6 +22,7 @@ Collect what is known from the user's message and the conversation so far. Then 
 - **Describe today's behavior and the scope accurately.** For most issues this doesn't need a full implementation plan (that belongs in the optional details file). The exception is sweep-type tasks ("remove all places where…", "migrate every…"): there, the list of affected places _is_ the scope, so search thoroughly up front.
 - **Look at what the change touches.** Check which existing features the new behavior sits next to or interacts with (e.g. the actions the collection explorer offers for other items, or how a similar completion works for another function). You need this to propose scope options and ways of splitting the request in step 2, and to describe today's behavior correctly.
 - **For a bug, find out where it comes from**, as far as that is possible without much effort: which feature and which code path are affected, and under which conditions it occurs (e.g. only in one collection format or one block type). This keeps the steps to reproduce minimal and correct. You don't need to confirm the exact cause for the issue itself.
+- **Note the files and functions each change will probably touch**, including shared helpers. You need them to compare the request with existing issues and to decide what belongs in one issue (step 2). If you can't tell for one of them, say so instead of assuming that it is independent.
 
 Decide which kind of issue it is:
 
@@ -37,19 +38,40 @@ If the request is already implemented, or a reported bug turns out to be intende
 Do this for every issue, before asking questions or drafting. With several issues, fetch the lists once and compare all of them, also with each other.
 
 1. Fetch the open issues and pull requests:
-    - `gh issue list --state open --limit 500 --json number,title,labels`
-    - `gh pr list --state open --limit 100 --json number,title,body,files`
+    - `gh issue list --state open --limit 500 --json number,title,labels,assignees`
+    - `gh pr list --state open --limit 100 --json number,title,body,files,isDraft`
 2. Search the closed issues and merged pull requests for the main terms (`gh issue list --state closed --search "<terms>"`, `gh pr list --state merged --search "<terms>"`), since the local branch may be behind `main`. Also check `issue-drafts/` for drafts that were not created yet.
 3. Read the candidates completely (`gh issue view <number> --comments`, `gh pr diff <number>`) before drawing a conclusion. Compare the cause and the affected code, not only the wording: the same cause can be reported with a different symptom, or for the other collection format.
+4. Determine the status of each open candidate:
+    - **In progress**: an open pull request refers to it (look for its number in the titles and bodies from step 1).
+    - **Claimed**: it has an assignee, or someone asked in a comment to work on it, but there is no pull request yet.
+    - **Free**: neither of these.
 
 Then classify each match:
 
 - **Duplicate** (same cause, or solved by the same fix): don't draft an issue. Name the existing issue and any pull request for it. If the new findings add something, offer a short comment for the existing issue instead.
-- **Partly covered**: ask the user whether to extend the existing issue or to draft one for the rest.
-- **Should be done first** (the fix builds on it, or would have to be redone after it): draft the issue and name the prerequisite in the body, as described for split issues in step 4, but with its number.
+- **Can be merged into an existing issue** (partly covered by it, or a small change to the same logic): see "Merging into an existing issue" below.
+- **Should be done first** (the fix builds on it, or would have to be redone after it): draft the issue and name the prerequisite in the body, as described for several issues in step 4, but with its number.
 - **Touches the same code** (same functions, or the same file in an open pull request), but independent: draft the issue and mention the number only if it helps the implementer. Sharing a large file alone is not worth mentioning.
 
-Before the drafts, show the matches in a short table (issue, match, type, consequence), or say in one line that nothing related was found. If GitHub can't be reached, say that the check was not done instead of skipping it silently.
+Before the drafts, show the matches in a short table (issue, match, status of the match, type, consequence), or say in one line that nothing related was found. If GitHub can't be reached, say that the check was not done instead of skipping it silently.
+
+#### Merging into an existing issue
+
+Prefer extending an existing issue over creating a new one if all of these apply:
+
+- Both change the same logic, so one pull request would naturally cover both, and two would probably conflict.
+- The issue barely gets more complex: a few more lines in the description (e.g. another example and an acceptance criterion), no new design decision, and no further feature area.
+- The issue keeps its label for new contributors, if it has one (see "Recommending a label for new contributors" in step 4).
+
+What to recommend also depends on the status of the existing issue:
+
+- **Free**: recommend extending it.
+- **Claimed**: someone may already be working with the current description. Recommend extending it only if the addition is tiny, and draft a short comment that tells the person about it. Otherwise, recommend a separate issue.
+- **In progress**: don't extend it, since that changes the scope of a pull request that is already written. Recommend a separate issue to start after the pull request is merged. If the pull request itself causes the problem, suggest a review comment on it instead.
+- **Closed**: never extend it. Draft a new issue and mention the number.
+
+Extending an issue is the user's decision, so offer it as an option in step 2, with a new issue as the alternative. Name the number, title and status of the existing issue and what would be added.
 
 ### 2. Clarify decisions with the user
 
@@ -64,7 +86,9 @@ Ask about:
     - the wording and severity of a diagnostic
     - when a completion is triggered
 - **Scope**: which parts of the request and which related features are included, and which are left for a separate issue. Propose candidates you found in step 1, such as existing actions or features the new behavior could also support, and let the user pick. Only put something under "Out of scope" when the user decided to exclude it.
-- **Splitting into several issues**, when you found a sensible split (see "Considering splits" below). Offer the split, with a title per issue and the label for new contributors you would recommend for each part, as one option and a single issue as another. If two splits are both sensible, offer both. If one part only makes sense after another, say so in the options.
+- **Merging into an existing issue**, when step 1 found one that is suitable.
+- **Combining several requests or findings into fewer issues**, when they belong together (see "Deciding what goes into one issue" below), but the user listed them separately. Name which ones you would combine and why.
+- **Splitting into several issues**, when you found a sensible split (see "Deciding what goes into one issue" below). Offer the split, with a title per issue and the label for new contributors you would recommend for each part, as one option and a single issue as another. If two splits are both sensible, offer both. If one part only makes sense after another, say so in the options.
 - **Edge cases where the answer is a matter of preference rather than correctness.** For example, is a missing folder hidden or shown with a warning? Is an item shared by several collections shown once or once per collection?
 
 Don't ask about:
@@ -83,9 +107,13 @@ How to ask:
 - Make each question understandable on its own, since the dialog may hide your earlier text. Name the feature and, if needed, what you found in the code.
 - If there is nothing to decide, skip this step and draft directly. Examples are a bug with clear expected behavior, or a request where the user already specified everything.
 
-#### Considering splits
+#### Deciding what goes into one issue
 
-Unless the request is already small, think about several ways to split it before asking, not only the first one that comes to mind. Common cuts are:
+Aim for issues that are small enough for new contributors, but that different people can work on at the same time without merge conflicts. Do this in three steps, before asking the user.
+
+**1. Combine what belongs together.** If there are several requests or findings, start with the code they change, not with the symptoms. Put those that change the same functions or the same piece of logic into one issue, even if users notice them in different places. Two bugs in the same parsing function are one issue with two examples, not two issues. Don't combine things only because they are in the same large file or the same feature area.
+
+**2. Split what is too large.** Unless the result is already small, think about several ways to split it, not only the first one that comes to mind. Common cuts are:
 
 - by language feature, e.g. the completion first, and the diagnostic or the hover for the same thing in a later issue
 - by item type or context, e.g. requests first, folders and collections later
@@ -95,7 +123,17 @@ Unless the request is already small, think about several ways to split it before
 
 Keep a split only if each part is worth merging and releasing on its own: it doesn't leave users with half-finished behavior, and it isn't so small that a separate issue and pull request cost more than they are worth. If no split meets this, don't propose one.
 
-Prefer splits that produce issues for new contributors. If a split yields at least one issue that qualifies for `good first issue` or `good second issue` (see "Recommending a label for new contributors" in step 4), recommend it over a single issue and over splits that yield none, and the more qualifying issues it yields, the better. Say in the option's description which parts would get which label. If the single issue already qualifies for `good first issue`, there is no need to split for this reason.
+**3. Check each pair of the new issues for parallel work.** Compare the files and functions they will probably touch, and ask: if two people started today, would the second pull request run into conflicts, or have to redo part of its work?
+
+- **No**: they change different files, or clearly separate places in the same file. New tests in the same test file and changelog entries (one file per change) don't count as conflicts.
+- **Yes**: they change the same functions, the same types or signatures, or the same few lines (e.g. one `switch` or registration list). Then, in this order:
+    1. Combine them, if the result still qualifies for the same label for new contributors, or if none of them qualified anyway and the result stays manageable.
+    2. Cut differently, so that the shared code is changed in only one of the issues.
+    3. Keep them separate, but define an order: name the issue that comes first in the body of the later one (see step 4). Until the first one is done, the later one gets no label for new contributors.
+
+If you propose more than one new issue, show the result in a short table before asking (issue, files and functions, can be done in parallel with). Also include it in short form in the question, since the dialog may hide the table.
+
+Among the ways that pass this check, prefer those that produce issues for new contributors. If a split yields at least one issue that qualifies for `good first issue` or `good second issue` (see "Recommending a label for new contributors" in step 4), recommend it over a single issue and over splits that yield none. Don't split further only to get more labeled issues: fewer issues that are independent of each other are better than many that touch the same code. Say in the option's description which parts would get which label. If the single issue already qualifies for `good first issue`, there is no need to split for this reason.
 
 Only issues that change code, or at least tests, count as suitable for new contributors. A part that only documents or investigates something (e.g. "Document the supported variables" or "Find out why the cache isn't updated") doesn't make a split preferable, even if a newcomer could do it.
 
@@ -153,7 +191,7 @@ Show the title and the body in two separate code blocks, so each can be copied w
 - The title in a plain code block (one line).
 - The body in a code block fenced with four backticks (` ````markdown `), because the body itself may contain code blocks with three backticks, which would otherwise end the outer block early. This is about your chat reply; don't save the issue body to a file (a formatter may rewrite the fences there).
 
-After the code blocks, add one line saying which template to choose under "New issue" on GitHub ("Bug report", "Feature or enhancement" or "Technical task"), since the template sets the labels, and that the prefilled body should be replaced with the copied one. Add a second line with your recommendation on the labels for new contributors (see below). Apart from that, a possible short note on a reframed premise and the result of the check for related issues before the blocks (see step 1), and the additions described below for split issues and revisions, don't add commentary between or inside the blocks: anything inside them ends up in the issue.
+After the code blocks, add one line saying which template to choose under "New issue" on GitHub ("Bug report", "Feature or enhancement" or "Technical task"), since the template sets the labels, and that the prefilled body should be replaced with the copied one. Add a second line with your recommendation on the labels for new contributors (see below). Apart from that, a possible short note on a reframed premise and the result of the check for related issues before the blocks (see step 1), and the additions described below for several issues, extended issues and revisions, don't add commentary between or inside the blocks: anything inside them ends up in the issue.
 
 #### Recommending a label for new contributors
 
@@ -172,7 +210,7 @@ Both labels require all of these:
 
 - The issue changes code, or at least tests. An issue that only documents or investigates something never gets either label, however easy it is.
 - No design decision is left open. Open questions only cover details whose assumption is fine either way.
-- The issue doesn't depend on another issue that isn't done yet.
+- The issue doesn't depend on another issue that isn't done yet, and doesn't have to wait for one (or for an open pull request) to avoid merge conflicts.
 - It doesn't add dependencies, use restricted modules or APIs, change files checked by the security checks (see "Security checks" in `CONTRIBUTING.md`), or introduce a webview.
 
 `good first issue` additionally requires:
@@ -191,11 +229,20 @@ If an issue doesn't qualify, but a small, self-contained part of it would, and t
 
 Writing an issue changes no code, so the changelog rule from `AGENTS.md` doesn't apply to this reply.
 
-If the user chose to split the request into several issues:
+If there are several new issues:
 
 - Show the title and body of each issue as described above, one issue after the other, with a short heading per issue outside the code blocks and the label recommendation for each issue after its blocks. Put an issue that others depend on first.
 - The issue numbers aren't known yet. Where one issue depends on another, refer to the other by its title in the body. For a part that was split off, use the "Out of scope" section if the template has one ("Covered by the issue '<title>'"). For a prerequisite, say so in the "Motivation" section ("Depends on the issue '<title>'"), or under "Additional context" for a bug. Tell the user they can replace the title with the issue number after creating the issues.
+- If an issue should only wait for another one to avoid merge conflicts, say so in the same place ("Should be started after the issue '<title>', since both change `<function>`").
 - Each issue must be understandable on its own, without the others.
+- After the last issue, say in one or two lines which issues can be worked on in parallel and which have to wait. If an issue only lacks a label because it has to wait, name the label it can get afterwards.
+
+If the user chose to extend an existing issue:
+
+- Show the complete new body (from `gh issue view <number> --json body`, with the additions) in a code block as described above, so it can replace the old one. Show the title only if it has to change. Before the blocks, link the issue and say in one line what was added.
+- Keep the existing text, including links to attached files, and add to the matching sections instead of rewriting them. If someone other than the user wrote the issue, draft a comment with the addition instead, unless the user prefers to edit the body.
+- Instead of the template line, say whether the labels of the issue still fit. If it has an attached file with implementation details, mention that the file doesn't cover the addition.
+- Skip the offer in step 5, unless there are also new issues.
 
 When the user asks for changes to the draft:
 

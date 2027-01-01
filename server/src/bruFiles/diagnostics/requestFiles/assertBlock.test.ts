@@ -127,6 +127,45 @@ describe("diagnostics for assert blocks in request files", () => {
         ).toEqual([]);
     });
 
+    describe("multiline values", () => {
+        it("accepts them without checking the operator", () => {
+            expect(
+                getAssertDiagnostics([
+                    "res.body: '''",
+                    "  eq a",
+                    "  b",
+                    "'''",
+                    "res.status: eq 200",
+                ]),
+            ).toEqual([]);
+        });
+
+        it("still checks the assertions in the lines after them", () => {
+            const diagnostics = getAssertDiagnostics([
+                "res.body: '''",
+                "  eq a",
+                "'''",
+                "res.status: eq",
+            ]);
+
+            expect(diagnostics).toHaveLength(1);
+            expect(diagnostics[0].code).toBe(
+                RelevantWithinAssertBlockDiagnosticCode.MissingOperandForBinaryOperator,
+            );
+            expect(diagnostics[0].range.start.line).toBe(14);
+        });
+
+        it("reports missing closing quotes", () => {
+            expect(
+                getAssertDiagnostics(["res.body: '''", "  eq a"]).map(
+                    ({ code }) => code,
+                ),
+            ).toEqual([
+                NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
+            ]);
+        });
+    });
+
     describe("duplicates", () => {
         it("allows to assert the same expression multiple times", () => {
             const diagnostics = getAssertDiagnostics([

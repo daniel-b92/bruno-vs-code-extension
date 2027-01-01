@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { BrunoTreeItem, contextRootIcon } from "@shared";
+import { BrunoTreeItem, contextRootIcon, escapeMarkdown } from "@shared";
 
 export const contextRootContextValues = {
     root: "contextRoot",
@@ -51,7 +51,7 @@ export class ContextRootTreeItem extends BrunoTreeItem {
         this.tooltip = new vscode.MarkdownString(
             `Additional context root of ${
                 collectionNames.length == 1 ? "collection" : "collections"
-            } ${collectionNames.map((name) => `'${name}'`).join(", ")}\n\n${this.path}`,
+            } ${collectionNames.map((name) => `'${escapeMarkdown(name)}'`).join(", ")}\n\n${escapeMarkdown(this.path)}`,
         );
     }
 }
