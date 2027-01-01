@@ -405,6 +405,10 @@ runtime:
                 "a/index.ts",
                 "a/index.ts",
             ]);
+            // The import becomes `import { foo as newName }`.
+            expect(renameLocations.map(({ loc }) => loc.prefixText)).toContain(
+                "foo as ",
+            );
         });
     });
 });
