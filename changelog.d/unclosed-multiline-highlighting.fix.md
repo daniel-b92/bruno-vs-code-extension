@@ -1,0 +1,1 @@
+- Fix highlighting of blocks following unclosed multiline descriptions or values in `.bru` files.

@@ -41,7 +41,7 @@ function getDiagnostic(
     arrVal1
     arrVal2
   ]
-}}`,
+}`,
         range: getRange(invalidFieldsSortedByPosition),
         relatedInformation:
             invalidFieldsSortedByPosition.length > 1

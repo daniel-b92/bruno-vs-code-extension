@@ -282,6 +282,7 @@ export * from "./languageUtils/shared/urls/getParamsFromUrl";
 export * from "./languageUtils/shared/urls/sanitizeUrlForNewRequest";
 export * from "./languageUtils/shared/urls/getPathParamsFromUrl";
 export * from "./languageUtils/shared/urls/getUrlSubstringForQueryParams";
+export * from "./languageUtils/shared/urls/splitUrlFragment";
 
 // language utils - folder settings
 export { getValidBlockNames as getValidBlockNamesForFolderSettingsFile } from "./languageUtils/bruFormat/folderSettingsFiles/getValidBlockNames";
