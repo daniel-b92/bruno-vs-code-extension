@@ -5,7 +5,6 @@ import { AdditionalCollectionData } from "./interfaces";
 import { wrapInCodeSpan } from "./markdown/wrapInCodeSpan";
 
 export function getHoverForTagOccurences(
-    filePath: string,
     docHelper: TextDocumentHelper,
     {
         pathsInOwnCollection,
@@ -23,7 +22,7 @@ export function getHoverForTagOccurences(
     const content = tableHeader
         .concat(
             pathsInOwnCollection.length > 0
-                ? `| ${wrapInCodeSpan("own")} | ${wrapInCodeSpan(`${pathsInOwnCollection.filter((path) => path != filePath).length} other file(s)`)} | ${lineBreak}`
+                ? `| ${wrapInCodeSpan("own")} | ${wrapInCodeSpan(`${pathsInOwnCollection.length} other file(s)`)} | ${lineBreak}`
                 : "",
         )
         .concat(

@@ -171,6 +171,24 @@ http:
         expect(getHoverText(result)).toContain("No other usages found.");
     });
 
+    it("does not count the current file as another usage if only the drive letter case differs", () => {
+        const text = `info:
+  name: Foo
+  type: http
+  tags:
+    - smoke
+`;
+
+        const result = hover(text, new Position(4, 8), {
+            filePath: "c:\\collection\\a.yml",
+            items: [
+                new BrunoRequestFile("C:\\collection\\a.yml", 1, ["smoke"]),
+            ],
+        });
+
+        expect(getHoverText(result)).toContain("No other usages found.");
+    });
+
     it("shows the tag usages for a tag in a folder settings file", () => {
         const text = `info:
   name: Folder

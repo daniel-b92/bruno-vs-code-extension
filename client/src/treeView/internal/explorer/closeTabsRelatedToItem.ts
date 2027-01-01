@@ -1,5 +1,5 @@
 import { Tab, window, TabInputText } from "vscode";
-import { normalizePath } from "@global_shared";
+import { isPathEqualOrDescendant, isSameFilePath } from "@global_shared";
 import { BrunoTreeItem } from "@shared";
 
 export async function closeTabsRelatedToItem(item: BrunoTreeItem) {
@@ -12,8 +12,8 @@ export async function closeTabsRelatedToItem(item: BrunoTreeItem) {
                 (tab) =>
                     tab.input instanceof TabInputText &&
                     (item.isFile
-                        ? tab.input.uri.fsPath == path
-                        : tab.input.uri.fsPath.startsWith(normalizePath(path))),
+                        ? isSameFilePath(tab.input.uri.fsPath, path)
+                        : isPathEqualOrDescendant(tab.input.uri.fsPath, path)),
             ),
         );
     }

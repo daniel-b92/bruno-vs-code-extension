@@ -1,3 +1,4 @@
+import { getParamFields } from "../paramsSyncing/getParamFields";
 import {
     Block,
     BrunoFileType,
@@ -79,11 +80,8 @@ const queryParamsAccessors: ParamsAccessors<Block[]> = {
             blocks,
             RequestFileBlockName.QueryParams,
             ({ content }) => {
-                const simpleFields = content.filter(
-                    isDictionaryBlockSimpleField,
-                );
-
-                return simpleFields.length == content.length
+                const simpleFields = getParamFields(content);
+                return simpleFields
                     ? getExpectedUrlQueryParamsForQueryParamsBlock(
                           simpleFields,
                       ).toString()
