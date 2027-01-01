@@ -1,10 +1,4 @@
-import {
-    convertToGlobPattern,
-    FileChangedEvent,
-    FileChangeType,
-    Logger,
-    normalizePath,
-} from "..";
+import { FileChangedEvent, FileChangeType, Logger, normalizePath } from "..";
 import { basename } from "path";
 import { glob } from "glob";
 import { Evt } from "evt";
@@ -104,10 +98,12 @@ export class CollectionWatcher {
                 break;
 
             case WatcherTargetEvent.ADD_DIR:
-                const descendants = await glob(
-                    `${convertToGlobPattern(path)}/**/*`,
-                    { absolute: true },
-                );
+                // The directory is passed as `cwd`, a plain path, so that glob
+                // characters in its name (e.g. `[draft]`) are not read as pattern syntax.
+                const descendants = await glob(`**/*`, {
+                    cwd: path,
+                    absolute: true,
+                });
 
                 this.logger?.debug(
                     `${this.preMessageForLogging} Creation event for directory '${path}' with a total of ${descendants.length} descendants.`,

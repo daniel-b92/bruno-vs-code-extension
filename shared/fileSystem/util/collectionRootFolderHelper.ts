@@ -3,7 +3,6 @@ import {
     CollectionFormat,
     CollectionItem,
     checkIfPathExistsAsync,
-    convertToGlobPattern,
     getFileContent,
     getTestFileDescendants,
     normalizePath,
@@ -158,10 +157,12 @@ export async function globFilesInWorkspaces(
         await Promise.all(
             workspaceFolders.map(
                 async (workspace) =>
-                    await glob(
-                        `${convertToGlobPattern(workspace)}/**/${fileName}`,
-                        { absolute: true },
-                    ),
+                    // The workspace folder is passed as `cwd`, a plain path, so that
+                    // glob characters in its name (e.g. `[draft]`) are not read as pattern syntax.
+                    await glob(`**/${fileName}`, {
+                        cwd: workspace,
+                        absolute: true,
+                    }),
             ),
         )
     ).flat();
