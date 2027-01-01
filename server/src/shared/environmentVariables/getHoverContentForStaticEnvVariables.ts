@@ -80,5 +80,5 @@ function getLineBreak() {
 }
 
 function escapeTableCell(text: string) {
-    return text.replace(/\|/g, "\\|");
+    return text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 }
