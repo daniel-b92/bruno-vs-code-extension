@@ -1,6 +1,7 @@
 import { dirname } from "path";
 import type * as ts from "typescript/lib/tsserverlibrary";
 import {
+    arePathsEqual,
     isPathWithinFolder,
     usesCaseSensitiveFileNames,
 } from "../pathComparison";
@@ -15,6 +16,9 @@ interface Collection {
     format: CollectionFormat;
     rootFolder: string;
 }
+
+// The Typescript server falls back to polling, e.g. on Linux when a watched file is deleted. Without an interval, this fails and the file is no longer watched.
+const pollingIntervalInMs = 2_000;
 
 // The plugin can be created several times for the same project (see `index.ts`), each time with a different create info.
 const lookupsForProjects = new WeakMap<
@@ -197,7 +201,16 @@ export class CollectionLookup {
             this.info.serverHost.watchDirectory(
                 directory,
                 (changedPath) => {
-                    if (isCollectionRootFileName(changedPath)) {
+                    // The Typescript server only reports the watched directory itself, if it can't tell which files changed
+                    // (e.g. on Linux, when folders were created or deleted at about the same time).
+                    if (
+                        isCollectionRootFileName(changedPath) ||
+                        arePathsEqual(
+                            changedPath,
+                            directory,
+                            usesCaseSensitiveFileNames(this.info),
+                        )
+                    ) {
                         callback();
                     }
                 },
@@ -212,7 +225,11 @@ export class CollectionLookup {
         }
 
         this.startWatching(this.rootFileWatchers, fileName, (callback) =>
-            this.info.serverHost.watchFile(fileName, callback),
+            this.info.serverHost.watchFile(
+                fileName,
+                callback,
+                pollingIntervalInMs,
+            ),
         );
     }
 

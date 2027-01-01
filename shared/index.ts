@@ -140,7 +140,7 @@ export * from "./commands/renameItemToMatchSequenceCommand";
 // language utils
 export * from "./languageUtils/bruFormat/blockInterfaces";
 export * from "./languageUtils/bruFormat/contentInterfaces";
-export * from "./languageUtils/shared/areVariableReferencesEquivalent";
+export * from "./languageUtils/shared/isVariableReferenceEquivalent";
 export * from "./languageUtils/shared/variables/interfaces";
 export * from "./languageUtils/shared/variables/processEnvVariableNames";
 export * from "./languageUtils/shared/variables/oAuth2Variables";

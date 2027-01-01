@@ -1,3 +1,3 @@
 export enum SettingsFileSpecificBlock {
-    AuthMode = "auth"
+    AuthMode = "auth",
 }

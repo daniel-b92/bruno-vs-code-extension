@@ -1,0 +1,1 @@
+- Restore completions, hovers and signature help at the end of an unclosed code block in a `.bru` file.

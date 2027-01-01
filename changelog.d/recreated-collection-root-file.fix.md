@@ -1,0 +1,1 @@
+- Fix an issue that caused outdated types and diagnostics in scripts if the root file of a collection (e.g. `bruno.json`) was deleted, created again and then changed.

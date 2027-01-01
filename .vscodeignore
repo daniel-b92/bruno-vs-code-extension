@@ -22,6 +22,11 @@ spikes/
 **/webpack.config.js
 eslint.config.ts
 jest.config.js
+jest.stryker.config.js
+stryker.config.json
+reports/
+.stryker-tmp/
+.mutrends/
 *.vsix
 **/*.map
 coverage/
@@ -40,5 +45,6 @@ issue-drafts/
 .github/
 .code-metrics/
 .gitignore
+.prettierignore
 .idea
 .mcp.json

@@ -170,6 +170,26 @@ describe("detection of collections", () => {
         },
     );
 
+    it("detects a new root file if only the watched directory is reported as changed", () => {
+        const requestFile = "/collection/users/get-user.bru";
+        const files: Record<string, string> = {
+            [requestFile]: "script:pre-request {\n  bru.missing();\n}\n",
+        };
+        const languageService = createLanguageServiceWithPlugin(files);
+
+        expect(getDiagnosticCodes(languageService, requestFile)).toEqual([]);
+
+        files["/collection/bruno.json"] = '{ "type": "collection" }';
+        directoryWatchers
+            .filter(({ path }) => path == "/collection")
+            .forEach(({ path, callback }) => callback(path));
+
+        // Property 'missing' does not exist on the type of 'bru'.
+        expect(getDiagnosticCodes(languageService, requestFile)).toEqual([
+            2_339,
+        ]);
+    });
+
     it("closes the watchers when the language service is disposed", () => {
         const requestFile = "/collection/users/get-user.bru";
         const languageService = createLanguageServiceWithPlugin({
