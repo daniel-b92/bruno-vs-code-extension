@@ -1,0 +1,1 @@
+- Fix an issue that caused multiline values in `headers`, `metadata`, `assert` and `auth:oauth1` blocks to be reported as invalid in `.bru` files.

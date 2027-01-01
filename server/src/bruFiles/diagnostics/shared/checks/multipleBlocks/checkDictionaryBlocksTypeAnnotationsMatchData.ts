@@ -23,10 +23,18 @@ export function checkDictionaryBlocksTypeAnnotationsMatchData(
     const typesWithData = sortedBlocks.flatMap((block) =>
         getTypeAnnotationsWithCorrespondingFields(block),
     );
-    const invalidTypesWithData = typesWithData.filter(
-        ({ data: { value: dataValue }, type: { value: typeValue } }) =>
-            !isValid(dataValue, typeValue),
-    );
+    const invalidTypesWithData = typesWithData.filter(({ data, type }) => {
+        const { value, multilineValueSpecificData } = data;
+        if (multilineValueSpecificData && "err" in multilineValueSpecificData) {
+            // The missing closing quotes are reported by the multiline string check.
+            return false;
+        }
+
+        const valueToCheck = multilineValueSpecificData
+            ? value.slice(3, -3).trim()
+            : value;
+        return !isValid(valueToCheck, type.value);
+    });
 
     return invalidTypesWithData.length > 0
         ? getDiagnostic(filePath, invalidTypesWithData)

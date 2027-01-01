@@ -51,8 +51,8 @@ function getDuplicateValues(tagsField: DictionaryBlockArrayField) {
             );
 
             return indexForEntryFromResult >= 0
-                ? prev.map((val, index) =>
-                      index == indexForEntryForSameValue
+                ? prev.map((val, resultIndex) =>
+                      resultIndex == indexForEntryFromResult
                           ? { ...val, ranges: val.ranges.concat(range) }
                           : val,
                   )
