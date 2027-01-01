@@ -132,6 +132,95 @@ describe("runUpdatesOnWillSave", () => {
                 }),
             );
         });
+
+        it("does not read the fragment as part of the last query param if only the URL was modified", () => {
+            const lastSaved = getRequestFile("https://example.com");
+            const current = getRequestFile("https://example.com?a=1#top");
+
+            expect(save(lastSaved, current)).toEqual(
+                getRequestFile("https://example.com?a=1#top", {
+                    query: ["a: 1"],
+                }),
+            );
+        });
+
+        it("keeps the fragment and writes the query params before it if only the block was modified", () => {
+            const lastSaved = getRequestFile("https://example.com?a=1#top", {
+                query: ["a: 1"],
+            });
+            const current = getRequestFile("https://example.com?a=1#top", {
+                query: ["a: 1", "b: 2"],
+            });
+
+            expect(save(lastSaved, current)).toEqual(
+                getRequestFile("https://example.com?a=1&b=2#top", {
+                    query: ["a: 1", "b: 2"],
+                }),
+            );
+        });
+
+        it("writes the query params before the fragment if the URL had none yet", () => {
+            const lastSaved = getRequestFile("https://example.com#top");
+            const current = getRequestFile("https://example.com#top", {
+                query: ["a: 1"],
+            });
+
+            expect(save(lastSaved, current)).toEqual(
+                getRequestFile("https://example.com?a=1#top", {
+                    query: ["a: 1"],
+                }),
+            );
+        });
+
+        it("keeps the fragment if the query params are removed from the URL", () => {
+            const lastSaved = getRequestFile("https://example.com?a=1#top", {
+                query: ["a: 1"],
+            });
+            const current = getRequestFile("https://example.com?a=1#top");
+
+            expect(save(lastSaved, current)).toEqual(
+                getRequestFile("https://example.com#top"),
+            );
+        });
+
+        it("treats a '?' behind the '#' as part of the fragment", () => {
+            const lastSaved = getRequestFile("https://example.com#top?a=1");
+            const current = getRequestFile("https://example.com#top?a=1", {
+                query: ["b: 2"],
+            });
+
+            expect(save(lastSaved, current)).toEqual(
+                getRequestFile("https://example.com?b=2#top?a=1", {
+                    query: ["b: 2"],
+                }),
+            );
+        });
+
+        it("does not update the URL if the value of an enabled entry contains a '#'", () => {
+            const lastSaved = getRequestFile("https://example.com?a=b", {
+                query: ["a: b"],
+            });
+            const current = getRequestFile("https://example.com?a=b", {
+                query: ["a: b#c"],
+            });
+
+            expect(save(lastSaved, current)).toEqual(current);
+        });
+
+        it("updates the URL if only a disabled entry contains a '#' in its value", () => {
+            const lastSaved = getRequestFile("https://example.com?a=1#top", {
+                query: ["a: 1", "~b: x#y"],
+            });
+            const current = getRequestFile("https://example.com?a=1#top", {
+                query: ["a: 1", "c: 3", "~b: x#y"],
+            });
+
+            expect(save(lastSaved, current)).toEqual(
+                getRequestFile("https://example.com?a=1&c=3#top", {
+                    query: ["a: 1", "c: 3", "~b: x#y"],
+                }),
+            );
+        });
     });
 
     describe("path params", () => {

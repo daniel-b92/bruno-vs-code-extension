@@ -1,0 +1,1 @@
+- Fix syncing the URL with the query params for URLs with a fragment (e.g. `https://example.com?a=1#top`): the fragment is no longer read as part of the last query param, and it is kept when the URL is updated.

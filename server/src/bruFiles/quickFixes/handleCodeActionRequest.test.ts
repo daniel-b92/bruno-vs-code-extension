@@ -209,6 +209,91 @@ describe("handleCodeActionRequest", () => {
                 ),
             ).toEqual([]);
         });
+
+        it("keeps the fragment when updating the URL and does not read it as part of a query param when updating the block", () => {
+            const content = getRequestFile(
+                "https://example.com?a=1&b=2#top",
+                "params:query {\n  a: 1\n  c: 3\n}",
+            );
+
+            const actions = getActions(
+                content,
+                NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+            );
+
+            expect(actions.map(({ title }) => title)).toEqual([
+                "Update URL to match 'params:query' block",
+                "Update 'params:query' block to match URL",
+            ]);
+            expect(applyAction(content, actions[0])).toEqual(
+                getRequestFile(
+                    "https://example.com?a=1&c=3#top",
+                    "params:query {\n  a: 1\n  c: 3\n}",
+                ),
+            );
+            expect(applyAction(content, actions[1])).toEqual(
+                getRequestFile(
+                    "https://example.com?a=1&b=2#top",
+                    "params:query {\n  a: 1\n  b: 2\n}",
+                ),
+            );
+        });
+
+        it("writes the query params before the fragment and keeps it when removing them from the URL", () => {
+            const contentWithoutQueryParams = getRequestFile(
+                "https://example.com#top",
+                "params:query {\n  a: 1\n}",
+            );
+            const [updateUrl] = getActions(
+                contentWithoutQueryParams,
+                NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+            );
+
+            expect(applyAction(contentWithoutQueryParams, updateUrl)).toEqual(
+                getRequestFile(
+                    "https://example.com?a=1#top",
+                    "params:query {\n  a: 1\n}",
+                ),
+            );
+
+            const contentWithoutBlock = getRequestFile(
+                "https://example.com?a=1#top",
+            );
+            const actions = getActions(
+                contentWithoutBlock,
+                NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+            );
+
+            expect(actions.map(({ title }) => title)).toEqual([
+                "Remove query params from URL",
+                "Update 'params:query' block to match URL",
+            ]);
+            expect(applyAction(contentWithoutBlock, actions[0])).toEqual(
+                getRequestFile("https://example.com#top"),
+            );
+            expect(applyAction(contentWithoutBlock, actions[1])).toEqual(
+                getRequestFile(
+                    "https://example.com?a=1#top",
+                    "params:query {\n  a: 1\n}",
+                ),
+            );
+        });
+
+        it("does not offer to update the URL if the value of an enabled entry contains a '#'", () => {
+            const content = getRequestFile(
+                "https://example.com?a=b",
+                "params:query {\n  a: b#c\n}",
+            );
+
+            const actions = getActions(
+                content,
+                NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+            );
+
+            expect(actions.map(({ title }) => title)).toEqual([
+                "Update 'params:query' block to match URL",
+            ]);
+        });
     });
 
     describe("path params", () => {
