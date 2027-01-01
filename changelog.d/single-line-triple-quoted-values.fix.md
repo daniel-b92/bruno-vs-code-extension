@@ -1,0 +1,1 @@
+- Fix parsing and highlighting of `.bru` dictionary blocks when a value like `key: '''abc'''` or a malformed `@description('''abc''') extra` closes its triple quotes on the same line.

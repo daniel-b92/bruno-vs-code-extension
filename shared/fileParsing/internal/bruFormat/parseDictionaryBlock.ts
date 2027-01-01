@@ -52,10 +52,9 @@ export function parseDictionaryBlock(
     ) {
         const lineContent = docHelper.getLineByIndex(lineIndex);
         // A description can contain a colon (e.g. a URL), so it has to be recognized before the line is checked for a key/value pair.
+        // This includes malformed descriptions, which become plain text.
         const isDescription =
-            supportsDescriptions &&
-            (isSingleLineDescription(lineContent) ||
-                isStartOfMultilineDescription(lineContent));
+            supportsDescriptions && isStartOfDescription(lineContent);
         const hasSingleLineKeyValueStructure =
             !isDescription && isSingleLineKeyValuePair(lineContent);
         const hasMultilineKeyValueStructure =
@@ -290,6 +289,10 @@ function wasLineParsedAsValidSimpleField(
     return "couldBeStartofArrayField" in parsedLine;
 }
 
+function isStartOfDescription(lineText: string) {
+    return /^\s*@description\(/.test(lineText);
+}
+
 function isSingleLineDescription(lineText: string) {
     return /^\s*@description\(('''(?:(?!''').)*'''|'[^']*'|"(\\"|[^"])*")\)\s*$/.test(
         lineText,
@@ -297,7 +300,7 @@ function isSingleLineDescription(lineText: string) {
 }
 
 function isStartOfMultilineDescription(lineContent: string) {
-    return /^\s*@description\('''.*$/.test(lineContent);
+    return /^\s*@description\('''(?!.*''').*$/.test(lineContent);
 }
 
 function getTypeAnnotationValueForLine(lineText: string) {
@@ -314,7 +317,7 @@ function isSingleLineKeyValuePair(lineText: string) {
 }
 
 function isStartOfMultilineKeyValuePair(lineContent: string) {
-    return /^\s*([^:]+)\s*:\s*'''.*$/.test(lineContent);
+    return /^\s*([^:]+)\s*:\s*'''(?!.*''').*$/.test(lineContent);
 }
 
 function getKeyAndValueStartingInLine(

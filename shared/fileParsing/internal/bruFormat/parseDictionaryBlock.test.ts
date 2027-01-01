@@ -424,6 +424,86 @@ describe("parseDictionaryBlock", () => {
         },
     );
 
+    it.each([
+        { prefix: "", disabled: false, value: "'''abc'''" },
+        { prefix: "~", disabled: true, value: "'''abc'''" },
+        { prefix: "", disabled: false, value: "''''''" },
+        {
+            prefix: "",
+            disabled: false,
+            value: "'''{\"a\": 1}''' @contentType(application/json)",
+        },
+    ])(
+        "parses the triple-quoted single line value '$prefix$value' without swallowing later fields",
+        ({ prefix, disabled, value }) => {
+            const docHelper = new TextDocumentHelper(`block {
+  ${prefix}key: ${value}
+  first: 1
+  second: '''
+    text
+  '''
+}`);
+            const { content } = parseDictionaryBlock(
+                { docHelper, firstContentLine: 1, lastContentLine: 5 },
+                {
+                    supportsDescriptions: true,
+                    supportsMultiLineValues: true,
+                    supportsTypeAnnotations: true,
+                },
+            );
+
+            expect(content).toHaveLength(3);
+            const keyStart = 2 + prefix.length;
+            expect(content[0]).toEqual({
+                disabled,
+                key: "key",
+                keyRange: getRangeForKey(1, "key", keyStart),
+                value,
+                valueRange: getRangeForSingleLineValue(
+                    1,
+                    "key",
+                    value,
+                    keyStart,
+                ),
+            });
+            expect(content[1]).toMatchObject({ key: "first", value: "1" });
+            expect(content[2]).toMatchObject({
+                key: "second",
+                multilineValueSpecificData: {},
+            });
+        },
+    );
+
+    it.each([
+        "@description('''abc''') extra",
+        "@description('''abc'''",
+        "@description('''say 'hi'''')",
+        "@description('''https://example.com''') extra",
+    ])(
+        "parses the malformed description '%s' as plain text without swallowing later fields",
+        (description) => {
+            const docHelper = new TextDocumentHelper(`block {
+  ${description}
+  first: 1
+}`);
+            const { content } = parseDictionaryBlock(
+                { docHelper, firstContentLine: 1, lastContentLine: 2 },
+                {
+                    supportsDescriptions: true,
+                    supportsMultiLineValues: true,
+                    supportsTypeAnnotations: true,
+                },
+            );
+
+            expect(content).toHaveLength(2);
+            expect(content[0]).toEqual({
+                text: `  ${description}`,
+                range: docHelper.getRangeForLine(1),
+            });
+            expect(content[1]).toMatchObject({ key: "first", value: "1" });
+        },
+    );
+
     it("parses a multiline description with a colon in its opening line as a description", () => {
         const blockContent = `block {
   @description('''see: docs
