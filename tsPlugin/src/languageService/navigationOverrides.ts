@@ -287,7 +287,10 @@ export function overrideReferencesAndDefinitions(
 
     proxy.getTypeDefinitionAtPosition = (fileName, position) =>
         filterLocations(
-            info.languageService.getDefinitionAtPosition(fileName, position),
+            info.languageService.getTypeDefinitionAtPosition(
+                fileName,
+                position,
+            ),
         );
 
     proxy.getImplementationAtPosition = (fileName, position) =>

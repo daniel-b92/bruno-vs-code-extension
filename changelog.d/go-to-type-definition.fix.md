@@ -1,0 +1,1 @@
+- Fix Go to Type Definition jumping to a variable declaration instead of its type.
