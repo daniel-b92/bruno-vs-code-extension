@@ -8,6 +8,7 @@ import {
 } from "@global_shared";
 import { DiagnosticWithCode } from "../../../interfaces";
 import { NonBlockSpecificDiagnosticCode } from "../../diagnosticCodes/nonBlockSpecificDiagnosticCodeEnum";
+import { URI } from "vscode-uri";
 import { DiagnosticSeverity } from "vscode-languageserver";
 
 export function checkDictionaryBlockArrayFieldsStructure(
@@ -47,7 +48,7 @@ function getDiagnostic(
                 ? invalidFieldsSortedByPosition.map(({ key, keyRange }) => ({
                       message: `Invalid field '${key}'`,
                       location: {
-                          uri: filePath,
+                          uri: URI.file(filePath).toString(),
                           range: keyRange,
                       },
                   }))

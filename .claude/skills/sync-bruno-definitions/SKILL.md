@@ -93,8 +93,10 @@ Follow the test conventions in `CONVENTIONS.md`. Don't add a test per definition
 
 ### 6. Checks
 
+Format the files you changed with `npx prettier --write <files>`. Then run:
+
 ```sh
-npm run lint && npm run check-types && npm run test
+npm run lint && npm run check-types && npm run test && npm run check-formatting
 ```
 
 Use `npm run check-types`, never `tsc` directly (see `CONVENTIONS.md`). If something fails, fix it if it's caused by your change. Otherwise report it with the output.
@@ -108,6 +110,8 @@ Updated definitions are noticeable for users (completions, hovers, diagnostics i
 ```
 
 If `changelog.d/` already has an entry for an earlier sync, extend it. Fixed links and wording that users see need an entry too: the JSDoc of the runtime definitions is shown in hovers and completions, and the setting descriptions in `package.json` in the settings UI. Only changes to text that users don't see (e.g. code comments outside of the runtime definitions, like the source link in `dynamicBrunoVariables.ts`) need no entry.
+
+Then run `npm run check-changelog` and `npm run check-formatting`, since the formatting check also covers the entry.
 
 ### 8. Report
 

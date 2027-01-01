@@ -1,0 +1,1 @@
+- Fix missing mismatch warnings and incomplete syncing with the URL for `params:query` and `params:path` blocks with annotations (e.g. `@description`) in `.bru` files. Annotations are kept with their entries.

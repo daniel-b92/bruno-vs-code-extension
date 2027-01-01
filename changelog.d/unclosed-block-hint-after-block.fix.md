@@ -1,0 +1,1 @@
+- Show the missing closing bracket hint in `.bru` files even when the unclosed block follows another block.

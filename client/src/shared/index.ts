@@ -1,3 +1,5 @@
+export * from "./markdown";
+
 // file system
 export * from "./fileSystem/util/getLineBreak";
 export * from "./fileSystem/util/positionAndRangeMapper";
