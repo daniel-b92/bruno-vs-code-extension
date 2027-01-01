@@ -23,7 +23,6 @@ export * from "./fileSystem/util/isCollectionRootFileContent";
 export * from "./fileSystem/util/getItemType";
 export * from "./fileSystem/util/getMatchingTextContainingPosition";
 export * from "./fileSystem/util/doesFileNameMatchCollectionSettingsFile";
-export * from "./fileSystem/util/convertToGlobPattern";
 export * from "./fileSystem/util/getFileContent";
 
 // file system cache
@@ -280,7 +279,6 @@ export * from "./languageUtils/shared/urls/getParamsFromUrl";
 export * from "./languageUtils/shared/urls/sanitizeUrlForNewRequest";
 export * from "./languageUtils/shared/urls/getPathParamsFromUrl";
 export * from "./languageUtils/shared/urls/getUrlSubstringForQueryParams";
-export * from "./languageUtils/shared/urls/splitUrlFragment";
 
 // language utils - folder settings
 export { getValidBlockNames as getValidBlockNamesForFolderSettingsFile } from "./languageUtils/bruFormat/folderSettingsFiles/getValidBlockNames";

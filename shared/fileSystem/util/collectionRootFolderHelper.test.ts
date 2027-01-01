@@ -176,6 +176,44 @@ describe("getAllCollectionRootDirectories", () => {
         expect(roots).toEqual([]);
     });
 
+    it("finds bru and yaml collections if the workspace path contains glob characters", async () => {
+        const parent = await createTemporaryDirectory({
+            "[draft]/bruCollection/bruno.json": minimalBrunoJson,
+            "[draft]/bruCollection/req.bru": bruRequest,
+            "[draft]/yamlCollection/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
+        });
+
+        const { roots, conflicts } = await getAllCollectionRootDirectories([
+            join(parent, "[draft]"),
+        ]);
+
+        expect(getRootNamesWithFormat(roots)).toEqual([
+            "bruCollection (Bru)",
+            "yamlCollection (Yaml)",
+        ]);
+        expect(conflicts).toEqual([]);
+    });
+
+    it("finds bru and yaml collections in folders whose names contain glob characters", async () => {
+        const workspace = await createTemporaryDirectory({
+            "[draft]/bruno.json": minimalBrunoJson,
+            "[draft]/req.bru": bruRequest,
+            "{a,b}/opencollection.yml":
+                "opencollection: 1.0.0\ninfo:\n  name: yaml\n",
+        });
+
+        const { roots, conflicts } = await getAllCollectionRootDirectories([
+            workspace,
+        ]);
+
+        expect(getRootNamesWithFormat(roots)).toEqual([
+            "[draft] (Bru)",
+            "{a,b} (Yaml)",
+        ]);
+        expect(conflicts).toEqual([]);
+    });
+
     async function createWorkspace() {
         return await createTemporaryDirectory({
             "bruCollection/bruno.json": minimalBrunoJson,

@@ -1,0 +1,1 @@
+- Fix an issue that caused collections not to be detected if a folder in their path contained glob characters, e.g. `[draft]` or `{a,b}`.
