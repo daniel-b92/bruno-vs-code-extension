@@ -220,6 +220,7 @@ runtime:
 
             expect(server.getDiagnostics(requestFile)).toEqual([]);
 
+            await server.waitUntilChangesAreReported();
             server.writeFiles({
                 "collection/bruno.json": '{ "type": "other" }',
             });
@@ -235,7 +236,8 @@ runtime:
                 { code: 2_339, text: "missing" },
             ]);
         },
-        asyncTestTimeoutInMs,
+        // Waits for the watcher and for the collection.
+        2 * waitTimeoutInMs + 5_000,
     );
 
     it(
@@ -250,6 +252,7 @@ runtime:
 
             expect(server.getDiagnostics(requestFile)).toEqual([]);
 
+            await server.waitUntilChangesAreReported();
             // On Linux, the Typescript server only reports the watched directory in this case, instead of the root file.
             server.writeFiles({
                 "collection/folder/notes.txt": "",
@@ -264,7 +267,8 @@ runtime:
                 { code: 2_339, text: "missing" },
             ]);
         },
-        asyncTestTimeoutInMs,
+        // Waits for the watcher and for the collection.
+        2 * waitTimeoutInMs + 5_000,
     );
 
     it(
@@ -288,6 +292,7 @@ runtime:
             server.open(requestFile);
             await waitForCollection(true);
 
+            await server.waitUntilChangesAreReported();
             server.deleteFile(rootFile);
             await waitForCollection(false);
 
@@ -298,8 +303,8 @@ runtime:
             server.writeFiles({ [rootFile]: '{ "type": "other" }' });
             await waitForCollection(false);
         },
-        // Waits for several changes one after another.
-        3 * waitTimeoutInMs + 5_000,
+        // Waits for the watcher and for several changes one after another.
+        5 * waitTimeoutInMs + 5_000,
     );
 
     it(
@@ -351,6 +356,7 @@ class TypescriptServer {
         mkdtempSync(join(tmpdir(), "bruno-ts-plugin-")),
     );
     private readonly watchers: ts.FileWatcher[] = [];
+    private readonly pathsReportedForFolder = new Set<string>();
     private readonly timeouts = new Set<NodeJS.Timeout>();
     private readonly session: ts.server.Session;
     private seq = 0;
@@ -375,14 +381,34 @@ class TypescriptServer {
             // The Typescript server watches the `node_modules` that contain its own lib files. On Linux, this creates a watcher for each of
             // their (thousands of) folders. Closing them after each test can exceed the limit for queued file system events (16384 by default),
             // so that events for the test folder get lost.
-            watchDirectory: (directory, ...args) =>
+            watchDirectory: (directory, callback, recursive, ...args) =>
                 isPathWithinFolder(
                     directory,
                     nodeModulesOfRepository,
                     ts.sys.useCaseSensitiveFileNames,
                 )
                     ? { close: () => {} }
-                    : trackWatcher(ts.sys.watchDirectory!(directory, ...args)),
+                    : trackWatcher(
+                          ts.sys.watchDirectory!(
+                              directory,
+                              (changedPath) => {
+                                  // The plugin watches the whole project directory recursively.
+                                  if (
+                                      recursive &&
+                                      directory == this.getPath("")
+                                  ) {
+                                      this.pathsReportedForFolder.add(
+                                          ts.server.toNormalizedPath(
+                                              changedPath,
+                                          ),
+                                      );
+                                  }
+                                  callback(changedPath);
+                              },
+                              recursive,
+                              ...args,
+                          ),
+                      ),
             // The responses of the session are not needed.
             write: () => {},
             // The plugin defers some work. Pending timeouts must not run after the test has finished.
@@ -431,6 +457,41 @@ class TypescriptServer {
 
     writeFiles(files: Record<string, string>) {
         writeFilesSync(this.folder, files);
+    }
+
+    /**
+     * Watchers may need some time until they report changes (e.g. on macOS), and earlier changes are lost.
+     * So this creates files that are irrelevant for the plugin, until one of them is reported.
+     */
+    async waitUntilChangesAreReported() {
+        // Must exceed the time for which the Typescript server collects changes on Linux (1 s), since every change restarts it.
+        const creationIntervalInMs = 2_000;
+        const createdFiles: string[] = [];
+        let lastCreation = 0;
+
+        await waitUntil(
+            () => {
+                if (
+                    createdFiles.some((file) =>
+                        this.pathsReportedForFolder.has(this.getPath(file)),
+                    )
+                ) {
+                    return true;
+                }
+
+                if (Date.now() - lastCreation > creationIntervalInMs) {
+                    const file = `watcher-check-${createdFiles.length}.txt`;
+                    this.writeFiles({ [file]: "" });
+                    createdFiles.push(file);
+                    lastCreation = Date.now();
+                }
+
+                return false;
+            },
+            waitTimeoutInMs,
+            undefined,
+            "changes in the test folder are reported",
+        );
     }
 
     deleteFile(relativePath: string) {
