@@ -1,0 +1,1 @@
+- Stop suggesting assertion operators inside multiline values in `assert` blocks of `.bru` files.

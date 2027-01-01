@@ -144,6 +144,26 @@ describe("completions in assert blocks", () => {
             expect(updated).toContain("  res.body: startsWith some  text\n");
         });
 
+        it.each([
+            `  res.body: '''${CURSOR}\n    eq name: abc\n  '''`,
+            `  res.body: '''\n    eq name: abc${CURSOR}\n  '''`,
+        ])(
+            "does not offer operators in a multiline value: %s",
+            async (content) => {
+                const result = await requestAssertCompletions(content);
+
+                expect(labelsOf(result)).toEqual([]);
+            },
+        );
+
+        it("offers operators on the next assertion after a multiline value", async () => {
+            const result = await requestAssertCompletions(
+                `  res.body: '''\n    eq name: abc\n  '''\n  res.status: ${CURSOR}`,
+            );
+
+            expect(labelsOf(result)).toEqual(Object.values(AssertionOperator));
+        });
+
         it("does not offer operators after the first word", async () => {
             const result = await requestAssertCompletions(
                 `  res.status: eq ${CURSOR}`,

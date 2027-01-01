@@ -3,6 +3,7 @@ import {
     AssertionOperator,
     getCommonAssertionExpressions,
     isAssertionOperator,
+    isDictionaryBlockSimpleField,
     isUnaryAssertionOperator,
     Position,
     Range,
@@ -23,7 +24,7 @@ export function getAssertBlockContentCompletions(
             undefined,
             // The same expression can be asserted multiple times with different operators.
             { keysCanBeRepeated: true, hideOptionalLabel: true },
-        ) ?? getOperatorCompletions(request)
+        ) ?? getOperatorCompletions(request, block)
     );
 }
 
@@ -33,10 +34,22 @@ export function getAssertBlockContentCompletions(
  * If the first word is no operator and the cursor is not at its end (e.g. `res.status: |200`),
  * the word is the operand of an assertion without operator, so the operator is inserted before it instead.
  */
-function getOperatorCompletions({
-    documentHelper,
-    position,
-}: LanguageFeatureBaseRequest): CompletionItem[] {
+function getOperatorCompletions(
+    { documentHelper, position }: LanguageFeatureBaseRequest,
+    { content }: Block,
+): CompletionItem[] {
+    if (
+        Array.isArray(content) &&
+        content.some(
+            (field) =>
+                isDictionaryBlockSimpleField(field) &&
+                field.multilineValueSpecificData &&
+                field.valueRange.contains(position),
+        )
+    ) {
+        return [];
+    }
+
     const { line, character } = position;
     const lineText = documentHelper.getLineByIndex(line);
     // Disabled assertions (starting with `~`) and descriptions (starting with `@`) are no assertions.
