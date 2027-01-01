@@ -20,6 +20,26 @@ describe("sanitizeUrlForNewRequest", () => {
         );
     });
 
+    it("keeps the fragment of the URL", () => {
+        expect(sanitizeUrlForNewRequest("https://a?b=1#top")).toBe(
+            "https://a?b=1#top",
+        );
+        expect(sanitizeUrlForNewRequest("https://a#top")).toBe("https://a#top");
+        // A '?' behind the '#' belongs to the fragment, so there are no query params to sanitize.
+        expect(sanitizeUrlForNewRequest("https://a#top?b=1")).toBe(
+            "https://a#top?b=1",
+        );
+    });
+
+    it("keeps the fragment when query params are trimmed or dropped", () => {
+        expect(sanitizeUrlForNewRequest("https://a?b= 1 #top")).toBe(
+            "https://a?b=1#top",
+        );
+        expect(sanitizeUrlForNewRequest("https://a?=foo&b:c=1#top")).toBe(
+            "https://a#top",
+        );
+    });
+
     it("drops query params with an empty name or a name containing a colon", () => {
         expect(sanitizeUrlForNewRequest("https://a?=foo&a:b=1&c=2")).toBe(
             "https://a?c=2",

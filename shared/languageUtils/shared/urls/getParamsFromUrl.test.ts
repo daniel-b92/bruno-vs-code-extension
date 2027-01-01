@@ -18,6 +18,15 @@ describe("getParamsFromUrl", () => {
         });
     });
 
+    it("does not read the fragment as part of the query params", () => {
+        expect(getParamsFromUrl("https://example.com?a=1#top").query).toEqual([
+            { name: "a", value: "1" },
+        ]);
+        expect(getParamsFromUrl("https://example.com#top?a=1").query).toEqual(
+            [],
+        );
+    });
+
     it("returns repeated path params only once", () => {
         expect(getParamsFromUrl("{{host}}/:id/children/:id").path).toEqual([
             { name: "id", value: "" },
