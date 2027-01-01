@@ -1,0 +1,1 @@
+- Fix an issue that prevented hovers in TypeScript and JavaScript code from being expanded to show more type details.
