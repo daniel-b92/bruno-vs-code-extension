@@ -54,6 +54,9 @@ jobs:
             - name: Check changelog entries
               run: npm run check-changelog
 
+            - name: Check formatting
+              run: npm run check-formatting
+
     # The other checks of `build-and-test` don't depend on the platform, so only the tests run on Windows.
     test-windows:
         runs-on: windows-latest

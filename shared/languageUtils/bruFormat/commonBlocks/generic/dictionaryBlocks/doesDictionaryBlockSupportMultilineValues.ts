@@ -19,6 +19,10 @@ export function doesDictionaryBlockSupportMultilineValues(
         ) ||
         (
             [
+                RequestFileBlockName.Headers,
+                RequestFileBlockName.Metadata,
+                RequestFileBlockName.Assertions,
+                RequestFileBlockName.OAuth1Auth,
                 RequestFileBlockName.App,
                 appFileSpecificBlocks.app,
                 RequestFileBlockName.MultipartFormBody,

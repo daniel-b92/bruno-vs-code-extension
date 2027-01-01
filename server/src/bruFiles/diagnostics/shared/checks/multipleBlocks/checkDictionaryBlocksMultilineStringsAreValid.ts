@@ -39,45 +39,45 @@ export function checkDictionaryBlocksMultilineStringsAreValid(
         .filter((val) => val != undefined);
 
     return toCheck.flatMap(({ data, stringRange, type }) => {
-        const commonCheckResults = runCommonChecks(stringRange, data) as (
-            DiagnosticWithCode | undefined
-        )[];
-
         if (isError(data)) {
-            return commonCheckResults;
+            return [
+                {
+                    code: NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
+                    message: "Missing closing quotes ''' for multiline string.",
+                    range: stringRange,
+                },
+            ];
         }
 
         const { tailingTextAfterClosingQuotes } = data;
 
-        return commonCheckResults.concat(
-            type == "description"
-                ? runDescriptionSpecificChecks(
+        return type == "description"
+            ? [
+                  runDescriptionSpecificChecks(
                       docHelper,
                       stringRange,
                       tailingTextAfterClosingQuotes,
-                  )
-                : runValueSpecificChecks(
+                  ),
+              ]
+            : (
+                  runValueQuoteLineChecks(data) as (
+                      DiagnosticWithCode | undefined
+                  )[]
+              ).concat(
+                  runValueSpecificChecks(
                       docHelper,
                       tailingTextAfterClosingQuotes,
                   ),
-        );
+              );
     });
 }
 
-function runCommonChecks(
-    fullStringRange: Range,
-    data: MultilineStringAdditionalData,
+function runValueQuoteLineChecks(
+    data: Exclude<
+        MultilineStringAdditionalData,
+        { err: "missingClosingQuotes" }
+    >,
 ): DiagnosticWithCode[] {
-    if (isError(data)) {
-        return [
-            {
-                code: NonBlockSpecificDiagnosticCode.InvalidSMultilineStringInDictionaryBlock,
-                message: "Missing closing quotes ''' for multiline string.",
-                range: fullStringRange,
-            },
-        ];
-    }
-
     const {
         invalidIncludedTextInOpeningLine,
         invalidIncludedTextInClosingLine,
