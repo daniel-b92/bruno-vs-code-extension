@@ -1,11 +1,14 @@
-export function getUrlSubstringForQueryParams(queryParams: URLSearchParams) {
-    const result = "";
-
-    if (queryParams.size == 0) {
-        return result;
+/**
+ * Builds the query string for the given entries, keeping names and values
+ * exactly as they are written. `URLSearchParams` must not be used for
+ * writing, since it decodes them (e.g. `a%26c` would become `a&c`).
+ */
+export function getUrlSubstringForQueryParams(
+    queryParams: [string, string][],
+) {
+    if (queryParams.length == 0) {
+        return "";
     }
 
-    return `?${Array.from(queryParams.entries())
-        .map((values) => `${values[0]}=${values[1]}`)
-        .join("&")}`;
+    return `?${queryParams.map(([key, value]) => `${key}=${value}`).join("&")}`;
 }

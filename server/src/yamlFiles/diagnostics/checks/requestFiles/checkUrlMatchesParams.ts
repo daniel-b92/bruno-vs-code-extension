@@ -1,5 +1,6 @@
 import {
     getPathParamsFromUrl,
+    getQueryParamEntriesFromUrl,
     getQueryParamsFromUrl,
     getUrlSubstringForQueryParams,
     HttpParamType,
@@ -75,9 +76,11 @@ export function checkUrlMatchesParams(
             ? undefined
             : getDiagnostic(
                   `Query params from URL '${getUrlSubstringForQueryParams(
-                      queryParamsFromUrl,
+                      getQueryParamEntriesFromUrl(url!.value),
                   )}' do not match query params from 'params' '${getUrlSubstringForQueryParams(
-                      queryParamsFromParams,
+                      queryParams.map(
+                          ({ name, value }): [string, string] => [name, value],
+                      ),
                   )}'`,
                   YamlDiagnosticCode.UrlNotMatchingQueryParams,
                   queryParams.map(({ entry }) => entry.valueRange),

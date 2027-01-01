@@ -66,7 +66,11 @@ export function updateUrlToMatchQueryParams(
                 new Position(urlField.valueRange.start.line, startChar),
                 urlField.valueRange.end,
             ),
-            `${getUrlSubstringForQueryParams(queryParamsFromQueryParamsBlock)}`,
+            `${getUrlSubstringForQueryParams(
+                queryParamsBlockFields
+                    .filter(({ disabled }) => !disabled)
+                    .map(({ key, value }): [string, string] => [key, value]),
+            )}`,
         );
     }
 

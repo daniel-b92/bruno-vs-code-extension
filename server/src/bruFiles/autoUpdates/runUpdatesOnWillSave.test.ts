@@ -58,6 +58,23 @@ describe("runUpdatesOnWillSave", () => {
             );
         });
 
+        it("keeps encoded query param values as written when updating the URL", () => {
+            const lastSaved = getRequestFile(
+                "https://example.com?key=a%26c",
+                { query: ["key: a%26c"] },
+            );
+            const current = getRequestFile(
+                "https://example.com?key=a%26c",
+                { query: ["key: a%26c", "b: 2"] },
+            );
+
+            expect(save(lastSaved, current)).toEqual(
+                getRequestFile("https://example.com?key=a%26c&b=2", {
+                    query: ["key: a%26c", "b: 2"],
+                }),
+            );
+        });
+
         it("removes the query params from the URL if the block was removed", () => {
             const lastSaved = getRequestFile("https://example.com?a=1", {
                 query: ["a: 1"],
