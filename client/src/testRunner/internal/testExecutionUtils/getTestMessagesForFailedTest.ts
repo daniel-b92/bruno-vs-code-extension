@@ -1,11 +1,12 @@
 import { MarkdownString, TestMessage } from "vscode";
 import { ScriptType } from "@global_shared";
+import { escapeMarkdown } from "@shared";
 import {
     isFailedCheck,
     ReportedCheck,
     ReportedRequestResult,
 } from "./jsonReportParser";
-import { codeBlock, escapeMarkdown, fileLink, inlineCode } from "./markdown";
+import { codeBlock, fileLink, inlineCode } from "./markdown";
 import { ScriptSource, ScriptSourceFinder } from "./scriptSources";
 
 /**

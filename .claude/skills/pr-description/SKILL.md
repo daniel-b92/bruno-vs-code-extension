@@ -29,9 +29,9 @@ If the branch has no commits and no changes compared to `<base>`, tell the user 
 
 ### 2. Run the relevant checks
 
-The first checklist item states that `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test` pass. Only run the ones that the changed files (compared to `<base>`, including uncommitted files that belong to the pull request) can affect. The others can be assumed to pass, since only pull requests with passing checks are merged into `main`.
+The first checklist item states that `npm run lint`, `npm run check-types`, `npm run compile`, `npm run test` and `npm run check-formatting` pass. Always run `npm run check-formatting`, since it covers all file types that Prettier supports (e.g. also Markdown). Of the others, only run the ones that the changed files (compared to `<base>`, including uncommitted files that belong to the pull request) can affect. The rest can be assumed to pass, since only pull requests with passing checks are merged into `main`.
 
-For example, changes to Markdown files need no checks, and changes in `client` don't need the `server` tests. Code in `shared` is used by all other projects, so changes there need all tests. If in doubt, run the check.
+For example, changes to Markdown files need no other checks, and changes in `client` don't need the `server` tests. Code in `shared` is used by all other projects, so changes there need all tests. If in doubt, run the check.
 
 Limit the tests to the affected Jest projects (see `jest.config.js`), e.g. `npm run test -- --selectProjects client server`. Also skip checks that already ran successfully in this conversation on the current state of the code, or that the user doesn't want to run.
 
@@ -103,10 +103,10 @@ Remove the unused dependency `foo` from `tsPlugin/package.json`. It was not impo
 
 ## Checklist
 
-- [x] `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test` pass
+- [x] `npm run lint`, `npm run check-types`, `npm run compile`, `npm run test` and `npm run check-formatting` pass
 - [x] Tests were added or updated for the changed behavior (if applicable): no behavior change
 - [x] There is an entry in `changelog.d/` for changes that are noticeable for users of the extension (if applicable): not noticeable for users
 - [x] Generated files are up to date, e.g. via `npm run generate-syntaxes` (if applicable): no generated files affected
 ````
 
-I ran `check-types` and the `tsPlugin` tests, which passed. The other checks were skipped, since the change can't affect them. No changelog entry is needed, since the change only affects the development setup. No related issue was found in the branch name or the commits, so add "Closes #..." if there is one.
+I ran `check-formatting`, `check-types` and the `tsPlugin` tests, which passed. The other checks were skipped, since the change can't affect them. No changelog entry is needed, since the change only affects the development setup. No related issue was found in the branch name or the commits, so add "Closes #..." if there is one.
