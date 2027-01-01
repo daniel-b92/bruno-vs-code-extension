@@ -227,6 +227,8 @@ export * from "./languageUtils/bruFormat/commonBlocks/generic/dictionaryBlocks/g
 export * from "./languageUtils/bruFormat/commonBlocks/generic/dictionaryBlocks/doesDictionaryBlockSupportDescriptions";
 export * from "./languageUtils/bruFormat/commonBlocks/generic/dictionaryBlocks/doesDictionaryBlockSupportMultilineValues";
 export * from "./languageUtils/bruFormat/commonBlocks/generic/dictionaryBlocks/doesDictionaryBlockSupportTypeAnnotations";
+export * from "./languageUtils/bruFormat/commonBlocks/generic/dictionaryBlocks/doesDictionaryBlockSupportQuotedKeys";
+export * from "./languageUtils/bruFormat/commonBlocks/generic/dictionaryBlocks/getKeyStringForDictionaryBlock";
 
 export * from "./languageUtils/bruFormat/commonBlocks/authBlocks/authBlockNameEnum";
 export * from "./languageUtils/bruFormat/commonBlocks/authBlocks/authBlocksKeyInterfaces";

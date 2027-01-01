@@ -12,6 +12,7 @@ import {
     Position,
     LineBreakType,
     getQueryParamEntriesFromUrl,
+    getKeyStringForDictionaryBlock,
 } from "@global_shared";
 import { TextEdit } from "vscode-languageserver";
 import {
@@ -70,7 +71,14 @@ export function updateQueryParamsBlockToMatchUrl(
     const linesForUrlParams = getQueryParamEntriesFromUrl(urlField.value).map(
         ([key, value]) => {
             const prefix = annotations.get(key)?.shift() ?? "";
-            return prefix + indent + key + ": " + value + lineBreak;
+            return (
+                prefix +
+                indent +
+                getKeyStringForDictionaryBlock(key) +
+                ": " +
+                value +
+                lineBreak
+            );
         },
     );
 

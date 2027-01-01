@@ -6,6 +6,7 @@ import {
     getQueryParamsFromUrl,
     getUrlFieldFromMethodBlock,
     getUrlSubstringForQueryParams,
+    getKeyStringForDictionaryBlock,
     isBlockDictionaryBlock,
     Block,
     RequestFileBlockName,
@@ -136,7 +137,8 @@ function getDiagnosticForMissingQueryParamsBlock(
             RequestFileBlockName.QueryParams
         }' block with the following entries: ${JSON.stringify(
             Array.from(expectedQueryParams.entries()).map(
-                (values) => `${values[0]}: ${values[1]}`,
+                (values) =>
+                    `${getKeyStringForDictionaryBlock(values[0])}: ${values[1]}`,
             ),
             null,
             2,

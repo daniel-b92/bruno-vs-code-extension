@@ -133,6 +133,23 @@ describe("runUpdatesOnWillSave", () => {
             );
         });
 
+        it("updates the URL without quotes if a quoted query param name was in the modified block", () => {
+            const lastSaved = getRequestFile(
+                "https://example.com?filter:name=x",
+                { query: ['"filter:name": x'] },
+            );
+            const current = getRequestFile(
+                "https://example.com?filter:name=x",
+                { query: ['"filter:name": x', "b: 2"] },
+            );
+
+            expect(save(lastSaved, current)).toEqual(
+                getRequestFile("https://example.com?filter:name=x&b=2", {
+                    query: ['"filter:name": x', "b: 2"],
+                }),
+            );
+        });
+
         it("does not read the fragment as part of the last query param if only the URL was modified", () => {
             const lastSaved = getRequestFile("https://example.com");
             const current = getRequestFile("https://example.com?a=1#top");
@@ -144,6 +161,39 @@ describe("runUpdatesOnWillSave", () => {
             );
         });
 
+        it("writes quoted names in the block if the URL was modified", () => {
+            const lastSaved = getRequestFile(
+                "https://example.com?filter:name=x",
+                { query: ['"filter:name": x', '~"a b": 3'] },
+            );
+            const current = getRequestFile(
+                "https://example.com?filter:name=x&{{name}}=1&a b=2",
+                { query: ['"filter:name": x', '~"a b": 3'] },
+            );
+
+            expect(save(lastSaved, current)).toEqual(
+                getRequestFile(
+                    "https://example.com?filter:name=x&{{name}}=1&a b=2",
+                    {
+                        query: [
+                            '"filter:name": x',
+                            '"{{name}}": 1',
+                            '"a b": 2',
+                            '~"a b": 3',
+                        ],
+                    },
+                ),
+            );
+        });
+
+        it("changes nothing if a quoted query param name already matches the URL", () => {
+            const content = getRequestFile(
+                "https://example.com?filter:name=x",
+                { query: ['"filter:name": x'] },
+            );
+
+            expect(save(content, content)).toEqual(content);
+        });
         it("keeps the fragment and writes the query params before it if only the block was modified", () => {
             const lastSaved = getRequestFile("https://example.com?a=1#top", {
                 query: ["a: 1"],

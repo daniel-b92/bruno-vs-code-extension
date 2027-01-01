@@ -35,6 +35,7 @@ export function parseDictionaryBlock(
         supportsDescriptions: boolean;
         supportsMultiLineValues: boolean;
         supportsTypeAnnotations: boolean;
+        supportsQuotedKeys: boolean;
     },
 ) {
     const { docHelper, firstContentLine, lastContentLine } = document;
@@ -42,6 +43,7 @@ export function parseDictionaryBlock(
         supportsDescriptions,
         supportsMultiLineValues,
         supportsTypeAnnotations,
+        supportsQuotedKeys,
     } = blockInfos;
     const fields: ParsedFieldOrLine[] = [];
 
@@ -57,11 +59,12 @@ export function parseDictionaryBlock(
             (isSingleLineDescription(lineContent) ||
                 isStartOfMultilineDescription(lineContent));
         const hasSingleLineKeyValueStructure =
-            !isDescription && isSingleLineKeyValuePair(lineContent);
+            !isDescription &&
+            isSingleLineKeyValuePair(lineContent, supportsQuotedKeys);
         const hasMultilineKeyValueStructure =
             !isDescription &&
             supportsMultiLineValues &&
-            isStartOfMultilineKeyValuePair(lineContent);
+            isStartOfMultilineKeyValuePair(lineContent, supportsQuotedKeys);
 
         if (hasSingleLineKeyValueStructure || hasMultilineKeyValueStructure) {
             const keyAndValue = getKeyAndValueStartingInLine(
@@ -72,6 +75,7 @@ export function parseDictionaryBlock(
                 lastContentLine,
                 docHelper,
                 hasMultilineKeyValueStructure,
+                supportsQuotedKeys,
             );
 
             if (!keyAndValue) {
@@ -309,12 +313,30 @@ function getTypeAnnotationValueForLine(lineText: string) {
         : undefined;
 }
 
-function isSingleLineKeyValuePair(lineText: string) {
-    return getSingleLineKeyValuePairPattern().test(lineText);
+function isSingleLineKeyValuePair(
+    lineText: string,
+    supportsQuotedKeys: boolean,
+) {
+    return getSingleLineKeyValuePairPattern(supportsQuotedKeys).test(lineText);
 }
 
-function isStartOfMultilineKeyValuePair(lineContent: string) {
-    return /^\s*([^:]+)\s*:\s*'''.*$/.test(lineContent);
+function isStartOfMultilineKeyValuePair(
+    lineContent: string,
+    supportsQuotedKeys: boolean,
+) {
+    return new RegExp(
+        `^\\s*(${getKeyPattern(supportsQuotedKeys)})\\s*:\\s*'''.*$`,
+    ).test(lineContent);
+}
+
+/**
+ * Pattern for the key of a dictionary block field, without the separating colon.
+ * In blocks that support quoted keys, Bruno writes keys that contain a colon, a space,
+ * a double quote or a brace in double quotes (e.g. `"filter:name"`), with `\"` for a double quote in the key.
+ * The quoted alternative has to come first, so that a colon inside the quotes does not end the key.
+ */
+function getKeyPattern(supportsQuotedKeys: boolean) {
+    return supportsQuotedKeys ? `~?"(?:\\\\"|[^"])*"|[^:]+` : `[^:]+`;
 }
 
 function getKeyAndValueStartingInLine(
@@ -325,22 +347,30 @@ function getKeyAndValueStartingInLine(
     lastBlockContentLine: number,
     fullDocHelper: TextDocumentHelper,
     isMultilineValue: boolean,
+    supportsQuotedKeys: boolean,
 ): DictionaryBlockSimpleField | undefined {
     const { lineIndex: firstLineIndex, lineText: firstLineText } = firstLine;
-    const keyWithRange = getKeyFromLine(firstLineText, firstLineIndex);
+    const keyFromLine = getKeyFromLine(
+        firstLineText,
+        firstLineIndex,
+        supportsQuotedKeys,
+    );
 
-    if (!keyWithRange) {
+    if (!keyFromLine) {
         return undefined;
     }
+    const { separatorIndex, ...keyWithRange } = keyFromLine;
 
     if (!isMultilineValue) {
-        const matches = getSingleLineKeyValuePairPattern().exec(firstLineText);
+        const matches =
+            getSingleLineKeyValuePairPattern(supportsQuotedKeys).exec(
+                firstLineText,
+            );
 
         if (!matches || matches.length < 3) {
             return undefined;
         }
 
-        const separatorIndex = firstLineText.indexOf(":");
         const value = matches[2];
         const valueStartIndex = value
             ? firstLineText.indexOf(value, separatorIndex + 1)
@@ -373,7 +403,42 @@ function getKeyAndValueStartingInLine(
     };
 }
 
-function getKeyFromLine(lineContent: string, lineIndex: number) {
+function getKeyFromLine(
+    lineContent: string,
+    lineIndex: number,
+    supportsQuotedKeys: boolean,
+) {
+    if (supportsQuotedKeys) {
+        const quotedMatches = /^(\s*)(~?)("(?:\\"|[^"])*")\s*:/.exec(
+            lineContent,
+        );
+
+        if (quotedMatches) {
+            const [, leadingWhitespace, disabledMarker, quotedKey] =
+                quotedMatches;
+            // The quotes are not part of the key, and `\"` stands for a double quote in the key.
+            const key = quotedKey
+                .substring(1, quotedKey.length - 1)
+                .replaceAll('\\"', '"');
+            const keyStartIndex =
+                leadingWhitespace.length + disabledMarker.length;
+
+            return {
+                disabled: disabledMarker == "~",
+                key,
+                // The range covers the key as written, including the quotes.
+                keyRange: new Range(
+                    new Position(lineIndex, keyStartIndex),
+                    new Position(lineIndex, keyStartIndex + quotedKey.length),
+                ),
+                separatorIndex: lineContent.indexOf(
+                    ":",
+                    keyStartIndex + quotedKey.length,
+                ),
+            };
+        }
+    }
+
     const matches = /^\s*([^:]+)\s*:/.exec(lineContent);
 
     if (!matches || matches.length < 2) {
@@ -393,6 +458,7 @@ function getKeyFromLine(lineContent: string, lineIndex: number) {
             new Position(lineIndex, keyStartIndex),
             new Position(lineIndex, keyEndIndex),
         ),
+        separatorIndex: lineContent.indexOf(":"),
     };
 }
 
@@ -530,8 +596,10 @@ function determineNonWhitespaceTextAfterMultilineQuotes(
         : undefined;
 }
 
-function getSingleLineKeyValuePairPattern() {
-    return /^\s*([^:]+)\s*:\s*(\S+.*?|.{0})\s*$/;
+function getSingleLineKeyValuePairPattern(supportsQuotedKeys: boolean) {
+    return new RegExp(
+        `^\\s*(${getKeyPattern(supportsQuotedKeys)})\\s*:\\s*(\\S+.*?|.{0})\\s*$`,
+    );
 }
 
 function getSurroundingQuotesForMultilineString() {

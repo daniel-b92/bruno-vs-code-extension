@@ -62,6 +62,20 @@ describe("diagnostics for query params blocks in request files", () => {
         );
     });
 
+    it("does not warn if a quoted query param name in the block matches the URL", () => {
+        const codes = getDiagnosticCodes(
+            "https://example.com?filter:name=x",
+            'params:query {\n  "filter:name": x\n  ~"a b": 1\n}',
+        );
+
+        expect(codes).not.toContain(
+            NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+        );
+        expect(codes).not.toContain(
+            NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
     it("does not warn if the block matches the URL apart from its fragment", () => {
         const codes = getDiagnosticCodes(
             "https://example.com?key=abc#top",
@@ -118,6 +132,23 @@ describe("diagnostics for query params blocks in request files", () => {
             ),
         ).toContain(
             NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
+    it("lists names that need quotes in quotes in the message for a missing block", () => {
+        const diagnostics = getDiagnostics(
+            "https://example.com?filter:name=x&a b=1",
+        );
+        const missingBlockDiagnostic = diagnostics.find(
+            ({ code }) =>
+                code == NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+        );
+
+        expect(missingBlockDiagnostic?.message).toContain(
+            String.raw`"\"filter:name\": x"`,
+        );
+        expect(missingBlockDiagnostic?.message).toContain(
+            String.raw`"\"a b\": 1"`,
         );
     });
 
