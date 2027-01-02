@@ -34,14 +34,10 @@ describe("CollectionWatcher.startWatchingCollection", () => {
         watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
 
         await watcher.startWatchingCollection(collectionRoot);
-
-        // On macOS, the operating system may drop changes from right after the start, so the watcher can't report them reliably.
-        if (process.platform == "darwin") {
-            await waitUntilChangesAreReported(
-                join(collectionRoot, "bruno.json"),
-                reportedPaths,
-            );
-        }
+        await waitUntilChangesAreReported(
+            join(collectionRoot, "bruno.json"),
+            reportedPaths,
+        );
 
         await writeFile(join(collectionRoot, "request.bru"), "meta {}\n");
 
@@ -316,11 +312,16 @@ async function withUnreadableFolder(folder: string, test: () => Promise<void>) {
 /**
  * On macOS, a watcher may need some time after its start until it reports changes, and earlier changes are lost.
  * So this changes the given (watched) file until a change is reported, and removes the paths that were reported so far.
+ * Does nothing on other platforms, so that the tests fail there if changes from right after the start are not reported.
  */
 async function waitUntilChangesAreReported(
     watchedFile: string,
     reportedPaths: string[],
 ) {
+    if (process.platform != "darwin") {
+        return;
+    }
+
     // Must exceed the debounce of the watcher (300 ms), since every change restarts it.
     const changeIntervalInMs = 2_000;
     const expected = normalizePath(watchedFile);
