@@ -209,6 +209,61 @@ runtime:
         expect(diagnostics).toEqual([]);
     });
 
+    it("should not warn if the query params match the URL apart from its fragment", () => {
+        const diagnostics = getDiagnostics(`${infoSection}
+http:
+  method: GET
+  url: https://example.com?a=1#top
+  params:
+    - name: a
+      value: "1"
+      type: query
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+`);
+
+        expect(diagnostics).toEqual([]);
+    });
+
+    it("should not warn for query params behind the fragment of the URL", () => {
+        const diagnostics = getDiagnostics(`${infoSection}
+http:
+  method: GET
+  url: https://example.com#top?a=1
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+`);
+
+        expect(diagnostics).toEqual([]);
+    });
+
+    it("should still warn if the value of a query param contains a '#'", () => {
+        const diagnostics = getDiagnostics(`${infoSection}
+http:
+  method: GET
+  url: https://example.com?a=b#c
+  params:
+    - name: a
+      value: "b#c"
+      type: query
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+`);
+
+        expect(diagnostics.map(({ message }) => message)).toEqual([
+            "Query params from URL '?a=b' do not match query params from 'params' '?a=b#c'",
+        ]);
+        expect(diagnostics.map(({ code }) => code)).toEqual([
+            YamlDiagnosticCode.UrlNotMatchingQueryParams,
+        ]);
+    });
+
     it("should warn if path params and query params do not match the URL", () => {
         const diagnostics = getDiagnostics(`${infoSection}
 http:

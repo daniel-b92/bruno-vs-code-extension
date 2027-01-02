@@ -97,6 +97,65 @@ describe("renameFileOrFolder", () => {
         expect(withOverwrite).toEqual({ overwrite: true });
     });
 
+    it("uses the unsaved buffer without saving it when only the drive letter case differs", async () => {
+        const directory = join("C:/", "collection");
+        const caller = join(directory, "caller.bru");
+        const applyEdit = jest.spyOn(workspace, "applyEdit");
+        const save = jest.spyOn(workspace, "save");
+        openDocuments(
+            openDocument(
+                caller.replace("C:", "c:"),
+                "\n" + callerContent,
+                true,
+            ),
+        );
+
+        await renameFileOrFolder(
+            createItemProviderFor(directory, ["users/a.bru", "caller.bru"]),
+            join(directory, "users/a.bru"),
+            join(directory, "users/b.bru"),
+            true,
+        );
+
+        expect(applyEdit.mock.calls[0][0]).toMatchObject({
+            replacements: [
+                {
+                    uri: { fsPath: caller },
+                    range: { start: { line: 2 } },
+                    newText: "users/b",
+                },
+            ],
+        });
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    it("uses the working copy when a Git diff lists the committed version first", async () => {
+        const applyEdit = jest.spyOn(workspace, "applyEdit");
+        const save = jest.spyOn(workspace, "save");
+        openDocuments(
+            openDocument(callerPath, callerContent, false, "git"),
+            openDocument(callerPath, "\n" + callerContent, true),
+        );
+
+        await renameFileOrFolder(
+            createItemProvider(),
+            join(root, "users/a.bru"),
+            join(root, "users/b.bru"),
+            true,
+        );
+
+        expect(applyEdit.mock.calls[0][0]).toMatchObject({
+            replacements: [
+                {
+                    uri: { fsPath: callerPath },
+                    range: { start: { line: 2 } },
+                    newText: "users/b",
+                },
+            ],
+        });
+        expect(save).not.toHaveBeenCalled();
+    });
+
     it("does not save documents that had unsaved changes", async () => {
         const save = jest.spyOn(workspace, "save");
         openDocuments(openDocument(callerPath, callerContent, true));
@@ -571,11 +630,16 @@ function createItemProviderFor(
     ).itemProvider;
 }
 
-function openDocument(path: string, content: string, isDirty: boolean) {
+function openDocument(
+    path: string,
+    content: string,
+    isDirty: boolean,
+    scheme = "file",
+) {
     return {
         fileName: path,
         eol: 1,
-        uri: { fsPath: path },
+        uri: { fsPath: path, scheme },
         isDirty,
         getText: () => content,
     };

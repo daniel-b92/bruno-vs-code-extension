@@ -1,10 +1,11 @@
+import { getParamFields, ParamField } from "./getParamFields";
 import {
     getUrlFieldFromMethodBlock,
     RequestFileBlockName,
     Block,
     getDefaultIndentationForDictionaryBlockFields,
     DictionaryBlock,
-    DictionaryBlockSimpleField,
+    isBlockDictionaryBlock,
     isDictionaryBlockSimpleField,
     TextDocumentHelper,
     Range,
@@ -32,23 +33,45 @@ export function updateQueryParamsBlockToMatchUrl(
         ({ name }) => name == RequestFileBlockName.QueryParams,
     );
 
+    const block = queryParamsBlocks[0];
+    const fields =
+        !block || (Array.isArray(block.content) && !block.content.length)
+            ? []
+            : isBlockDictionaryBlock(block)
+              ? getParamFields(block.content)
+              : undefined;
+
     if (
         !urlField ||
         urlField.disabled ||
         !isDictionaryBlockSimpleField(urlField) ||
         queryParamsBlocks.length > 1 ||
-        (queryParamsBlocks.length == 1 &&
-            !isEmptyOrSimpleFieldsOnlyBlock(queryParamsBlocks[0]))
+        !fields
     ) {
         return [];
     }
 
     const lineBreak = docHelper.getMostUsedLineBreak() ?? LineBreakType.Lf;
+    const enabledFields = fields.filter(({ disabled }) => !disabled);
+    const annotations = new Map<string, string[]>();
+    for (const { key, startLine, keyRange } of enabledFields) {
+        const prefix = docHelper.getText(
+            new Range(
+                new Position(startLine, 0),
+                new Position(keyRange.start.line, 0),
+            ),
+        );
+        const occurrences = annotations.get(key) ?? [];
+        occurrences.push(prefix);
+        annotations.set(key, occurrences);
+    }
+
+    const indent = " ".repeat(getDefaultIndentationForDictionaryBlockFields());
     const linesForUrlParams = getQueryParamEntriesFromUrl(urlField.value).map(
-        ([key, value]) =>
-            `${" ".repeat(
-                getDefaultIndentationForDictionaryBlockFields(),
-            )}${key}: ${value}${lineBreak}`,
+        ([key, value]) => {
+            const prefix = annotations.get(key)?.shift() ?? "";
+            return prefix + indent + key + ": " + value + lineBreak;
+        },
     );
 
     if (queryParamsBlocks.length == 0) {
@@ -69,34 +92,23 @@ export function updateQueryParamsBlockToMatchUrl(
     // Empty dictionary blocks are invalid, so the block needs to be removed if no entries would be left.
     if (
         linesForUrlParams.length == 0 &&
-        getEnabledFields(queryParamsBlock).length ==
-            queryParamsBlock.content.length
+        enabledFields.length == fields.length
     ) {
         return [removeBlock(docHelper, queryParamsBlock)];
     }
 
-    return replaceEnabledFields(queryParamsBlock, linesForUrlParams.join(""));
-}
-
-function isEmptyOrSimpleFieldsOnlyBlock(block: Block) {
-    return (
-        Array.isArray(block.content) &&
-        block.content.every((field) => isDictionaryBlockSimpleField(field))
-    );
-}
-
-function getEnabledFields(queryParamsBlock: DictionaryBlock) {
-    return (queryParamsBlock.content as DictionaryBlockSimpleField[]).filter(
-        ({ disabled }) => !disabled,
+    return replaceEnabledFields(
+        queryParamsBlock,
+        enabledFields,
+        linesForUrlParams.join(""),
     );
 }
 
 function replaceEnabledFields(
     queryParamsBlock: DictionaryBlock,
+    enabledFields: ParamField[],
     newContent: string,
 ) {
-    const enabledFields = getEnabledFields(queryParamsBlock);
-
     if (enabledFields.length == 0) {
         return newContent.length > 0
             ? [
@@ -109,9 +121,9 @@ function replaceEnabledFields(
     }
 
     const rangesToReplace = enabledFields.map(
-        ({ keyRange, valueRange }) =>
+        ({ startLine, valueRange }) =>
             new Range(
-                new Position(keyRange.start.line, 0),
+                new Position(startLine, 0),
                 new Position(valueRange.end.line + 1, 0),
             ),
     );

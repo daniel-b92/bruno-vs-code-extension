@@ -26,3 +26,8 @@ export const normalizePath = (
         ? withNormalizedDrive
         : `${withNormalizedDrive}\\`;
 };
+
+/** Compare file paths without changing the case of directory or file names. */
+export function isSameFilePath(first: string, second: string) {
+    return normalizePath(first, false) == normalizePath(second, false);
+}

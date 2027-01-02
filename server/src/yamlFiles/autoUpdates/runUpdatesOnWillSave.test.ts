@@ -361,6 +361,115 @@ describe("runUpdatesOnWillSave", () => {
 
             expect(save(lastSaved, current)).toEqual(current);
         });
+
+        it("does not read the fragment as part of the last query param if only the URL was modified", () => {
+            const lastSaved = getYamlHttpRequestFile("https://example.com");
+            const current = getYamlHttpRequestFile(
+                "https://example.com?a=1#top",
+            );
+
+            expect(save(lastSaved, current)).toEqual(
+                getYamlHttpRequestFile("https://example.com?a=1#top", [
+                    queryParam("a", "1"),
+                ]),
+            );
+        });
+
+        it("keeps the fragment and writes the query params before it if only 'params' was modified", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?a=1#top",
+                [queryParam("a", "1")],
+            );
+            const current = getYamlHttpRequestFile(
+                "https://example.com?a=1#top",
+                [queryParam("a", "1"), queryParam("b", "2")],
+            );
+
+            expect(save(lastSaved, current)).toEqual(
+                getYamlHttpRequestFile("https://example.com?a=1&b=2#top", [
+                    queryParam("a", "1"),
+                    queryParam("b", "2"),
+                ]),
+            );
+        });
+
+        it("writes the query params before the fragment if the URL had none yet", () => {
+            const lastSaved = getYamlHttpRequestFile("https://example.com#top");
+            const current = getYamlHttpRequestFile("https://example.com#top", [
+                queryParam("a", "1"),
+            ]);
+
+            expect(save(lastSaved, current)).toEqual(
+                getYamlHttpRequestFile("https://example.com?a=1#top", [
+                    queryParam("a", "1"),
+                ]),
+            );
+        });
+
+        it("keeps the fragment if the query params are removed from the URL", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?a=1#top",
+                [queryParam("a", "1")],
+            );
+            const current = getYamlHttpRequestFile(
+                "https://example.com?a=1#top",
+            );
+
+            expect(save(lastSaved, current)).toEqual(
+                getYamlHttpRequestFile("https://example.com#top"),
+            );
+        });
+
+        it("treats a '?' behind the '#' as part of the fragment", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com#top?a=1",
+            );
+            const current = getYamlHttpRequestFile(
+                "https://example.com#top?a=1",
+                [queryParam("b", "2")],
+            );
+
+            expect(save(lastSaved, current)).toEqual(
+                getYamlHttpRequestFile("https://example.com?b=2#top?a=1", [
+                    queryParam("b", "2"),
+                ]),
+            );
+        });
+
+        it("does not update the URL if the value of an enabled query param contains a '#'", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?a=b",
+                [queryParam("a", "b")],
+            );
+            const current = getYamlHttpRequestFile("https://example.com?a=b", [
+                queryParam("a", "b#c"),
+            ]);
+
+            expect(save(lastSaved, current)).toEqual(current);
+        });
+
+        it("updates the URL if only a disabled query param contains a '#' in its value", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?a=1#top",
+                [queryParam("a", "1"), queryParam("b", "x#y", true)],
+            );
+            const current = getYamlHttpRequestFile(
+                "https://example.com?a=1#top",
+                [
+                    queryParam("a", "1"),
+                    queryParam("c", "3"),
+                    queryParam("b", "x#y", true),
+                ],
+            );
+
+            expect(save(lastSaved, current)).toEqual(
+                getYamlHttpRequestFile("https://example.com?a=1&c=3#top", [
+                    queryParam("a", "1"),
+                    queryParam("c", "3"),
+                    queryParam("b", "x#y", true),
+                ]),
+            );
+        });
     });
 
     describe("path params", () => {

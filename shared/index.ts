@@ -140,7 +140,7 @@ export * from "./commands/renameItemToMatchSequenceCommand";
 // language utils
 export * from "./languageUtils/bruFormat/blockInterfaces";
 export * from "./languageUtils/bruFormat/contentInterfaces";
-export * from "./languageUtils/shared/areVariableReferencesEquivalent";
+export * from "./languageUtils/shared/isVariableReferenceEquivalent";
 export * from "./languageUtils/shared/variables/interfaces";
 export * from "./languageUtils/shared/variables/processEnvVariableNames";
 export * from "./languageUtils/shared/variables/oAuth2Variables";
@@ -280,6 +280,7 @@ export * from "./languageUtils/shared/urls/getParamsFromUrl";
 export * from "./languageUtils/shared/urls/sanitizeUrlForNewRequest";
 export * from "./languageUtils/shared/urls/getPathParamsFromUrl";
 export * from "./languageUtils/shared/urls/getUrlSubstringForQueryParams";
+export * from "./languageUtils/shared/urls/splitUrlFragment";
 
 // language utils - folder settings
 export { getValidBlockNames as getValidBlockNamesForFolderSettingsFile } from "./languageUtils/bruFormat/folderSettingsFiles/getValidBlockNames";

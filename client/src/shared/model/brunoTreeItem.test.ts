@@ -4,6 +4,10 @@ import { BrunoTreeItem } from "./brunoTreeItem";
 import { mockVsCodeSettings } from "../../_testingUtils";
 
 describe("BrunoTreeItem", () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     it("uses the given icon", () => {
         const icon = new vscode.ThemeIcon("arrow-swap");
 
@@ -48,11 +52,55 @@ describe("BrunoTreeItem", () => {
         );
     });
 
-    describe("label", () => {
-        afterEach(() => {
-            jest.restoreAllMocks();
-        });
+    it("lists the tags in the tooltip without commas", () => {
+        const item = new BrunoTreeItem(
+            "/collection/request.bru",
+            true,
+            false,
+            1,
+            ["a", "b"],
+        );
 
+        expect((item.tooltip as vscode.MarkdownString).value).toBe(
+            "request\\.bru (seq: 1)\n\ntags: \n- a\n- b",
+        );
+    });
+
+    it("escapes the file name and tags only in the Markdown tooltip", () => {
+        const item = new BrunoTreeItem(
+            "/collection/__init__.bru",
+            true,
+            false,
+            1,
+            ["*smoke*", "[api]"],
+        );
+
+        expect((item.tooltip as vscode.MarkdownString).value).toBe(
+            "\\_\\_init\\_\\_\\.bru (seq: 1)\n\ntags: \n- \\*smoke\\*\n- \\[api\\]",
+        );
+        expect(item.label).toBe("__init__.bru");
+        expect(item.description).toBe("seq: 1, tags: ('*smoke*','[api]')");
+    });
+
+    it("keeps the plain text tooltip for a file without a sequence", () => {
+        const item = new BrunoTreeItem("/collection/__init__.bru", true, false);
+
+        expect(item.tooltip).toBe("__init__.bru");
+    });
+
+    it("escapes the collection and environment names only in the tooltip", () => {
+        mockVsCodeSettings({
+            "bru-as-code.testRunEnvironments": { "/__api__": "[dev]" },
+        });
+        const item = new BrunoTreeItem("/__api__", false, true);
+
+        expect((item.tooltip as vscode.MarkdownString).value).toBe(
+            "Collection root '\\_\\_api\\_\\_'\n- Selected environment: '\\[dev\\]'",
+        );
+        expect(item.description).toBe("Selected environment: '[dev]'");
+    });
+
+    describe("label", () => {
         it.each([true, false])(
             "is the full file name, including the sequence prefix, if prefixing names with sequences is enabled: %s",
             (prefixNames) => {
@@ -69,7 +117,7 @@ describe("BrunoTreeItem", () => {
 
                 expect(item.label).toBe("00010_get-token.bru");
                 expect((item.tooltip as vscode.MarkdownString).value).toBe(
-                    "00010_get-token.bru (seq: 10)",
+                    "00010\\_get\\-token\\.bru (seq: 10)",
                 );
             },
         );
