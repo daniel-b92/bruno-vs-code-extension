@@ -1,0 +1,1 @@
+- Highlight variable references inside `bru.interpolate()` strings in Bru and Yaml scripts and tests.

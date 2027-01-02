@@ -5,6 +5,64 @@ import { AssertionOperator } from "../shared/languageUtils/shared/assertions/ass
 import { tokenizeBru } from "./_testingUtils/tokenize";
 
 describe("Bru syntax highlighting", () => {
+    describe("variable references in bru.interpolate calls", () => {
+        it.each([
+            ["script:pre-request", '"'],
+            ["script:post-response", "'"],
+            ["tests", "`"],
+        ])(
+            "highlights variable references inside %s with %s",
+            async (block, quote) => {
+                const tokens = await tokenizeBru(
+                    [
+                        `${block} {`,
+                        `  const url = bru.interpolate(${quote}{{baseUrl}}/users/{{$guid}}${quote});`,
+                        `  const other = ${quote}{{ignored}}${quote};`,
+                        "}",
+                    ].join("\n"),
+                );
+                const variables = tokens
+                    .flat()
+                    .filter(({ scopes }) =>
+                        scopes.includes("variable.language"),
+                    )
+                    .map(({ text }) => text);
+                expect(variables).toEqual(["{{baseUrl}}", "{{$guid}}"]);
+            },
+        );
+
+        it("does not extend highlighting past an incomplete call or string", async () => {
+            const tokens = await tokenizeBru(
+                [
+                    "tests {",
+                    '  bru.interpolate("{{first}}";',
+                    '  const other = "{{ignored}}";',
+                    '  bru.interpolate("{{incomplete" + "value}}");',
+                    "}",
+                ].join("\n"),
+            );
+            expect(
+                tokens
+                    .flat()
+                    .filter(({ scopes }) =>
+                        scopes.includes("variable.language"),
+                    )
+                    .map(({ text }) => text),
+            ).toEqual(["{{first}}"]);
+        });
+
+        it("does not highlight braces in arguments to other functions", async () => {
+            const tokens = await tokenizeBru(
+                'tests {\n  other.interpolate("{{ignored}}");\n}',
+            );
+            expect(
+                tokens
+                    .flat()
+                    .some(({ scopes }) => scopes.includes("variable.language")),
+            ).toBe(false);
+        });
+    });
+
     describe("variable references in dictionary blocks", () => {
         it.each([
             "headers",

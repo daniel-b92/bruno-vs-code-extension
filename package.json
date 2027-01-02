@@ -274,6 +274,14 @@
                 ]
             },
             {
+                "path": "./syntaxes/interpolate-variables.injection.json",
+                "scopeName": "source.bruno.interpolate-variables.injection",
+                "injectTo": [
+                    "source.bru",
+                    "source.yaml"
+                ]
+            },
+            {
                 "path": "./syntaxes/graphql-variable-references-in-yaml.injection.json",
                 "scopeName": "source.bruno.yaml-graphql-variable-references.injection",
                 "injectTo": [

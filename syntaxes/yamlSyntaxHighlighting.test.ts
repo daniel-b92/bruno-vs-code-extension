@@ -8,6 +8,27 @@ import {
 
 describe("Yaml syntax highlighting", () => {
     describe("scripts", () => {
+        it.each(['"', "'", "`"])(
+            "highlights variables in bru.interpolate with %s, but not other strings",
+            async (quote) => {
+                const tokens = await tokenizeInBrunoFile([
+                    "runtime:",
+                    "  scripts:",
+                    "    - type: tests",
+                    "      code: |-",
+                    `        const url = bru.interpolate(${quote}{{baseUrl}}/users/{{$guid}}${quote});`,
+                    `        const other = ${quote}{{ignored}}${quote};`,
+                ]);
+                const variables = tokens
+                    .flat()
+                    .filter(({ scopes }) =>
+                        scopes.includes("variable.language"),
+                    )
+                    .map(({ text }) => text);
+                expect(variables).toEqual(["{{baseUrl}}", "{{$guid}}"]);
+            },
+        );
+
         it.each(["runtime", "request"])(
             "highlights script code in the '%s' section as Javascript",
             async (section) => {

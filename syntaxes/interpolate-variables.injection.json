@@ -1,0 +1,128 @@
+{
+    "scopeName": "source.bruno.interpolate-variables.injection",
+    "injectionSelector": "L:meta.code-block.bru -comment -string, L:meta.bruno.scripts-section.yaml meta.embedded.block.javascript -comment -string",
+    "patterns": [
+        {
+            "include": "#double"
+        },
+        {
+            "include": "#single"
+        },
+        {
+            "include": "#template"
+        }
+    ],
+    "repository": {
+        "double": {
+            "begin": "(?<![\\w$.])(bru\\s*\\.\\s*interpolate\\s*\\(\\s*)(\")",
+            "beginCaptures": {
+                "1": {
+                    "patterns": [
+                        {
+                            "include": "source.js"
+                        }
+                    ]
+                },
+                "2": {
+                    "name": "string.quoted.double.js punctuation.definition.string.begin.js"
+                }
+            },
+            "contentName": "string.quoted.double.js",
+            "end": "(\")(?:\\s*(\\)))?|((?:[^\\\\\\n])$)",
+            "endCaptures": {
+                "1": {
+                    "name": "string.quoted.double.js punctuation.definition.string.end.js"
+                },
+                "2": {
+                    "name": "meta.brace.round.js"
+                },
+                "3": {
+                    "name": "invalid.illegal.newline.js"
+                }
+            },
+            "patterns": [
+                {
+                    "include": "source.js#string-character-escape"
+                },
+                {
+                    "match": "{{[^{}\"]*}}",
+                    "name": "variable.language"
+                }
+            ]
+        },
+        "single": {
+            "begin": "(?<![\\w$.])(bru\\s*\\.\\s*interpolate\\s*\\(\\s*)(')",
+            "beginCaptures": {
+                "1": {
+                    "patterns": [
+                        {
+                            "include": "source.js"
+                        }
+                    ]
+                },
+                "2": {
+                    "name": "string.quoted.single.js punctuation.definition.string.begin.js"
+                }
+            },
+            "contentName": "string.quoted.single.js",
+            "end": "(')(?:\\s*(\\)))?|((?:[^\\\\\\n])$)",
+            "endCaptures": {
+                "1": {
+                    "name": "string.quoted.single.js punctuation.definition.string.end.js"
+                },
+                "2": {
+                    "name": "meta.brace.round.js"
+                },
+                "3": {
+                    "name": "invalid.illegal.newline.js"
+                }
+            },
+            "patterns": [
+                {
+                    "include": "source.js#string-character-escape"
+                },
+                {
+                    "match": "{{[^{}']*}}",
+                    "name": "variable.language"
+                }
+            ]
+        },
+        "template": {
+            "begin": "(?<![\\w$.])(bru\\s*\\.\\s*interpolate\\s*\\(\\s*)(`)",
+            "beginCaptures": {
+                "1": {
+                    "patterns": [
+                        {
+                            "include": "source.js"
+                        }
+                    ]
+                },
+                "2": {
+                    "name": "string.template.js punctuation.definition.string.template.begin.js"
+                }
+            },
+            "contentName": "string.template.js",
+            "end": "(`)(?:\\s*(\\)))?",
+            "endCaptures": {
+                "1": {
+                    "name": "string.template.js punctuation.definition.string.template.end.js"
+                },
+                "2": {
+                    "name": "meta.brace.round.js"
+                }
+            },
+            "patterns": [
+                {
+                    "include": "source.js#template-substitution-element"
+                },
+                {
+                    "include": "source.js#string-character-escape"
+                },
+                {
+                    "match": "{{[^{}`]*}}",
+                    "name": "variable.language"
+                }
+            ]
+        }
+    }
+}
