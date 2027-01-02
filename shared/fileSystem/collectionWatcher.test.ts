@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, jest } from "@jest/globals";
 import { Evt } from "evt";
-import { chmod, mkdir, writeFile } from "fs/promises";
+import { appendFile, chmod, mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { CollectionWatcher, FileChangedEvent, normalizePath } from "..";
 import { useTemporaryDirectories, waitUntil } from "../_testingUtils";
@@ -9,8 +9,8 @@ import { getBrunoWorkspacePathKind } from "../fileSystemCache/internal/brunoWork
 // The events of the watcher usually arrive after ~350 ms (mostly its debounce of 300 ms).
 // On Windows under load (e.g. many parallel tests that use the file system), they took up to ~11 s in CI.
 const watcherEventTimeoutInMs = 15_000;
-// Must exceed the timeout for waiting, so that its error message is shown instead of the generic Jest timeout.
-jest.setTimeout(20_000);
+// Must exceed the timeouts of all waits within a test (up to three), so that their error messages are shown instead of the generic Jest timeout.
+jest.setTimeout(3 * watcherEventTimeoutInMs + 5_000);
 
 const disposables: { dispose: () => void }[] = [];
 
@@ -34,6 +34,15 @@ describe("CollectionWatcher.startWatchingCollection", () => {
         watcher.subscribeToUpdates(({ path }) => reportedPaths.push(path));
 
         await watcher.startWatchingCollection(collectionRoot);
+
+        // On macOS, the operating system may drop changes from right after the start, so the watcher can't report them reliably.
+        if (process.platform == "darwin") {
+            await waitUntilChangesAreReported(
+                join(collectionRoot, "bruno.json"),
+                reportedPaths,
+            );
+        }
+
         await writeFile(join(collectionRoot, "request.bru"), "meta {}\n");
 
         const expected = normalizePath(join(collectionRoot, "request.bru"));
@@ -78,6 +87,10 @@ describe("CollectionWatcher.startWatchingCollection", () => {
                 await waitUntilResolved(
                     watcher.startWatchingCollection(collectionRoot),
                 );
+                await waitUntilChangesAreReported(
+                    join(collectionRoot, "bruno.json"),
+                    reportedPaths,
+                );
                 await writeFile(
                     join(collectionRoot, "request.bru"),
                     "meta {}\n",
@@ -119,6 +132,10 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
         await watcher.startWatchingBrunoWorkspace(
             folder,
             isRelevantPathFor(folder),
+        );
+        await waitUntilChangesAreReported(
+            join(folder, "workspace.yml"),
+            reportedPaths,
         );
 
         // The irrelevant files are changed first, so their events (if reported wrongly) arrive no later than the ones of the relevant files.
@@ -171,6 +188,10 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
             folder,
             isRelevantPathFor(folder),
         );
+        await waitUntilChangesAreReported(
+            join(folder, "workspace.yml"),
+            reportedPaths,
+        );
 
         await mkdir(join(folder, "environments"));
         await writeFile(join(folder, "environments/dev.yml"), "name: dev\n");
@@ -205,6 +226,14 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
                 isRelevantPathFor(stoppedFolder),
             ),
         ]);
+        await waitUntilChangesAreReported(
+            join(folder, "workspace.yml"),
+            reportedPaths,
+        );
+        await waitUntilChangesAreReported(
+            join(stoppedFolder, "workspace.yml"),
+            reportedPaths,
+        );
         watcher.stopWatchingBrunoWorkspace(stoppedFolder);
         // Only events after stopping are relevant. On macOS, changes from shortly before the start may have been reported until now.
         reportedPaths.length = 0;
@@ -246,6 +275,10 @@ describe("CollectionWatcher.startWatchingBrunoWorkspace", () => {
                     isRelevantPathFor(folder),
                 ),
             );
+            await waitUntilChangesAreReported(
+                join(folder, "workspace.yml"),
+                reportedPaths,
+            );
             await writeFile(join(folder, ".env"), "KEY=1\n");
 
             const expected = normalizePath(join(folder, ".env"));
@@ -278,6 +311,39 @@ async function withUnreadableFolder(folder: string, test: () => Promise<void>) {
         // Otherwise, the temporary directory can't be removed.
         await chmod(folder, 0o755);
     }
+}
+
+/**
+ * On macOS, a watcher may need some time after its start until it reports changes, and earlier changes are lost.
+ * So this changes the given (watched) file until a change is reported, and removes the paths that were reported so far.
+ */
+async function waitUntilChangesAreReported(
+    watchedFile: string,
+    reportedPaths: string[],
+) {
+    // Must exceed the debounce of the watcher (300 ms), since every change restarts it.
+    const changeIntervalInMs = 2_000;
+    const expected = normalizePath(watchedFile);
+    let lastChange = 0;
+
+    await waitUntil(
+        async () => {
+            if (reportedPaths.some((path) => normalizePath(path) == expected)) {
+                return true;
+            }
+
+            if (Date.now() - lastChange > changeIntervalInMs) {
+                await appendFile(watchedFile, "\n");
+                lastChange = Date.now();
+            }
+
+            return false;
+        },
+        watcherEventTimeoutInMs,
+        undefined,
+        `changes of '${watchedFile}' are reported`,
+    );
+    reportedPaths.length = 0;
 }
 
 /** Fails with a clear message instead of the generic Jest timeout if the promise never resolves. */
