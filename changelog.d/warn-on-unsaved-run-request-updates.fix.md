@@ -1,0 +1,1 @@
+- Show a warning and log an entry if a file cannot be saved after updating its `bru.runRequest` paths during a rename or move.
