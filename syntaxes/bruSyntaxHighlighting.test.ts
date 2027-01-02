@@ -342,6 +342,79 @@ describe("Bru syntax highlighting", () => {
         });
     });
 
+    describe("multiline dictionary values at block boundaries", () => {
+        it.each([
+            ["description", "  @description('''", "string.bru"],
+            ["field", "  key: '''", "string.bru"],
+            ["disabled field", "  ~key: '''", "comment.block.bru"],
+        ])(
+            "recovers highlighting after an unclosed multiline %s",
+            async (_, openingLine, valueScope) => {
+                const lines = [
+                    "vars:pre-request {",
+                    openingLine,
+                    "    text",
+                    "}",
+                    "",
+                    "headers {",
+                    "  header: value",
+                    "}",
+                ];
+
+                expect(await getScopesOfToken(lines, 2, "text")).toContain(
+                    valueScope,
+                );
+                expect(await getScopesOfToken(lines, 3, "}")).not.toContain(
+                    valueScope,
+                );
+                expect(await getScopesOfToken(lines, 5, "headers {")).toContain(
+                    "keyword.bru",
+                );
+                expect(await getScopesOfToken(lines, 6, "header")).toContain(
+                    "entity.name.tag.bru",
+                );
+            },
+        );
+
+        it.each([
+            ["description", "  @description('''", "  ''')", "string.bru"],
+            ["field", "  key: '''", "  '''", "string.bru"],
+            ["disabled field", "  ~key: '''", "  '''", "comment.block.bru"],
+        ])(
+            "preserves highlighting for a closed multiline %s",
+            async (_, openingLine, closingLine, valueScope) => {
+                const lines = [
+                    "vars:pre-request {",
+                    openingLine,
+                    "    }",
+                    "    text",
+                    closingLine,
+                    "  next: value",
+                    "}",
+                    "headers {",
+                    "  header: value",
+                    "}",
+                ];
+
+                expect(await getScopesOfToken(lines, 2, "}")).toContain(
+                    valueScope,
+                );
+                expect(await getScopesOfToken(lines, 3, "text")).toContain(
+                    valueScope,
+                );
+                expect(await getScopesOfToken(lines, 4, "'''")).toContain(
+                    valueScope,
+                );
+                expect(await getScopesOfToken(lines, 5, "next")).toContain(
+                    "entity.name.tag.bru",
+                );
+                expect(await getScopesOfToken(lines, 7, "headers {")).toContain(
+                    "keyword.bru",
+                );
+            },
+        );
+    });
+
     describe("secret variables in `vars:secret` blocks", () => {
         it.each(["a", "ab", "my secret"])(
             "highlights the name '%s' as a tag",

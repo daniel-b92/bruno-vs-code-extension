@@ -100,6 +100,10 @@ function getUrlParamsFixes(
 ): FixDefinition[] {
     switch (code) {
         case YamlDiagnosticCode.UrlNotMatchingQueryParams:
+            // The diagnostic can be older than the current file content.
+            if (info.hasInvalidQueryValue) {
+                return [];
+            }
             return [
                 {
                     title: "Update URL to match query params in 'params'",
