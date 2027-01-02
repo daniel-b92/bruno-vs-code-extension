@@ -50,12 +50,12 @@
     ],
     "repository": {
         "top-level-simple-field": {
-            "match": "^\\s*(extends)\\s*:\\s*(.*[^\\[ ]+)\\s*$",
+            "match": "^\\s*(extends|color)\\s*:\\s*(.*[^\\[ ]+)\\s*$",
             "captures": {
                 "1": { "name": "keyword.bru" },
                 "2": { "name": "string.bru" }
             },
-            "comment": "Top level simple field, e.g. 'extends' in environment files"
+            "comment": "Top level simple field, e.g. 'extends' or 'color' in environment files"
         },
         "assert-block": {
             "name": "meta.dictionary-block.bru",

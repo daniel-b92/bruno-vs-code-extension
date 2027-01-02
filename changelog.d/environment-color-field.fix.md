@@ -1,0 +1,1 @@
+- Fix false error diagnostic and missing syntax highlighting for `color` in `.bru` environment files.

@@ -51,9 +51,11 @@ export function determineDiagnosticsForEnvironmentFile(
 
     results.push(
         checkThatNoBlocksAreDefinedMultipleTimes(filePath, blocks),
-        checkThatNoTextExistsOutsideOfBlocks(filePath, textOutsideOfBlocks, [
-            EnvironmentFileTopLevelField.Extends,
-        ]),
+        checkThatNoTextExistsOutsideOfBlocks(
+            filePath,
+            textOutsideOfBlocks,
+            Object.values(EnvironmentFileTopLevelField),
+        ),
         extendsField
             ? checkExtendsFieldIsValid(
                   filePath,
