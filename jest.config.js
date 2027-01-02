@@ -1,11 +1,11 @@
 const path = require("path");
 
 module.exports = {
-    // The language services created by the `tsPlugin` tests need up to ~1.7 GiB per worker.
+    // The language services created by the `tsPlugin` tests need up to ~500 MB per worker.
     // With jest's default (one worker per CPU core - 1) this can exhaust the memory on machines with many cores.
     maxWorkers: 4,
-    // Workers are reused across test files and accumulate the language services created by the `tsPlugin` tests.
-    // Without recycling them, their heap can exceed the default limit of Node.
+    // Workers are reused across test files, so their heap can grow over time.
+    // Recycling them keeps it below the default limit of Node.
     workerIdleMemoryLimit: "1GB",
     projects: [
         {
@@ -125,6 +125,9 @@ module.exports = {
             },
             setupFiles: [
                 "<rootDir>/src/_testingUtils/setUpTypescriptModule.ts",
+            ],
+            setupFilesAfterEnv: [
+                "<rootDir>/src/_testingUtils/resetWatchersAfterEachTest.ts",
             ],
             testMatch: ["<rootDir>/src/**/*.test.ts"],
             moduleFileExtensions: ["ts", "js", "json"],

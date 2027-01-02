@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "@jest/globals";
+import { describe, it, expect } from "@jest/globals";
 import {
     createLanguageServiceWithPlugin,
     directoryWatchers,
@@ -6,11 +6,8 @@ import {
     getDiagnosticCodes,
     helperModule,
     readDirectories,
-    resetWatchers,
     writeFile,
 } from "./_testingUtils";
-
-beforeEach(resetWatchers);
 
 describe("detection of collections", () => {
     describe.each([

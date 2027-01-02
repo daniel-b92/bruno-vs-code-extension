@@ -2,6 +2,15 @@ import { dirname } from "path";
 import * as ts from "typescript/lib/tsserverlibrary";
 import init from "../index";
 import { PluginConfig } from "../pluginConfiguration";
+import {
+    addWatcher,
+    directoryWatchers,
+    fileWatchers,
+    readDirectories,
+    Watcher,
+} from "./watchers";
+
+export { directoryWatchers, fileWatchers, readDirectories } from "./watchers";
 
 export const helperModule = `function helper() {
     return 1;
@@ -265,31 +274,6 @@ export function getCompletionNames(
     );
 }
 
-interface Watcher {
-    path: string;
-    recursive: boolean;
-    callback: (changedFile: string) => void;
-    closed: boolean;
-}
-
-export const directoryWatchers: Watcher[] = [];
-export const fileWatchers: Watcher[] = [];
-export const readDirectories: string[] = [];
-
-export function addWatcher(
-    watchers: Watcher[],
-    watcher: Omit<Watcher, "closed">,
-): ts.FileWatcher {
-    const addedWatcher = { ...watcher, closed: false };
-    watchers.push(addedWatcher);
-
-    return {
-        close: () => {
-            addedWatcher.closed = true;
-        },
-    };
-}
-
 /**
  * Like for the Typescript server, directory watchers only get notified about files that are created (or deleted).
  * Changes of the content of existing files are only reported to the watchers of the file itself.
@@ -326,10 +310,4 @@ export function getDiagnosticCodes(
     return languageService
         .getSemanticDiagnostics(fileName)
         .map(({ code }) => code);
-}
-
-export function resetWatchers() {
-    directoryWatchers.length = 0;
-    fileWatchers.length = 0;
-    readDirectories.length = 0;
 }
