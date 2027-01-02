@@ -89,5 +89,7 @@ function areTagsUpToDate(
         oldTagCounts.set(tag, remaining - 1);
     }
 
-    return true;
+        // The order of the tags matters as well, because it is shown in
+      //  collection explorer and the test explorer.
+    return oldItemTags.every((tag, index) => tag == newItemTags[index]);
 }
