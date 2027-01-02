@@ -270,6 +270,89 @@ describe("runUpdatesOnWillSave", () => {
             expect(save(lastSaved, current)).toEqual(current);
         });
 
+        it.each(["6", "true", "null", "[a]"])(
+            "changes nothing if the value of a query param is not a string: %s",
+            (value) => {
+                const lastSaved = getYamlHttpRequestFile(
+                    "https://example.com?id=5",
+                    [queryParam("id", "5")],
+                );
+                const invalidParams = lastSaved.replace(
+                    'value: "5"',
+                    `value: ${value}`,
+                );
+                const modifiedUrl = invalidParams.replace("?id=5", "?id=7");
+
+                expect(save(lastSaved, invalidParams)).toEqual(invalidParams);
+                expect(save(invalidParams, modifiedUrl)).toEqual(modifiedUrl);
+            },
+        );
+
+        it.each(["value:", 'value: ""'])(
+            "updates the URL if the value of a param was removed: %s",
+            (emptyValue) => {
+                const lastSaved = getYamlHttpRequestFile(
+                    "https://example.com?id=5",
+                    [queryParam("id", "5")],
+                );
+                const current = lastSaved.replace('value: "5"', emptyValue);
+
+                expect(save(lastSaved, current)).toEqual(
+                    current.replace("?id=5", "?id="),
+                );
+            },
+        );
+
+        it("changes nothing if an enabled query param has no 'value' key", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?id=5",
+                [queryParam("id", "5")],
+            );
+            const withoutValue = lastSaved.replace(/ *value: "5"\r?\n/, "");
+            const modifiedUrl = withoutValue.replace("?id=5", "?id=7");
+
+            expect(withoutValue).not.toEqual(lastSaved);
+            expect(save(lastSaved, withoutValue)).toEqual(withoutValue);
+            expect(save(withoutValue, modifiedUrl)).toEqual(modifiedUrl);
+        });
+
+        it.each([
+            ["a path param", pathParam("id", "5")],
+            ["a disabled query param", queryParam("id", "5", true)],
+        ])(
+            "syncs query and path params if %s has a value that is not a string",
+            (_, param) => {
+                const file = (url: string, params: (typeof param)[]) =>
+                    getYamlHttpRequestFile(url, params).replace(
+                        'value: "5"',
+                        "value: 5",
+                    );
+                const url = "https://example.com/:id?a=1";
+                const lastSaved = file(url, [param, queryParam("a", "1")]);
+                const newUrl = "https://example.com/:id/:x?a=1&b=2";
+
+                expect(
+                    save(lastSaved, lastSaved.replace(url, newUrl)),
+                ).toContain("name: b");
+                expect(
+                    save(lastSaved, lastSaved.replace(url, newUrl)),
+                ).toContain("name: x");
+            },
+        );
+
+        it("syncs path params if an enabled query param has a value that is not a string", () => {
+            const lastSaved = getYamlHttpRequestFile(
+                "https://example.com?a=5",
+                [queryParam("a", "5")],
+            ).replace('value: "5"', "value: 5");
+            const current = lastSaved.replace("?a=5", "/:x?a=7");
+            const saved = save(lastSaved, current);
+
+            expect(saved).toContain("name: x");
+            expect(saved).toContain("value: 5");
+            expect(saved).toContain("/:x?a=7");
+        });
+
         it("changes nothing if the Yaml syntax is invalid", () => {
             const lastSaved = getYamlHttpRequestFile("https://example.com");
             const current = getYamlHttpRequestFile(
