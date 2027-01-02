@@ -5,6 +5,7 @@ import {
     EnvironmentFileTopLevelField,
     Position,
     TextDocumentHelper,
+    parseBruFile,
 } from "@global_shared";
 import { createCollectionWithEnvironments } from "@global_shared/_testingUtils";
 import { CancellationToken, TextEdit } from "vscode-languageserver";
@@ -111,20 +112,27 @@ describe("getCompletionsForPositionOutsideOfBlocks", () => {
         });
 
         it("returns undefined when the position is not within the 'extends' field value", () => {
-            const collection = createCollectionWithEnvironments(
-                [{ name: "Base" }, { name: "Dev" }],
-                CollectionFormat.Bru,
+            const documentText = "vars {\n}";
+            const documentHelper = new TextDocumentHelper(documentText);
+            const { textOutsideOfBlocks } = parseBruFile(
+                documentHelper,
+                BrunoFileType.EnvironmentFile,
             );
 
             const result = getCompletionsForPositionOutsideOfBlocks(
-                createBaseRequest(
-                    "/collection/environments/Dev.bru",
-                    "vars {\n}",
-                    new Position(0, 0),
-                ),
+                {
+                    filePath: "/collection/environments/Dev.bru",
+                    documentHelper,
+                    position: new Position(0, 0),
+                    token: CancellationToken.None,
+                },
                 BrunoFileType.EnvironmentFile,
                 [],
-                collection,
+                createCollectionWithEnvironments(
+                    [{ name: "Base" }, { name: "Dev" }],
+                    CollectionFormat.Bru,
+                ),
+                textOutsideOfBlocks,
             );
 
             expect(
@@ -148,6 +156,7 @@ describe("getCompletionsForPositionOutsideOfBlocks", () => {
             BrunoFileType.EnvironmentFile,
             [],
             collection,
+            [],
         );
 
         expect(
@@ -172,6 +181,7 @@ describe("getCompletionsForPositionOutsideOfBlocks", () => {
             BrunoFileType.EnvironmentFile,
             [],
             collection,
+            [],
         );
 
         const extendsCompletion = result?.find(
@@ -182,17 +192,63 @@ describe("getCompletionsForPositionOutsideOfBlocks", () => {
             (extendsCompletion?.textEdit as TextEdit | undefined)?.newText,
         ).toBe(`${EnvironmentFileTopLevelField.Extends}: \${1|Staging,Prod|}`);
     });
+
+    it("suggests the top-level 'extends' key when 'extends' appears inside a block", () => {
+        const documentText = "vars {\n    extends: something\n}\n";
+        const documentHelper = new TextDocumentHelper(documentText);
+        const { textOutsideOfBlocks } = parseBruFile(
+            documentHelper,
+            BrunoFileType.EnvironmentFile,
+        );
+
+        const collection = createCollectionWithEnvironments(
+            [{ name: "Dev" }, { name: "Base" }],
+            CollectionFormat.Bru,
+        );
+
+        const result = getCompletionsForPositionOutsideOfBlocks(
+            {
+                filePath: "/collection/environments/Dev.bru",
+                documentHelper,
+                position: new Position(3, 0),
+                token: CancellationToken.None,
+            },
+            BrunoFileType.EnvironmentFile,
+            [],
+            collection,
+            textOutsideOfBlocks,
+        );
+
+        expect(
+            result?.some(
+                ({ label }) => label == EnvironmentFileTopLevelField.Extends,
+            ),
+        ).toBe(true);
+    });
 });
 
 function getExtendsValueCompletions(
     filePath: string,
     collection: TypedCollection,
 ) {
+    const documentText = "extends: ";
+    const documentHelper = new TextDocumentHelper(documentText);
+    const { textOutsideOfBlocks } = parseBruFile(
+        documentHelper,
+        BrunoFileType.EnvironmentFile,
+    );
+
     return getCompletionsForPositionOutsideOfBlocks(
-        createBaseRequest(filePath, "extends: ", new Position(0, 9)),
+        {
+            filePath,
+            documentHelper,
+            position: new Position(0, 9),
+            token: CancellationToken.None,
+        },
         BrunoFileType.EnvironmentFile,
         [],
         collection,
+        textOutsideOfBlocks,
     );
 }
 

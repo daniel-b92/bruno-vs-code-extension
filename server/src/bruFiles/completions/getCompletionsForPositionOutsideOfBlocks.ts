@@ -5,15 +5,17 @@ import {
     EnvironmentFileTopLevelField,
     getDefaultIndentationForDictionaryBlockFields,
     getActiveSimpleFieldFromDictionaryBlockIfExistsOnce,
-    MetaBlockKey,
-    RequestFileBlockName,
+    getAllExtendsFields,
     LineBreakType,
+    MetaBlockKey,
     Position,
     Range,
+    RequestFileBlockName,
     shouldBeArrayBlock,
     shouldBeCodeBlock,
     shouldBeDictionaryBlock,
     TextDocumentHelper,
+    TextOutsideOfBlocks,
 } from "@global_shared";
 import { LanguageFeatureBaseRequest, TypedCollection } from "../../shared";
 import {
@@ -39,6 +41,7 @@ export function getCompletionsForPositionOutsideOfBlocks(
     fileType: BrunoFileType,
     allBlocks: Block[],
     collection: TypedCollection,
+    textOutsideOfBlocks: TextOutsideOfBlocks[],
 ): CompletionItem[] | undefined {
     const { position, documentHelper, filePath } = request;
 
@@ -110,7 +113,7 @@ export function getCompletionsForPositionOutsideOfBlocks(
     if (
         fileType != BrunoFileType.EnvironmentFile ||
         openingBracket ||
-        documentAlreadyHasExtendsField(documentHelper)
+        documentAlreadyHasExtendsField(documentHelper, textOutsideOfBlocks)
     ) {
         return completionItems;
     }
@@ -127,14 +130,11 @@ export function getCompletionsForPositionOutsideOfBlocks(
         : completionItems;
 }
 
-function documentAlreadyHasExtendsField(documentHelper: TextDocumentHelper) {
-    const pattern = new RegExp(
-        `^\\s*${EnvironmentFileTopLevelField.Extends}\\s*:`,
-    );
-
-    return documentHelper
-        .getAllLines()
-        .some(({ content }) => pattern.test(content));
+function documentAlreadyHasExtendsField(
+    documentHelper: TextDocumentHelper,
+    textOutsideOfBlocks: TextOutsideOfBlocks[],
+) {
+    return getAllExtendsFields(documentHelper, textOutsideOfBlocks).length > 0;
 }
 
 function getExtendsKeyCompletionItem(
