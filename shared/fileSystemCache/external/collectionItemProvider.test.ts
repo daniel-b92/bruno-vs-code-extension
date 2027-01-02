@@ -1109,6 +1109,81 @@ describe("CollectionItemProvider: folder settings files", () => {
         );
     });
 
+    it("applies the collection settings when collection.bru is created later", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": minimalBrunoJson,
+            "collection/request.bru":
+                "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
+        });
+        const fileChangedEmitter = Evt.create<FileChangedEvent>();
+        const provider = createProvider(workspace, fileChangedEmitter);
+        await provider.refreshCache();
+        const rootDir = join(workspace, "collection");
+        const settingsFilePath = join(rootDir, "collection.bru");
+        const notifications = recordNotifications(provider);
+
+        expect(
+            getRegisteredFolder(provider, rootDir).getSettingsFilePath(),
+        ).toBeUndefined();
+
+        await addFolderSettingsFile(
+            fileChangedEmitter,
+            settingsFilePath,
+            "vars:pre-request {\n  added: 1\n}\n",
+        );
+
+        await waitUntil(
+            () =>
+                getRegisteredFolder(provider, rootDir).getSettingsFilePath() ==
+                settingsFilePath,
+        );
+        await waitUntil(() =>
+            notifications.some(
+                ({ path, updateType }) =>
+                    normalizePath(path) == normalizePath(rootDir) &&
+                    updateType == FileChangeType.Modified,
+            ),
+        );
+    });
+
+    it("removes the collection settings when collection.bru is deleted", async () => {
+        const workspace = await createTemporaryDirectory({
+            "collection/bruno.json": minimalBrunoJson,
+            "collection/collection.bru": "vars:pre-request {\n  added: 1\n}\n",
+            "collection/request.bru":
+                "meta {\n  name: request\n  type: http\n  seq: 1\n}\n",
+        });
+        const fileChangedEmitter = Evt.create<FileChangedEvent>();
+        const provider = createProvider(workspace, fileChangedEmitter);
+        await provider.refreshCache();
+        const rootDir = join(workspace, "collection");
+        const settingsFilePath = join(rootDir, "collection.bru");
+        const notifications = recordNotifications(provider);
+
+        expect(
+            getRegisteredFolder(provider, rootDir).getSettingsFilePath(),
+        ).toBe(settingsFilePath);
+
+        await rm(settingsFilePath);
+        fileChangedEmitter.post({
+            path: settingsFilePath,
+            changeType: FileChangeType.Deleted,
+        });
+
+        await waitUntil(
+            () =>
+                getRegisteredFolder(provider, rootDir).getSettingsFilePath() ==
+                undefined,
+        );
+        await waitUntil(() =>
+            notifications.some(
+                ({ path, updateType }) =>
+                    normalizePath(path) == normalizePath(rootDir) &&
+                    updateType == FileChangeType.Modified,
+            ),
+        );
+    });
+
     async function addFolderSettingsFile(
         fileChangedEmitter: Evt<FileChangedEvent>,
         path: string,
