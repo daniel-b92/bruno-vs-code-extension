@@ -42,10 +42,10 @@ export enum NonBlockSpecificDiagnosticCode {
     MultipleDefinitionsForSameKeyInDictionaryBlock = "bru32",
     InvalidStructureForMultilineDescriptionInDictionaryBlock = "bru33",
     InvalidStructureForMultilineValueInDictionaryBlock = "bru34",
-    InvalidSMultilineStringInDictionaryBlock = "bru33",
     GrpcBlocksDefinedForNonGrpcRequestType = "bru35",
     MethodBlockNotMatchingRequestType = "bru36",
     BlockNotValidForGrpcRequestType = "bru37",
     WsBlocksDefinedForNonWsRequestType = "bru38",
     BlockNotValidForWsRequestType = "bru39",
+    InvalidSMultilineStringInDictionaryBlock = "bru40",
 }

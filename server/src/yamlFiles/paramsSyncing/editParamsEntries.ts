@@ -8,7 +8,7 @@ import {
     HttpParamType,
 } from "@global_shared";
 import { isDeepStrictEqual } from "node:util";
-import { isAlias, parseDocument, stringify, visit } from "yaml";
+import { isAlias, isNode, parseDocument, stringify, visit } from "yaml";
 import { TextEdit } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import { YamlUrlParamsInfo } from "./getYamlUrlParamsInfo";
@@ -65,21 +65,27 @@ function queryEditsAreSafe(
     const original = parseDocument(originalText);
     if (original.errors.length) return false;
 
-    // A change of entry order could change which anchor an alias resolves to, or
-    // a changed anchored value could affect unrelated fields.
+    // Only references in params or its ancestors could be changed by these edits.
+    // Refuse those, but allow anchors/aliases elsewhere in the document.
+    const isReference = (node: unknown) =>
+        isAlias(node) ||
+        (isNode(node) && "anchor" in node && Boolean(node.anchor));
+    if (
+        isReference(original.contents) ||
+        isReference(original.get("http", true))
+    ) {
+        return false;
+    }
     let hasReferences = false;
-    visit(original, (_, node) => {
-        if (
-            isAlias(node) ||
-            (node &&
-                typeof node === "object" &&
-                "anchor" in node &&
-                node.anchor)
-        ) {
-            hasReferences = true;
-            return visit.BREAK;
-        }
-    });
+    const params = original.getIn(["http", "params"], true);
+    if (isNode(params)) {
+        visit(params, (_, node) => {
+            if (isReference(node)) {
+                hasReferences = true;
+                return visit.BREAK;
+            }
+        });
+    }
     if (hasReferences) return false;
 
     try {
@@ -99,7 +105,8 @@ function queryEditsAreSafe(
         const replacements = add.map(({ name, value, type, existing }) => {
             if (!existing) return { name, value, type };
             const previous = entries.get(existing)!;
-            return (existing.properties.value?.value ?? "") === value
+            return existing.hasValueKey &&
+                existing.properties.value?.value === value
                 ? previous
                 : { ...previous, value };
         });
@@ -349,7 +356,7 @@ function getTextForExistingEntry(
     const previous = entry.properties.value;
     const rawEntry = docHelper.getText(entry.valueRange);
     const isFlow = rawEntry.startsWith("{");
-    if ((previous?.value ?? "") !== value) {
+    if (!previous || previous.value !== value) {
         if (previous) {
             const { valueRange } = previous;
             const rawValue = docHelper.getText(valueRange);
@@ -376,6 +383,11 @@ function getTextForExistingEntry(
             }
             if (rawValue.endsWith("\n")) {
                 replacement += rawValue.endsWith("\r\n") ? "\r\n" : "\n";
+            }
+            // An empty scalar can be directly after the colon or directly before a comment.
+            if (rawValue === "") {
+                if (text[start - 1] === ":") replacement = " " + replacement;
+                if (text[end] === "#") replacement += " ";
             }
             text = text.slice(0, start) + replacement + text.slice(end);
         } else {
@@ -442,7 +454,7 @@ function getLinesRange(
         let foundComment = false;
         for (; scan >= minimum; scan--) {
             const line = docHelper.getLineByIndex(scan);
-            if (line.trim() === "") continue;
+            if (line.trim() === "") break;
             if (
                 line.slice(0, dashColumn) !== " ".repeat(dashColumn) ||
                 !line.slice(dashColumn).startsWith("#")
@@ -461,7 +473,7 @@ function getLinesRange(
         // More deeply indented comments after an entry belong to that entry, not the next dash.
         for (let scan = lastLine + 1; scan <= maximum; scan++) {
             const line = docHelper.getLineByIndex(scan);
-            if (line.trim() === "") continue;
+            if (line.trim() === "") break;
             if (
                 line.length - line.trimStart().length <= dashColumn ||
                 !line.trimStart().startsWith("#")

@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { isSameFilePath } from "@global_shared";
 import {
     TypedCollectionItemProvider,
     OutputChannelLogger,
@@ -116,7 +117,10 @@ function registerRevealListeners(
                 treeView.visible &&
                 treeView.selection.every(
                     (treeItem) =>
-                        treeItem.getPath() != e.textEditor.document.fileName,
+                        !isSameFilePath(
+                            treeItem.getPath(),
+                            e.textEditor.document.fileName,
+                        ),
                 )
             )
                 await tryToRevealItem(

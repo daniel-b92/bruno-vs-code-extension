@@ -80,10 +80,13 @@ const queryParamsAccessors: ParamsAccessors<ParsedRequestFile> = {
     fromParams: (parsed) => {
         const info = getYamlUrlParamsInfo(parsed);
 
-        return (
-            info &&
-            getExpectedUrlQueryParams(info.enabledQueryParams).toString()
-        );
+        return info && !info.hasInvalidQueryValue
+            ? JSON.stringify([
+                  getExpectedUrlQueryParams(info.enabledQueryParams).toString(),
+                  // Missing and explicitly empty values are different user edits.
+                  info.enabledQueryParams.map(({ entry }) => entry.hasValueKey),
+              ])
+            : undefined;
     },
 };
 

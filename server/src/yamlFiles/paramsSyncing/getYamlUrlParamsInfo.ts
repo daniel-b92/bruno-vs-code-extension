@@ -23,13 +23,18 @@ export interface YamlUrlParamsInfo {
     allEntries: ParsedHttpParam[];
     enabledQueryParams: ParamWithName[];
     enabledPathParams: ParamWithName[];
+    /** If `true`, the query params must not be synced or compared with the URL. */
+    hasInvalidQueryValue: boolean;
+    /** A missing key can be filled from the URL but must not overwrite the URL. */
+    hasMissingQueryValue: boolean;
 }
 
 /**
  * Collects the information that is needed for syncing the URL and the `params` of a Yaml request file.
  * Only `http` requests are supported, since no other request type has `params`.
  *
- * @returns `undefined`, if the syncing is not possible: e.g. if there is no URL or if any entry of `params` is invalid.
+ * @returns `undefined`, if the syncing is not possible: e.g. if there is no URL or if any entry of `params` has no valid name or type.
+ * Invalid values of enabled query params are indicated by `hasInvalidQueryValue` instead.
  */
 export function getYamlUrlParamsInfo(
     parsed: ParsedRequestFile,
@@ -74,7 +79,24 @@ export function getYamlUrlParamsInfo(
             enabledEntries,
             HttpParamType.Path,
         ),
+        hasInvalidQueryValue: hasEnabledQueryParamWithInvalidValue(params),
+        hasMissingQueryValue: enabledEntries.some(
+            ({ hasValueKey, properties: { type } }) =>
+                type?.value == HttpParamType.Query && !hasValueKey,
+        ),
     };
+}
+
+/** Whether an enabled query param has a present value that is not a string. Empty values are valid. */
+export function hasEnabledQueryParamWithInvalidValue(
+    params: ParsedHttpSection["properties"]["params"],
+) {
+    return (params?.value.enabled ?? []).some(
+        ({ hasValueKey, properties: { type, value } }) =>
+            type?.value == HttpParamType.Query &&
+            hasValueKey &&
+            value === undefined,
+    );
 }
 
 /** Returns the entries that have the given type and a name, sorted by position. */

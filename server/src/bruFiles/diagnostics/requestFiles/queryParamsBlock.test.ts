@@ -62,6 +62,65 @@ describe("diagnostics for query params blocks in request files", () => {
         );
     });
 
+    it("does not warn if the block matches the URL apart from its fragment", () => {
+        const codes = getDiagnosticCodes(
+            "https://example.com?key=abc#top",
+            "params:query {\n  key: abc\n}",
+        );
+
+        expect(codes).not.toContain(
+            NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+        );
+        expect(codes).not.toContain(
+            NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
+    it("does not warn about a missing block for query params behind the fragment", () => {
+        const codes = getDiagnosticCodes("https://example.com#top?key=abc");
+
+        expect(codes).not.toContain(
+            NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+        );
+        expect(codes).not.toContain(
+            NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
+    it("warns about a missing block without reading the fragment as part of a value", () => {
+        const diagnostics = getDiagnostics("https://example.com?key=abc#top");
+        const missingBlock = diagnostics.find(
+            ({ code }) =>
+                code === NonBlockSpecificDiagnosticCode.QueryParamsBlockMissing,
+        );
+
+        expect(missingBlock).toBeDefined();
+        expect(missingBlock?.message).toContain("key: abc");
+        expect(missingBlock?.message).not.toContain("key: abc#top");
+    });
+
+    it("still reports a mismatch if the value of an entry contains a '#'", () => {
+        const codes = getDiagnosticCodes(
+            "https://example.com?a=b#c",
+            "params:query {\n  a: b#c\n}",
+        );
+
+        expect(codes).toContain(
+            NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
+    it("reports a mismatch on an annotated query parameter", () => {
+        expect(
+            getDiagnosticCodes(
+                "https://example.com?key=abc",
+                "params:query {\n  @description('some text')\n  key: xyz\n}",
+            ),
+        ).toContain(
+            NonBlockSpecificDiagnosticCode.UrlFromMethodBlockNotMatchingQueryParamsBlock,
+        );
+    });
+
     it("still reports a mismatch between the URL and a valid block", () => {
         const codes = getDiagnosticCodes(
             "https://example.com?key=abc",
@@ -75,6 +134,10 @@ describe("diagnostics for query params blocks in request files", () => {
 });
 
 function getDiagnosticCodes(url: string, additionalBlock?: string) {
+    return getDiagnostics(url, additionalBlock).map(({ code }) => code);
+}
+
+function getDiagnostics(url: string, additionalBlock?: string) {
     const content = [
         "meta {\n  name: request\n  type: http\n  seq: 1\n}",
         `get {\n  url: ${url}\n  body: none\n  auth: none\n}`,
@@ -91,5 +154,5 @@ function getDiagnosticCodes(url: string, additionalBlock?: string) {
             CollectionFormat.Bru,
         ),
         new RelatedFilesDiagnosticsHelper(),
-    ).map(({ code }) => code);
+    );
 }

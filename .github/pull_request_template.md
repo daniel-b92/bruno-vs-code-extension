@@ -10,7 +10,7 @@
 
 ## Checklist
 
-- [ ] `npm run lint`, `npm run check-types`, `npm run compile` and `npm run test` pass
+- [ ] `npm run lint`, `npm run check-types`, `npm run compile`, `npm run test` and `npm run check-formatting` pass
 - [ ] Tests were added or updated for the changed behavior (if applicable)
 - [ ] There is an entry in `changelog.d/` for changes that are noticeable for users of the extension (if applicable)
 - [ ] Generated files are up to date, e.g. via `npm run generate-syntaxes` (if applicable)

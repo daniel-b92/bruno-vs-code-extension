@@ -1,0 +1,1 @@
+- Accept the `color` key in YAML environment files.

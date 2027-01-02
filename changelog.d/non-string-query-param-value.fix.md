@@ -1,0 +1,1 @@
+- Fix an issue that cleared the value in the URL when saving a `yaml` request with a query param value that is not a string (e.g. `value: 6`).

@@ -117,7 +117,7 @@ npx --no-install vsce ls
 
 If something fails, report it with the output. Don't fix bugs in the extension as part of the release without asking.
 
-Run `npx prettier --write` for the files you edited by hand.
+Run `npx prettier --write` for the files you edited by hand (e.g. `CHANGELOG.md`). Then run `npm run check-formatting`, even if you skipped other checks above, since the CI fails for unformatted files.
 
 ## 7. Report
 

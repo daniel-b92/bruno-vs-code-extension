@@ -1,0 +1,1 @@
+- Fix duplicate tag diagnostics in `meta` blocks reporting the wrong count, range, or related locations when a tag is defined three or more times, and remove a trailing extra `}` in the array-field structure error message.
