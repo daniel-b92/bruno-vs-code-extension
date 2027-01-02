@@ -15,6 +15,26 @@ describe("YamlFormatDiagnosticsProvider for environment files", () => {
         ),
     );
 
+    it("should accept the color written by Bruno", () => {
+        const diagnostics = getDiagnostics(`name: env
+color: "#CE4F3B"
+variables:
+  - name: baseUrl
+    value: https://example.com
+`);
+
+        expect(diagnostics).toEqual([]);
+    });
+
+    it("should still report the unknown key 'colors'", () => {
+        const diagnostics = getDiagnostics(`name: env
+colors: "#CE4F3B"
+`);
+
+        expect(diagnostics).toHaveLength(1);
+        expect(diagnostics[0].message).toContain("Unknown key 'colors'.");
+    });
+
     it("should only hint at disabled variables and not check them", () => {
         const diagnostics = getDiagnostics(`name: env
 variables:

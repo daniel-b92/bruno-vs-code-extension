@@ -102,7 +102,10 @@ variables:
             errors: [],
         });
         expect(getMissingKeyNamesPerMap(mapDescriptors)).toEqual([
-            [TopLevelEnvironmentFileProperty.Extends],
+            [
+                TopLevelEnvironmentFileProperty.Color,
+                TopLevelEnvironmentFileProperty.Extends,
+            ],
             [
                 EnvironmentVariableProperty.Disabled,
                 EnvironmentVariableProperty.Secret,
@@ -259,7 +262,10 @@ variables:
             errors: [],
         });
         expect(getMissingKeyNamesPerMap(mapDescriptors)).toEqual([
-            [TopLevelEnvironmentFileProperty.Extends],
+            [
+                TopLevelEnvironmentFileProperty.Color,
+                TopLevelEnvironmentFileProperty.Extends,
+            ],
             // var-1
             [
                 EnvironmentVariableProperty.Disabled,
@@ -279,6 +285,7 @@ variables:
         const parsed = parseYamlEnvironmentFile(
             new TextDocumentHelper(`name: second
 extends: Env1
+color: "#CE4F3B"
 variables:
   - name: var-1
     value: test-1`),
