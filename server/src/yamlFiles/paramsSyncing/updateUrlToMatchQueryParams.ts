@@ -22,8 +22,16 @@ import { toYamlScalar } from "./editParamsEntries";
  */
 export function updateUrlToMatchQueryParams(
     docHelper: TextDocumentHelper,
-    { url, enabledQueryParams }: YamlUrlParamsInfo,
+    {
+        url,
+        enabledQueryParams,
+        hasInvalidQueryValue,
+        hasMissingQueryValue,
+    }: YamlUrlParamsInfo,
 ): TextEdit[] {
+    if (hasInvalidQueryValue || hasMissingQueryValue) {
+        return [];
+    }
     const expectedQueryParams = getExpectedUrlQueryParams(enabledQueryParams);
     const queryParamsFromUrl =
         getQueryParamsFromUrl(url.value) ?? new URLSearchParams();

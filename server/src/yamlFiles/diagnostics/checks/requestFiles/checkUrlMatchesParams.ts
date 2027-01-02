@@ -64,7 +64,7 @@ export function checkUrlMatchesParams(
     }
 
     function checkQueryParams() {
-        // A missing or invalid value can't be compared with the URL. Except for aliases, invalid values are already reported as an error.
+        // A present invalid value can't be compared with the URL. A missing key can be filled from the URL.
         if (hasEnabledQueryParamWithInvalidValue(http!.properties.params)) {
             return undefined;
         }

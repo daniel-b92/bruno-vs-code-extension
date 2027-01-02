@@ -75,6 +75,9 @@ export function parseParamsFromSequence(
         );
 
         const param: ParsedHttpParam = {
+            hasValueKey: paramMap.has(
+                RequestFileHttpSectionParamProperty.Value,
+            ),
             valueRange: getRangeForItem(paramMap, commonArgs),
             properties: {
                 name: stripKeyFromResult(name),

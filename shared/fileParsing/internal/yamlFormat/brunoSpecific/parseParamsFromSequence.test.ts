@@ -39,6 +39,19 @@ describe("parseParamsFromSequence", () => {
         expect(param.properties.disabled.field?.value).toBe(false);
     });
 
+    it.each([
+        ["", false, undefined],
+        ["\n    value: null", true, undefined],
+        ["\n    value:", true, ""],
+        ['\n    value: ""', true, ""],
+        ["\n    value: 5", true, undefined],
+    ])("records whether the key is present: %s", (field, present, value) => {
+        const { commonArgs, sequence } = parse("-   name: param" + field);
+        const { result } = parseParamsFromSequence(sequence, commonArgs);
+        expect(result!.enabled[0].hasValueKey).toBe(present);
+        expect(result!.enabled[0].properties.value?.value).toBe(value);
+    });
+
     it("parses multiple params", () => {
         const documentText = `-   name: param1
     value: val1

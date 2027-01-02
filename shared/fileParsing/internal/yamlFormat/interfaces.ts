@@ -125,7 +125,10 @@ export type ParsedHttpParam = ParsedYamlMapWithValueRange<{
     type?: WithKeyAndValueRange<HttpParamType>;
     description?: WithKeyAndValueRange<string>;
     disabled: OptionalVariableFieldResult<boolean>;
-}>;
+}> & {
+    /** Whether the YAML entry has a value key, even if its value is invalid. */
+    hasValueKey: boolean;
+};
 
 export type ParsedStringScalarWithStyle = WithKeyAndValueRange<string> & {
     /** Whether the value is a literal block scalar (`|`, `|-`, `|+`). */

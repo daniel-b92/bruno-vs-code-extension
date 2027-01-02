@@ -289,6 +289,20 @@ runtime:
         ]);
     });
 
+    it("reports a query mismatch when the corresponding value key is absent", () => {
+        const diagnostics = getDiagnostics(`${infoSection}
+http:
+  method: GET
+  url: /api?id=5
+  params:
+    - name: id
+      type: query
+`);
+        expect(diagnostics.map(({ code }) => code)).toContain(
+            YamlDiagnosticCode.UrlNotMatchingQueryParams,
+        );
+    });
+
     it("should only report the invalid type if the value of a query param is not a string", () => {
         const diagnostics = getDiagnostics(`${infoSection}
 http:

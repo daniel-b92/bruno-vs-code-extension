@@ -25,6 +25,8 @@ export interface YamlUrlParamsInfo {
     enabledPathParams: ParamWithName[];
     /** If `true`, the query params must not be synced or compared with the URL. */
     hasInvalidQueryValue: boolean;
+    /** A missing key can be filled from the URL but must not overwrite the URL. */
+    hasMissingQueryValue: boolean;
 }
 
 /**
@@ -78,16 +80,22 @@ export function getYamlUrlParamsInfo(
             HttpParamType.Path,
         ),
         hasInvalidQueryValue: hasEnabledQueryParamWithInvalidValue(params),
+        hasMissingQueryValue: enabledEntries.some(
+            ({ hasValueKey, properties: { type } }) =>
+                type?.value == HttpParamType.Query && !hasValueKey,
+        ),
     };
 }
 
-/** Whether any enabled query param has no value or one that is not a string. An empty value is valid. */
+/** Whether an enabled query param has a present value that is not a string. Empty values are valid. */
 export function hasEnabledQueryParamWithInvalidValue(
     params: ParsedHttpSection["properties"]["params"],
 ) {
     return (params?.value.enabled ?? []).some(
-        ({ properties: { type, value } }) =>
-            type?.value == HttpParamType.Query && value === undefined,
+        ({ hasValueKey, properties: { type, value } }) =>
+            type?.value == HttpParamType.Query &&
+            hasValueKey &&
+            value === undefined,
     );
 }
 

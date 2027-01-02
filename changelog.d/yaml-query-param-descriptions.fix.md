@@ -1,0 +1,1 @@
+- Preserve existing query parameter descriptions and comments when syncing `params` with the URL in Yaml request files.

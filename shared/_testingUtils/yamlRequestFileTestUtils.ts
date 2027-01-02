@@ -3,6 +3,7 @@ export interface YamlParamDefinition {
     value: string;
     type: string;
     disabled?: boolean;
+    description?: string;
 }
 
 export function queryParam(
@@ -22,12 +23,17 @@ export function getYamlHttpRequestFile(
     url: string,
     params: YamlParamDefinition[] = [],
 ) {
-    const paramLines = params.flatMap(({ name, value, type, disabled }) => [
-        `    - name: ${name}`,
-        `      value: ${JSON.stringify(value)}`,
-        ...(disabled ? ["      disabled: true"] : []),
-        `      type: ${type}`,
-    ]);
+    const paramLines = params.flatMap(
+        ({ name, value, type, disabled, description }) => [
+            `    - name: ${name}`,
+            `      value: ${JSON.stringify(value)}`,
+            ...(disabled ? ["      disabled: true"] : []),
+            `      type: ${type}`,
+            ...(description !== undefined
+                ? [`      description: ${JSON.stringify(description)}`]
+                : []),
+        ],
+    );
 
     return [
         "info:",
