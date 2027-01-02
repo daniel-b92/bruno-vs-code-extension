@@ -29,7 +29,10 @@ export async function handleCompletionRequest({
         return undefined;
     }
 
-    const { blocks: allBlocks } = parseBruFile(documentHelper, itemType);
+    const { blocks: allBlocks, textOutsideOfBlocks } = parseBruFile(
+        documentHelper,
+        itemType,
+    );
 
     const blockContainingPosition = allBlocks.find(({ contentRange }) =>
         contentRange.contains(position),
@@ -40,6 +43,7 @@ export async function handleCompletionRequest({
             baseRequest,
             itemType as BrunoFileType,
             allBlocks,
+            textOutsideOfBlocks,
             collection,
         );
     }
