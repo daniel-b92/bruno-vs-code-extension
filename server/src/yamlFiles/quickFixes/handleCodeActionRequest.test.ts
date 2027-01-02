@@ -77,6 +77,38 @@ describe("handleCodeActionRequest", () => {
             );
         });
 
+        it("offers no query fixes if the value of a query param is not a string", () => {
+            const content = getYamlHttpRequestFile("/api?id=5", [
+                queryParam("id", "5"),
+            ]).replace('value: "5"', "value: 6");
+
+            expect(
+                getActions(
+                    content,
+                    YamlDiagnosticCode.UrlNotMatchingQueryParams,
+                ),
+            ).toEqual([]);
+        });
+
+        it.each([
+            ["path", pathParam("id", "5")],
+            ["query", queryParam("id", "5")],
+        ])(
+            "offers the path params fix if the value of a %s param is not a string",
+            (_, param) => {
+                const content = getYamlHttpRequestFile("/api/:x", [
+                    param,
+                ]).replace('value: "5"', "value: 5");
+
+                expect(
+                    getActions(
+                        content,
+                        YamlDiagnosticCode.UrlNotMatchingPathParams,
+                    ).map(({ title }) => title),
+                ).toEqual(["Update path params in 'params' to match URL"]);
+            },
+        );
+
         it("does not offer to update 'params' if it is a flow sequence", () => {
             const content =
                 getYamlHttpRequestFile("/api?a=1").concat("  params: []\n");
@@ -87,6 +119,82 @@ describe("handleCodeActionRequest", () => {
                     YamlDiagnosticCode.UrlNotMatchingQueryParams,
                 ).map(({ title }) => title),
             ).toEqual(["Update URL to match query params in 'params'"]);
+        });
+
+        it("keeps the fragment when updating the URL and does not read it as part of a query param when updating 'params'", () => {
+            const content = getYamlHttpRequestFile(
+                "https://example.com?a=1&b=2#top",
+                [queryParam("a", "1"), queryParam("c", "3")],
+            );
+
+            const actions = getActions(
+                content,
+                YamlDiagnosticCode.UrlNotMatchingQueryParams,
+            );
+
+            expect(actions.map(({ title }) => title)).toEqual([
+                "Update URL to match query params in 'params'",
+                "Update query params in 'params' to match URL",
+            ]);
+            expect(applyAction(content, actions[0])).toEqual(
+                content.replace(
+                    "https://example.com?a=1&b=2#top",
+                    "https://example.com?a=1&c=3#top",
+                ),
+            );
+            expect(applyAction(content, actions[1])).toEqual(
+                getYamlHttpRequestFile("https://example.com?a=1&b=2#top", [
+                    queryParam("a", "1"),
+                    queryParam("b", "2"),
+                ]),
+            );
+        });
+
+        it("writes the query params before the fragment if the URL had none yet", () => {
+            const content = getYamlHttpRequestFile("https://example.com#top", [
+                queryParam("a", "1"),
+            ]);
+
+            const [updateUrl] = getActions(
+                content,
+                YamlDiagnosticCode.UrlNotMatchingQueryParams,
+            );
+
+            expect(applyAction(content, updateUrl)).toEqual(
+                getYamlHttpRequestFile("https://example.com?a=1#top", [
+                    queryParam("a", "1"),
+                ]),
+            );
+        });
+
+        it("keeps the fragment when removing the query params from the URL", () => {
+            const content = getYamlHttpRequestFile(
+                "https://example.com?a=1#top",
+            );
+
+            const [updateUrl] = getActions(
+                content,
+                YamlDiagnosticCode.UrlNotMatchingQueryParams,
+            );
+
+            expect(applyAction(content, updateUrl)).toEqual(
+                getYamlHttpRequestFile("https://example.com#top"),
+            );
+        });
+
+        it("does not offer to update the URL if the value of an enabled query param contains a '#'", () => {
+            const content = getYamlHttpRequestFile("https://example.com?a=b", [
+                queryParam("a", "b#c"),
+            ]);
+
+            const actions = getActions(
+                content,
+                YamlDiagnosticCode.UrlNotMatchingQueryParams,
+            );
+
+            expect(actions.map(({ title }) => title)).toEqual([
+                "Update query params in 'params' to match URL",
+            ]);
         });
     });
 

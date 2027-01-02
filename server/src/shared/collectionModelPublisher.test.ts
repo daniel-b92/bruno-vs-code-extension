@@ -68,6 +68,8 @@ describe("CollectionModelPublisher", () => {
     it("publishes the changes of synced paths before returning their revision", async () => {
         const { publisher, rootDir, published } = await createPublisher();
         const snapshot = await publisher.ensureLoaded();
+        // The snapshot already covers changes that were published while loading (e.g. late events for the created files on macOS).
+        published.length = 0;
         const path = join(rootDir, "new.bru");
         await writeFile(path, getRequestContent(3));
 
@@ -96,10 +98,15 @@ describe("CollectionModelPublisher", () => {
         await publisher.ensureLoaded();
         const path = join(rootDir, "folder", "request.bru");
 
+        const findModification = () =>
+            getItemChangesForPath(published, path).find(
+                ({ updateType }) => updateType == FileChangeType.Modified,
+            );
+
         // The watcher may not be ready right after loading, so the file is written until the change is reported.
         let sequence = 5;
         await waitUntil(async () => {
-            if (published.length > 0) {
+            if (findModification()) {
                 return true;
             }
 
@@ -108,9 +115,8 @@ describe("CollectionModelPublisher", () => {
             return false;
         }, 10_000);
 
-        expect(getChanges(published)[0]).toEqual(
+        expect(findModification()).toEqual(
             expect.objectContaining({
-                updateType: FileChangeType.Modified,
                 changedData: { sequenceChanged: true, tagsChanged: true },
             }),
         );
@@ -119,6 +125,8 @@ describe("CollectionModelPublisher", () => {
     it("does not publish modifications of request files that only change data the client does not receive", async () => {
         const { publisher, rootDir, published } = await createPublisher();
         const snapshot = await publisher.ensureLoaded();
+        // The snapshot already covers changes that were published while loading (e.g. late events for the created files on macOS).
+        published.length = 0;
         const path = join(rootDir, "folder", "request.bru");
         // Same sequence and tags as before, but a new variable reference.
         await writeFile(
@@ -128,8 +136,9 @@ describe("CollectionModelPublisher", () => {
 
         const { revision } = await publisher.syncPaths({ paths: [path] });
 
-        expect(published).toEqual([]);
-        expect(revision).toBe(snapshot.revision);
+        expect(getItemChangesForPath(published, path)).toEqual([]);
+        // Only published changes increase the revision.
+        expect(revision).toBe(snapshot.revision + published.length);
     });
 
     it("publishes a deletion for an item that was created and deleted within one batch", async () => {
@@ -144,8 +153,8 @@ describe("CollectionModelPublisher", () => {
         await publisher.syncPaths({ paths: [path] });
 
         expect(
-            getChanges(published).map(
-                (change) => change.kind == "itemChanged" && change.updateType,
+            getItemChangesForPath(published, path).map(
+                ({ updateType }) => updateType,
             ),
         ).toEqual([FileChangeType.Deleted]);
     });
@@ -254,6 +263,21 @@ function getChanges(
     published: CollectionModelDidChangeParams[],
 ): CollectionModelChange[] {
     return published.flatMap(({ changes }) => changes);
+}
+
+/**
+ * Use this instead of checking all changes if the test expects no others, since macOS may also report files that were created shortly before
+ * the watcher was started (e.g. the environment file).
+ */
+function getItemChangesForPath(
+    published: CollectionModelDidChangeParams[],
+    path: string,
+) {
+    return getChanges(published).flatMap((change) =>
+        change.kind == "itemChanged" && change.item.path == path
+            ? [change]
+            : [],
+    );
 }
 
 function getRootDirectories(snapshot: CollectionModelSnapshot) {

@@ -12,6 +12,7 @@ import { CommonDiagnosticParams } from "../../../shared/interfaces";
 import {
     getEnabledParamsOfType,
     getExpectedUrlQueryParams,
+    hasEnabledQueryParamWithInvalidValue,
 } from "../../../paramsSyncing/getYamlUrlParamsInfo";
 import { YamlDiagnosticCode } from "../../yamlDiagnosticCodeEnum";
 
@@ -63,6 +64,11 @@ export function checkUrlMatchesParams(
     }
 
     function checkQueryParams() {
+        // A missing or invalid value can't be compared with the URL. Except for aliases, invalid values are already reported as an error.
+        if (hasEnabledQueryParamWithInvalidValue(http!.properties.params)) {
+            return undefined;
+        }
+
         const queryParams = getEnabledParamsOfType(
             enabledParams,
             HttpParamType.Query,
