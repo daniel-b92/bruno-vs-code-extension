@@ -2,7 +2,7 @@ import { describe, it, expect, jest, afterEach } from "@jest/globals";
 import { join } from "path";
 import { readdir, readFile, rename } from "fs/promises";
 import { window, workspace, WorkspaceEdit } from "vscode";
-import { BrunoRequestFile, CollectionFormat } from "@global_shared";
+import { BrunoRequestFile, CollectionFormat, Logger } from "@global_shared";
 import {
     createCollectionWithItems,
     runRequestBlock,
@@ -168,6 +168,217 @@ describe("renameFileOrFolder", () => {
         );
 
         expect(save).not.toHaveBeenCalled();
+    });
+
+    describe("when saving updated files fails", () => {
+        it("warns and logs when saving returns undefined and the document remains dirty", async () => {
+            const document = openDocument(callerPath, callerContent, false);
+            openDocuments(document);
+            jest.spyOn(workspace, "save").mockImplementation(async () => {
+                document.isDirty = true;
+                return undefined;
+            });
+            const showWarningMessage = jest
+                .spyOn(window, "showWarningMessage")
+                .mockResolvedValue(undefined);
+            const { logger, warnings } = createLogger();
+
+            const result = await renameFileOrFolder(
+                createItemProvider(),
+                join(root, "users/a.bru"),
+                join(root, "users/b.bru"),
+                true,
+                logger,
+            );
+
+            expect(result).toBe(true);
+            expect(warnings).toEqual([
+                `Could not save '${callerPath}' after updating 'bru.runRequest' paths.`,
+            ]);
+            expect(showWarningMessage).toHaveBeenCalledTimes(1);
+            expect(showWarningMessage.mock.calls[0][0]).toContain(callerPath);
+        });
+
+        it("does not warn when saving returns undefined and no editor is open for the file", async () => {
+            const directory = await createTemporaryDirectory({
+                "users/a.bru": "",
+                "caller.bru": callerContent,
+            });
+            openDocuments();
+            const save = jest
+                .spyOn(workspace, "save")
+                .mockResolvedValue(undefined);
+            const showWarningMessage = jest
+                .spyOn(window, "showWarningMessage")
+                .mockResolvedValue(undefined);
+            const { logger, warnings } = createLogger();
+
+            const result = await renameFileOrFolder(
+                createItemProviderFor(directory, ["users/a.bru", "caller.bru"]),
+                join(directory, "users/a.bru"),
+                join(directory, "users/b.bru"),
+                true,
+                logger,
+            );
+
+            expect(result).toBe(true);
+            expect(save).toHaveBeenCalledTimes(1);
+            expect(warnings).toEqual([]);
+            expect(showWarningMessage).not.toHaveBeenCalled();
+        });
+
+        it("does not warn when saving returns undefined and the open document is not dirty", async () => {
+            openDocuments(openDocument(callerPath, callerContent, false));
+            const save = jest
+                .spyOn(workspace, "save")
+                .mockResolvedValue(undefined);
+            const showWarningMessage = jest
+                .spyOn(window, "showWarningMessage")
+                .mockResolvedValue(undefined);
+            const { logger, warnings } = createLogger();
+
+            const result = await renameFileOrFolder(
+                createItemProvider(),
+                join(root, "users/a.bru"),
+                join(root, "users/b.bru"),
+                true,
+                logger,
+            );
+
+            expect(result).toBe(true);
+            expect(save).toHaveBeenCalledTimes(1);
+            expect(warnings).toEqual([]);
+            expect(showWarningMessage).not.toHaveBeenCalled();
+        });
+
+        it("does not warn when saving returns the saved uri", async () => {
+            const document = openDocument(callerPath, callerContent, false);
+            openDocuments(document);
+            const save = jest
+                .spyOn(workspace, "save")
+                .mockImplementation(async (uri) => {
+                    document.isDirty = true;
+                    return uri;
+                });
+            const showWarningMessage = jest
+                .spyOn(window, "showWarningMessage")
+                .mockResolvedValue(undefined);
+            const { logger, warnings } = createLogger();
+
+            const result = await renameFileOrFolder(
+                createItemProvider(),
+                join(root, "users/a.bru"),
+                join(root, "users/b.bru"),
+                true,
+                logger,
+            );
+
+            expect(result).toBe(true);
+            expect(save).toHaveBeenCalledTimes(1);
+            expect(warnings).toEqual([]);
+            expect(showWarningMessage).not.toHaveBeenCalled();
+        });
+
+        it("warns and logs when saving throws an error", async () => {
+            openDocuments(openDocument(callerPath, callerContent, false));
+            jest.spyOn(workspace, "save").mockRejectedValue(
+                new Error("Permission denied"),
+            );
+            const showWarningMessage = jest
+                .spyOn(window, "showWarningMessage")
+                .mockResolvedValue(undefined);
+            const { logger, warnings } = createLogger();
+
+            const result = await renameFileOrFolder(
+                createItemProvider(),
+                join(root, "users/a.bru"),
+                join(root, "users/b.bru"),
+                true,
+                logger,
+            );
+
+            expect(result).toBe(true);
+            expect(warnings).toEqual([
+                `Could not save '${callerPath}' after updating 'bru.runRequest' paths: Error: Permission denied`,
+            ]);
+            expect(showWarningMessage).toHaveBeenCalledTimes(1);
+            expect(showWarningMessage.mock.calls[0][0]).toContain(callerPath);
+        });
+
+        it("shows a single warning naming all failed files and logs a warning for each", async () => {
+            const secondCallerPath = join(root, "otherCaller.bru");
+            const firstDocument = openDocument(
+                callerPath,
+                callerContent,
+                false,
+            );
+            const secondDocument = openDocument(
+                secondCallerPath,
+                callerContent,
+                false,
+            );
+            openDocuments(firstDocument, secondDocument);
+            jest.spyOn(workspace, "save").mockImplementation(async (uri) => {
+                if (uri.fsPath == callerPath) {
+                    firstDocument.isDirty = true;
+                    return undefined;
+                }
+
+                throw new Error("Read-only file system");
+            });
+            const showWarningMessage = jest
+                .spyOn(window, "showWarningMessage")
+                .mockResolvedValue(undefined);
+            const { logger, warnings } = createLogger();
+
+            const result = await renameFileOrFolder(
+                createItemProviderFor(root, [
+                    "users/a.bru",
+                    "caller.bru",
+                    "otherCaller.bru",
+                ]),
+                join(root, "users/a.bru"),
+                join(root, "users/b.bru"),
+                true,
+                logger,
+            );
+
+            expect(result).toBe(true);
+            expect(warnings).toHaveLength(2);
+            expect(warnings).toEqual(
+                expect.arrayContaining([
+                    `Could not save '${callerPath}' after updating 'bru.runRequest' paths.`,
+                    `Could not save '${secondCallerPath}' after updating 'bru.runRequest' paths: Error: Read-only file system`,
+                ]),
+            );
+            expect(showWarningMessage).toHaveBeenCalledTimes(1);
+            expect(showWarningMessage.mock.calls[0][0]).toContain(callerPath);
+            expect(showWarningMessage.mock.calls[0][0]).toContain(
+                secondCallerPath,
+            );
+        });
+
+        it("skips a file that was already dirty before the rename without warning", async () => {
+            openDocuments(openDocument(callerPath, callerContent, true));
+            const save = jest.spyOn(workspace, "save");
+            const showWarningMessage = jest
+                .spyOn(window, "showWarningMessage")
+                .mockResolvedValue(undefined);
+            const { logger, warnings } = createLogger();
+
+            const result = await renameFileOrFolder(
+                createItemProvider(),
+                join(root, "users/a.bru"),
+                join(root, "users/b.bru"),
+                true,
+                logger,
+            );
+
+            expect(result).toBe(true);
+            expect(save).not.toHaveBeenCalled();
+            expect(warnings).toEqual([]);
+            expect(showWarningMessage).not.toHaveBeenCalled();
+        });
     });
 
     it("renames items within a folder in an earlier workspace edit than the folder, with updates for the final locations", async () => {
@@ -647,4 +858,22 @@ function openDocument(
 
 function openDocuments(...documents: ReturnType<typeof openDocument>[]) {
     jest.replaceProperty(workspace, "textDocuments", documents as never);
+}
+
+function createLogger(): { logger: Logger; warnings: string[] } {
+    const warnings: string[] = [];
+
+    return {
+        logger: {
+            trace: () => {},
+            debug: () => {},
+            info: () => {},
+            warn: (message) => {
+                warnings.push(message);
+            },
+            error: () => {},
+            dispose: () => {},
+        },
+        warnings,
+    };
 }

@@ -310,22 +310,46 @@ async function saveEditedFiles(
             ),
     );
 
+    const failedFilePaths: string[] = [];
+
     for (const filePath of filesToSave) {
         try {
-            await workspace.save(Uri.file(filePath));
+            const savedUri = await workspace.save(Uri.file(filePath));
+
+            if (!savedUri && findOpenDocument(filePath)?.isDirty) {
+                failedFilePaths.push(filePath);
+                logger?.warn(
+                    `Could not save '${filePath}' after updating 'bru.runRequest' paths.`,
+                );
+            }
         } catch (error) {
+            failedFilePaths.push(filePath);
             logger?.warn(
                 `Could not save '${filePath}' after updating 'bru.runRequest' paths: ${error}`,
             );
         }
     }
+
+    if (failedFilePaths.length > 0) {
+        const formattedFiles = failedFilePaths
+            .map((filePath) => `'${filePath}'`)
+            .join(", ");
+
+        window.showWarningMessage(
+            `Could not save ${formattedFiles} after updating 'bru.runRequest' paths.`,
+        );
+    }
 }
 
 /** Prefers the content of open documents, since their ranges have to match the (possibly unsaved) buffer. */
 async function getCurrentFileContent(path: string) {
-    const openDocument = workspace.textDocuments.find(
-        ({ uri }) => uri.scheme == "file" && isSameFilePath(uri.fsPath, path),
-    );
+    const openDocument = findOpenDocument(path);
 
     return openDocument ? openDocument.getText() : await getFileContent(path);
+}
+
+function findOpenDocument(path: string) {
+    return workspace.textDocuments.find(
+        ({ uri }) => uri.scheme == "file" && isSameFilePath(uri.fsPath, path),
+    );
 }
