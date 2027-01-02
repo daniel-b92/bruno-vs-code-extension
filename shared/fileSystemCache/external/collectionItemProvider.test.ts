@@ -1158,6 +1158,7 @@ describe("CollectionItemProvider: folder settings files", () => {
         await provider.refreshCache();
         const rootDir = join(workspace, "collection");
         const settingsFilePath = join(rootDir, "collection.bru");
+        const notifications = recordNotifications(provider);
 
         expect(
             getRegisteredFolder(provider, rootDir).getSettingsFilePath(),
@@ -1173,6 +1174,13 @@ describe("CollectionItemProvider: folder settings files", () => {
             () =>
                 getRegisteredFolder(provider, rootDir).getSettingsFilePath() ==
                 undefined,
+        );
+        await waitUntil(() =>
+            notifications.some(
+                ({ path, updateType }) =>
+                    normalizePath(path) == normalizePath(rootDir) &&
+                    updateType == FileChangeType.Modified,
+            ),
         );
     });
 

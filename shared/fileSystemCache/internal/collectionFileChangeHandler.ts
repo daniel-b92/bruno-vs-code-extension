@@ -245,6 +245,8 @@ export class CollectionFileChangeHandler<T> {
         data: CollectionData<T>,
     ) {
         const { item } = data;
+        registeredCollectionForItem.removeTestItemAndDescendants(item);
+
         if (
             item.isFile() &&
             (item.getItemType() == BrunoFileType.FolderSettingsFile ||
@@ -265,8 +267,6 @@ export class CollectionFileChangeHandler<T> {
                 );
             }
         }
-
-        registeredCollectionForItem.removeTestItemAndDescendants(item);
 
         this.dependencies.notificationBatcher.add({
             collection: registeredCollectionForItem,
