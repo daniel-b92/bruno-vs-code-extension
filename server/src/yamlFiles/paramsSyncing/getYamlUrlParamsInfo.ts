@@ -31,7 +31,8 @@ export interface YamlUrlParamsInfo {
  * Collects the information that is needed for syncing the URL and the `params` of a Yaml request file.
  * Only `http` requests are supported, since no other request type has `params`.
  *
- * @returns `undefined`, if the syncing is not possible: e.g. if there is no URL or if any entry of `params` is invalid.
+ * @returns `undefined`, if the syncing is not possible: e.g. if there is no URL or if any entry of `params` has no valid name or type.
+ * Invalid values of enabled query params are indicated by `hasInvalidQueryValue` instead.
  */
 export function getYamlUrlParamsInfo(
     parsed: ParsedRequestFile,
