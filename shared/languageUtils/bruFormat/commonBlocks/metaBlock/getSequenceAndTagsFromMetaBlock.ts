@@ -20,7 +20,7 @@ export function getSequenceAndTagsFromMetaBlock(
         sequence:
             sequenceField &&
             isDictionaryBlockSimpleField(sequenceField) &&
-            isFinite(Number(sequenceField.value)) &&
+            Number.isInteger(Number(sequenceField.value)) &&
             Number(sequenceField.value) >= 0
                 ? Number(sequenceField.value)
                 : undefined,

@@ -18,6 +18,7 @@ import {
 } from "vscode";
 import {
     BrunoRequestFile,
+    CollectionDirectory,
     CollectionFormat,
     CollectionItem,
     FileChangeType,
@@ -68,6 +69,27 @@ describe("activateRunner", () => {
         ]);
     });
 
+    it("keeps large sequences in numeric order with folders before requests", async () => {
+        const items = [
+            new CollectionDirectory(folderPath, undefined, 1_000_000_000),
+            new BrunoRequestFile(inTestTreeRoot("a.bru"), 9),
+            new BrunoRequestFile(inTestTreeRoot("b.bru"), 10),
+            new BrunoRequestFile(inTestTreeRoot("c.bru"), 1_000_000_000),
+            new BrunoRequestFile(inTestTreeRoot("d.bru"), 1e21),
+        ];
+        const { resolve, getTestItem } = await setup(
+            [...items, file(requestPath)],
+            CollectionFormat.Bru,
+        );
+        await resolve();
+
+        const keys = items.map(
+            (item) => getTestItem(item.getPath())!.sortText!,
+        );
+        expect(new Set(keys).size).toBe(items.length);
+        expect(keys).toEqual([...keys].sort());
+    });
+
     it("recreates the test item of a request, whose sequence has changed", async () => {
         const { controller, getTestItem, replaceItem, postUpdate, resolve } =
             await setup(
@@ -82,7 +104,7 @@ describe("activateRunner", () => {
             sequenceChanged: true,
         });
 
-        expect(getTestItem(requestPath)!.sortText).toBe("baa");
+        expect(getTestItem(requestPath)!.sortText).toBe("b001:2");
         expect(getTestTreePaths(controller)).toEqual([
             root,
             folderPath,

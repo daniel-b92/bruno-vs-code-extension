@@ -24,6 +24,20 @@ import {
 describe("getCollectionItemForFile", () => {
     const createTemporaryDirectory = useTemporaryDirectories();
 
+    it("ignores a fractional sequence in a Bru request", async () => {
+        const path = await createFileInTemporaryDirectory(
+            "request.bru",
+            "meta {\n  name: Req\n  type: http\n  seq: 1.5\n}\n",
+        );
+        const result = (await getCollectionItemForFile(
+            path,
+            BrunoFileType.RequestFile,
+            CollectionFormat.Bru,
+        )) as BrunoRequestFile;
+
+        expect(result.getSequence()).toBeUndefined();
+    });
+
     it("caches a valid top level 'extends' field", async () => {
         const filePath = await createFileInTemporaryDirectory(
             "Test.bru",
