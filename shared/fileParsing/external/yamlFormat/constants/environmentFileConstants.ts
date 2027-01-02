@@ -10,5 +10,6 @@ export enum EnvironmentVariableProperty {
 export enum TopLevelEnvironmentFileProperty {
     Name = "name",
     Extends = "extends",
+    Color = "color",
     Variables = "variables",
 }

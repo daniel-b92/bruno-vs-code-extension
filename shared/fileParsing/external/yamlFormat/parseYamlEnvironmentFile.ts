@@ -59,6 +59,7 @@ export function parseYamlEnvironmentFile(
                 stringValues: [
                     TopLevelEnvironmentFileProperty.Name,
                     TopLevelEnvironmentFileProperty.Extends,
+                    TopLevelEnvironmentFileProperty.Color,
                 ],
             },
             sequenceValues: [TopLevelEnvironmentFileProperty.Variables],
