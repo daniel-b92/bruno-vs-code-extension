@@ -1,8 +1,10 @@
 import { describe, it, expect } from "@jest/globals";
 import {
+    BrunoEnvironmentFile,
     BrunoFileType,
     CollectionFormat,
     EnvironmentFileTopLevelField,
+    parseBruFile,
     Position,
     TextDocumentHelper,
 } from "@global_shared";
@@ -10,6 +12,11 @@ import { createCollectionWithEnvironments } from "@global_shared/_testingUtils";
 import { CancellationToken, TextEdit } from "vscode-languageserver";
 import { getCompletionsForPositionOutsideOfBlocks } from "./getCompletionsForPositionOutsideOfBlocks";
 import { LanguageFeatureBaseRequest, TypedCollection } from "../../shared";
+import {
+    CURSOR,
+    requestCompletions,
+    toTestFile,
+} from "../../shared/_testingUtils/languageRequestTestUtils";
 
 describe("getCompletionsForPositionOutsideOfBlocks", () => {
     describe("'extends' field value completions", () => {
@@ -124,6 +131,7 @@ describe("getCompletionsForPositionOutsideOfBlocks", () => {
                 ),
                 BrunoFileType.EnvironmentFile,
                 [],
+                [],
                 collection,
             );
 
@@ -146,6 +154,7 @@ describe("getCompletionsForPositionOutsideOfBlocks", () => {
                 new Position(0, 0),
             ),
             BrunoFileType.EnvironmentFile,
+            [],
             [],
             collection,
         );
@@ -171,6 +180,7 @@ describe("getCompletionsForPositionOutsideOfBlocks", () => {
             ),
             BrunoFileType.EnvironmentFile,
             [],
+            [],
             collection,
         );
 
@@ -184,6 +194,91 @@ describe("getCompletionsForPositionOutsideOfBlocks", () => {
     });
 });
 
+it("suggests the 'extends' key when a variable inside a block is named 'extends'", () => {
+    const collection = createCollectionWithEnvironments(
+        [{ name: "Dev" }],
+        CollectionFormat.Bru,
+    );
+    const content = "vars {\n  extends: x\n}\n";
+    const request = createBaseRequest(
+        "/collection/environments/Dev.bru",
+        content,
+        new Position(3, 0),
+    );
+    const { blocks, textOutsideOfBlocks } = parseBruFile(
+        request.documentHelper,
+        BrunoFileType.EnvironmentFile,
+    );
+
+    const result = getCompletionsForPositionOutsideOfBlocks(
+        request,
+        BrunoFileType.EnvironmentFile,
+        blocks,
+        textOutsideOfBlocks,
+        collection,
+    );
+
+    expect(
+        result?.some(
+            ({ label }) => label == EnvironmentFileTopLevelField.Extends,
+        ),
+    ).toBe(true);
+});
+
+it("does not suggest 'extends' when the document already has one outside the blocks, before or after them", () => {
+    const collection = createCollectionWithEnvironments(
+        [{ name: "Dev" }],
+        CollectionFormat.Bru,
+    );
+    for (const content of [
+        "extends: Base\n\nvars {\n  extends: x\n}\n",
+        "vars {\n  extends: x\n}\n\nextends: Base\n",
+    ]) {
+        const request = createBaseRequest(
+            "/collection/environments/Dev.bru",
+            content,
+            new Position(0, 0),
+        );
+        const { blocks, textOutsideOfBlocks } = parseBruFile(
+            request.documentHelper,
+            BrunoFileType.EnvironmentFile,
+        );
+
+        const result = getCompletionsForPositionOutsideOfBlocks(
+            request,
+            BrunoFileType.EnvironmentFile,
+            blocks,
+            textOutsideOfBlocks,
+            collection,
+        );
+
+        expect(
+            result?.some(
+                ({ label }) => label == EnvironmentFileTopLevelField.Extends,
+            ),
+        ).toBe(false);
+    }
+});
+
+it("suggests the 'extends' key through the completion request when a block variable is named 'extends'", async () => {
+    const result = await requestCompletions(
+        CollectionFormat.Bru,
+        toTestFile({
+            item: new BrunoEnvironmentFile(
+                "/collection/environments/dev.bru",
+                [],
+            ),
+            content: `vars {\n  extends: x\n}\n${CURSOR}`,
+        }),
+    );
+
+    expect(
+        result?.some(
+            ({ label }) => label == EnvironmentFileTopLevelField.Extends,
+        ),
+    ).toBe(true);
+});
+
 function getExtendsValueCompletions(
     filePath: string,
     collection: TypedCollection,
@@ -191,6 +286,7 @@ function getExtendsValueCompletions(
     return getCompletionsForPositionOutsideOfBlocks(
         createBaseRequest(filePath, "extends: ", new Position(0, 9)),
         BrunoFileType.EnvironmentFile,
+        [],
         [],
         collection,
     );

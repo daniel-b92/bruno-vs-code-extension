@@ -1,0 +1,1 @@
+- Fix the `extends` completion in `.bru` environment files so a variable named `extends` inside a block no longer hides it.
